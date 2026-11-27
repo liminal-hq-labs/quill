@@ -37,6 +37,18 @@ cp "$target/win9x/release/quill32.exe" "$out"
 echo "build: $out ($(wc -c < "$out") bytes)"
 [ "$bench" = 0 ] || exit 0
 
+# HOSTLINK.EXE, the ReactOS demo's guest helper: the same target and link line as QUILL32.EXE, without its resource file (the env
+# variable replaces the config's rustflags, which name quill.res). A budget guard keeps it tiny: 24 KiB.
+flags=(-C link-arg=/NODEFAULTLIB -C link-arg=/ENTRY:start -C link-arg=/SUBSYSTEM:WINDOWS,4.0 -C link-arg=/FIXED -C link-arg=/DYNAMICBASE:NO -C llvm-args=-min-jump-table-entries=1000)
+CARGO_ENCODED_RUSTFLAGS=$(IFS=$'\x1f'; echo "${flags[*]}") cargo build --release --locked -p quill-hostlink-exe
+cp "$target/win9x/release/hostlink.exe" dist/HOSTLINK.EXE
+# HLCLIP.EXE is the same package's test-only program (the end-to-end check's RTF copy); it is never put on a product disk.
+cp "$target/win9x/release/hlclip.exe" dist/HLCLIP.EXE
+size=$(wc -c < dist/HOSTLINK.EXE)
+echo "build: dist/HOSTLINK.EXE ($size bytes)"
+[ "$size" -le 24576 ] || { echo "build: HOSTLINK.EXE is over its 24 KiB budget" >&2; exit 1; }
+
+
 # The modules, after the program: each one is a `cdylib` with its own link flags (its build.rs), copied here as an upper-case NAME.DLL.
 # None is staged yet (the picture module is the next package); the loader's test module and its variants go to dist/test/, which
 # installer/tools/stage.sh never reads. The variants are the same code linked or labelled differently, so the test program can tell

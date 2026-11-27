@@ -5,7 +5,7 @@
 # SPDX-License-Identifier: Apache-2.0 OR MIT
 #
 # usage: win9x/tools/check-imports.sh [FILE [LIST]]       (FILE and LIST are relative to win9x/; the defaults are dist/QUILL32.EXE and
-#        tools/imports.allow; a module is checked against its own list, such as mods/tst/imports.allow, W9X-134)
+#        tools/imports.allow; HOSTLINK.EXE has tools/hostlink-imports.allow; a module is checked against its own list, such as mods/tst/imports.allow, W9X-134)
 #
 # `tools/imports.allow` lists `dll!Function` per line: only functions that Windows 95's KERNEL32, USER32, GDI32 and COMDLG32 export
 # (the list is checked by hand against the Win32 reference's "Windows 95" column, not read from a Windows 95 image).
