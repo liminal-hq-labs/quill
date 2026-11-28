@@ -14,12 +14,15 @@
 #
 #   - QUILLDOS.EXE against its budget (and the 480 KB stop),
 #   - QUILL.EXE's data segment against its 1,024 free bytes (read from the NE header, as win16/tools/ne_pack.py counts it),
+#   - QUILL32.EXE against its budget (and the 512 KB stop, W9X-138),
 #   - every staged *.DMD against its own row, and refuses one with no row,
+#   - every staged *.DLL of win16-x86 and windows-x86 against the row keyed by its target, such as "windows-x86/QUILLPIC.DLL" (INS-28),
+#     and refuses one with no row,
 #   - each disk's free bytes against its floor (mdir on the image).
 #
 # Packed sizes come from the installer itself: each file is packed alone with `liminst lpk pack` for the disk's target (the same
-# deflate and chunks the disk's SETUP.LPK uses) and charged what it adds to an empty pack. The sum of the program and its modules is
-# "program bytes" (DOS-51); the disk's real SETUP.LPK is reported beside it. The table goes to stdout, into SIZES.txt after a marker
+# deflate and chunks the disk's SETUP.LPK uses) and charged what it adds to an empty pack. The sum of the program and the modules on its
+# disk (each *.DMD or *.DLL, the optional ones too) is "program bytes" (DOS-51); the disk's real SETUP.LPK is reported beside it. The table goes to stdout, into SIZES.txt after a marker
 # line (the raw-size listing build-disks.sh wrote stays above it) and, when asked, into the job summary as markdown.
 import os
 import re
@@ -35,6 +38,30 @@ PROJECT = os.path.dirname(HERE)
 BUDGETS = os.path.join(PROJECT, "budgets.toml")
 MARKER = "== Packed sizes and budgets"
 PACK_TARGET = {"dos-x86": "dos", "win16-x86": "win16", "windows-x86": "win32"}
+# The module files each target ships and the extension each one's row is keyed by: a `.DMD` by its bare name (DOS-52), a `.DLL` by
+# `<target>/NAME`, since both Windows builds ship a QUILLPIC.DLL (INS-28).
+MODULE_EXTENSION = {"dos-x86": ".DMD", "win16-x86": ".DLL", "windows-x86": ".DLL"}
+
+
+def module_key(target, name):
+	"""The key of a module's budget row: the bare name for a DOS module, `target/NAME` for a DLL."""
+	return name if name.upper().endswith(".DMD") else f"{target}/{name}"
+
+
+def is_module(name):
+	return name.upper().endswith((".DMD", ".DLL"))
+
+
+def staged_modules(dist):
+	"""Each staged module's size, by the key of its budget row."""
+	found = {}
+	for target, extension in MODULE_EXTENSION.items():
+		folder = os.path.join(dist, target)
+		if os.path.isdir(folder):
+			for name in sorted(os.listdir(folder)):
+				if name.upper().endswith(extension):
+					found[module_key(target, name)] = os.path.getsize(os.path.join(folder, name))
+	return found
 
 
 def load_budgets(path=BUDGETS):
@@ -156,7 +183,7 @@ def render(budgets, facts, disks, failures):
 	for key, disk in disks.items():
 		row = budgets["disk"][key]
 		packed = {name: pk for name, _raw, pk in disk["files"]}
-		modules = [name for name in packed if name.endswith(".DMD")]
+		modules = [name for name in packed if is_module(name)]
 		lines += ["", f"{row['image']} ({row['target']})", f"  {'file':<24}{'raw':>10}{'packed':>10}"]
 		for name, raw, pk in disk["files"]:
 			lines.append(f"  {name:<24}{raw:>10,}{pk:>10,}")
@@ -173,7 +200,7 @@ def markdown(budgets, facts, disks, failures):
 	for key, disk in disks.items():
 		row = budgets["disk"][key]
 		packed = {name: pk for name, _raw, pk in disk["files"]}
-		modules = [name for name in packed if name.endswith(".DMD")]
+		modules = [name for name in packed if is_module(name)]
 		lines.append(
 			f"| {row['image']} | {program_bytes(packed, row['program'], modules):,} | {disk['lpk']:,} | {disk['free']:,} | {row['min_free']:,} | {disk['free'] - row['min_free']:,} |"
 		)
@@ -203,11 +230,7 @@ def check(args):
 	if os.path.isfile(win16):
 		with open(win16, "rb") as handle:
 			facts["win16_data_free"] = win16_data_free(handle.read())
-	dos_dir = os.path.join(dist, "dos-x86")
-	if os.path.isdir(dos_dir):
-		for name in sorted(os.listdir(dos_dir)):
-			if name.upper().endswith(".DMD"):
-				facts["modules"][name] = os.path.getsize(os.path.join(dos_dir, name))
+	facts["modules"] = staged_modules(dist)
 	liminst = liminst_path(args["liminst"])
 	disks = {}
 	with tempfile.TemporaryDirectory(prefix="size-gate.", dir=os.environ.get("QUILL_BUILD_DIR") or None) as work:

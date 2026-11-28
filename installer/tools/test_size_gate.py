@@ -8,6 +8,7 @@
 import importlib.util
 import os
 import struct
+import tempfile
 import unittest
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -55,6 +56,58 @@ class Readers(unittest.TestCase):
 		self.assertEqual(gate.program_bytes(packed, "QUILLDOS.EXE", ["QUILLPIC.DMD"]), 120)
 
 
+	def test_program_bytes_counts_the_dlls_of_a_windows_disk(self):
+		packed = {"QUILL32.EXE": 300, "QUILLPIC.DLL": 20, "QUILLPDF.DLL": 30, "QUILL.HLP": 999}
+		self.assertEqual(gate.program_bytes(packed, "QUILL32.EXE", [name for name in packed if gate.is_module(name)]), 350)
+
+	def test_module_keys(self):
+		self.assertEqual(gate.module_key("dos-x86", "QUILLPIC.DMD"), "QUILLPIC.DMD")
+		self.assertEqual(gate.module_key("windows-x86", "QUILLPIC.DLL"), "windows-x86/QUILLPIC.DLL")
+		self.assertEqual(gate.module_key("win16-x86", "QUILLPIC.DLL"), "win16-x86/QUILLPIC.DLL")
+		self.assertTrue(gate.is_module("quillpic.dll") and gate.is_module("QUILLPIC.DMD"))
+		self.assertFalse(gate.is_module("QUILL32.EXE"))
+
+
+class Staging(unittest.TestCase):
+	def stage(self, files):
+		folder = tempfile.TemporaryDirectory()
+		self.addCleanup(folder.cleanup)
+		root = folder.name
+		for path, size in files.items():
+			os.makedirs(os.path.join(root, os.path.dirname(path)), exist_ok=True)
+			with open(os.path.join(root, path), "wb") as handle:
+				handle.write(bytes(size))
+		return root
+
+	def test_each_target_reads_its_own_extension(self):
+		root = self.stage(
+			{
+				"dos-x86/QUILLPIC.DMD": 10,
+				"dos-x86/QUILLPIC.DLL": 11,
+				"win16-x86/QUILLPIC.DLL": 12,
+				"win16-x86/QUILLPIC.DMD": 13,
+				"windows-x86/QUILLPIC.DLL": 14,
+				"windows-x86/QUILLPDF.DLL": 15,
+				"windows-x86/QUILL32.EXE": 16,
+				"common/QUILLPIC.DLL": 17,
+			}
+		)
+		self.assertEqual(
+			gate.staged_modules(root),
+			{"QUILLPIC.DMD": 10, "win16-x86/QUILLPIC.DLL": 12, "windows-x86/QUILLPIC.DLL": 14, "windows-x86/QUILLPDF.DLL": 15},
+		)
+
+	def test_a_target_with_no_folder_or_no_module(self):
+		self.assertEqual(gate.staged_modules(self.stage({})), {})
+		self.assertEqual(gate.staged_modules(self.stage({"windows-x86/QUILL32.EXE": 1})), {})
+
+	def test_two_builds_keep_their_own_row(self):
+		root = self.stage({"win16-x86/QUILLPIC.DLL": 60000, "windows-x86/QUILLPIC.DLL": 30000})
+		failures = gate.judge(BUDGETS, {"modules": gate.staged_modules(root)})
+		self.assertEqual(len(failures), 1)
+		self.assertIn("windows-x86/QUILLPIC.DLL is 30,000 bytes, 5,424 over", failures[0])
+
+
 class Judging(unittest.TestCase):
 	def facts(self, **over):
 		base = {
@@ -97,6 +150,36 @@ class Judging(unittest.TestCase):
 		failures = gate.judge(BUDGETS, self.facts(modules={"MYSTERY.DMD": 1}))
 		self.assertIn("no [module", failures[0])
 
+	def test_dll_budgets_by_target(self):
+		for name, budget in [
+			("windows-x86/QUILLPIC.DLL", 24576),
+			("windows-x86/QUILLPDF.DLL", 32768),
+			("windows-x86/QUILLDLG.DLL", 49152),
+			("win16-x86/QUILLPIC.DLL", 65536),
+		]:
+			self.assertEqual(gate.judge(BUDGETS, self.facts(modules={name: budget})), [], name)
+			failures = gate.judge(BUDGETS, self.facts(modules={name: budget + 1}))
+			self.assertEqual(len(failures), 1, name)
+			self.assertIn(f"{name} is", failures[0])
+
+	def test_unlisted_dlls_are_refused(self):
+		for name in ["windows-x86/MYSTERY.DLL", "win16-x86/QUILLPDF.DLL", "QUILLPIC.DLL"]:
+			failures = gate.judge(BUDGETS, self.facts(modules={name: 1}))
+			self.assertEqual(len(failures), 1, name)
+			self.assertIn("no [module", failures[0])
+
+	def test_quill32_budget_and_stop(self):
+		self.assertEqual(gate.judge(BUDGETS, self.facts(executable={"QUILL32": 456704})), [])
+		self.assertEqual(gate.judge(BUDGETS, self.facts(executable={"QUILL32": 458752})), [])
+		failures = gate.judge(BUDGETS, self.facts(executable={"QUILL32": 458753}))
+		self.assertEqual(len(failures), 1)
+		self.assertIn("QUILL32.EXE is 458,753 bytes, 1 over", failures[0])
+		self.assertTrue(any("stop" in f for f in gate.judge(BUDGETS, self.facts(executable={"QUILL32": 524289}))))
+
+	def test_w95_floppy_floor(self):
+		self.assertEqual(gate.judge(BUDGETS, self.facts(free={"w95": 65536})), [])
+		self.assertEqual(len(gate.judge(BUDGETS, self.facts(free={"w95": 65535}))), 1)
+
 	def test_unmeasured_is_not_checked(self):
 		self.assertEqual(gate.judge(BUDGETS, {}), [])
 
@@ -110,6 +193,22 @@ class BudgetsFile(unittest.TestCase):
 		self.assertEqual(BUDGETS["module"]["QUILLPIC.DMD"]["budget"], 16384)
 		self.assertEqual(BUDGETS["module"]["QUILLDLG.DMD"]["budget"], 65536)
 
+	def test_windows_95_rows(self):
+		quill32 = BUDGETS["executable"]["QUILL32"]
+		self.assertEqual(quill32["file"], "windows-x86/QUILL32.EXE")
+		self.assertEqual(quill32["budget"] % 4096, 0)
+		self.assertEqual(quill32["stop"], 524288)
+		self.assertLess(quill32["budget"], quill32["stop"])
+
+	def test_every_module_row_is_keyed_for_its_target(self):
+		for key in BUDGETS["module"]:
+			if key.upper().endswith(".DMD"):
+				self.assertNotIn("/", key)
+			else:
+				target, name = key.split("/")
+				self.assertEqual(gate.MODULE_EXTENSION[target], ".DLL")
+				self.assertTrue(name.endswith(".DLL") and name == name.upper())
+
 	def test_every_disk_is_complete(self):
 		for row in BUDGETS["disk"].values():
 			self.assertEqual(set(row), {"image", "target", "program", "min_free"})
@@ -119,6 +218,7 @@ class BudgetsFile(unittest.TestCase):
 	def test_lookup(self):
 		self.assertEqual(gate.lookup(BUDGETS, "disk.dos.min_free"), 131072)
 		self.assertEqual(gate.lookup(BUDGETS, 'module."QUILLPIC.DMD".budget'), 16384)
+		self.assertEqual(gate.lookup(BUDGETS, 'module."windows-x86/QUILLPDF.DLL".budget'), 32768)
 
 
 if __name__ == "__main__":
