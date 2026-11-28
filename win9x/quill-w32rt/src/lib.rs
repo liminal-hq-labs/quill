@@ -189,7 +189,8 @@ macro_rules! __runtime {
 }
 
 /// Expands the runtime into the calling crate: the stack probe, the division helpers, `_fltused` and the panic handler (exit code 3).
-/// `runtime!(heap)` adds the global allocator over the process heap (the `heap` feature); `runtime!(dll)` is for a `cdylib`.
+/// `runtime!(heap)` adds the global allocator over the process heap (the `heap` feature); `runtime!(dll)` is for a `cdylib`, and
+/// `runtime!(dll, heap)` for a `cdylib` with an allocator of its own (QUILLPDF.DLL).
 #[macro_export]
 macro_rules! runtime {
 	() => {
@@ -200,6 +201,9 @@ macro_rules! runtime {
 	};
 	(dll) => {
 		$crate::__runtime!(label;);
+	};
+	(dll, heap) => {
+		$crate::__runtime!(label; $crate::__allocator!(););
 	};
 }
 

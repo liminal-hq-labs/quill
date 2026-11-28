@@ -1,0 +1,34 @@
+# quill-modpdf: the PDF kind's module logic and the program's side of its calls (CORE-90, CORE-97, W9X-136).
+#
+# (c) Copyright 2026 Liminal HQ, Scott Morris
+# SPDX-License-Identifier: Apache-2.0 OR MIT
+
+[package]
+name = "quill-modpdf"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+description = "The PDF module's calls over caller memory (flat addresses, one document at a time) and the Writer a program drives them with"
+
+[dependencies]
+quill-modabi = { path = "../quill-modabi" }
+quill-pdf = { path = "../quill-pdf" }
+quill-pdfdoc = { path = "../quill-pdfdoc", optional = true }
+
+[features]
+# The program's side: `host::Remote`, a `quill_pdfdoc::Writer` that turns each call into the module's structs. A module leaves it off.
+host = ["dep:quill-pdfdoc"]
+
+[dev-dependencies]
+# Its own `host` side, so `cargo test --workspace` runs the tests that drive the module through it.
+quill-modpdf = { path = ".", features = ["host"] }
+quill-app = { path = "../quill-app" }
+quill-host = { path = "../quill-host" }
+quill-pdfdoc = { path = "../quill-pdfdoc" }
+
+[package.metadata.quill]
+layer = "kit"
+no_std = true
+alloc = true
+float = false

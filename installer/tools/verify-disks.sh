@@ -30,6 +30,7 @@ same() { cmp -s "$1" "$2" || fail "$3: $1 differs from $2"; }
 same "$DIST/win16-x86/QUILL.EXE" "${QUILL16_EXE:-$ROOT/win16/out/QUILL.EXE}" "staged QUILL.EXE"
 same "$DIST/help/QUILL.HLP" "${QUILL16_HLP:-$ROOT/win16/out/QUILL.HLP}" "staged QUILL.HLP"
 same "$DIST/windows-x86/QUILL32.EXE" "${QUILL32_EXE:-$ROOT/win9x/dist/QUILL32.EXE}" "staged QUILL32.EXE"
+same "$DIST/windows-x86/QUILLPDF.DLL" "${QUILLPDF_DLL:-$ROOT/win9x/dist/QUILLPDF.DLL}" "staged QUILLPDF.DLL"
 same "$DIST/dos-x86/QUILLDOS.EXE" "${QUILLDOS_EXE:-$ROOT/dos/dist/QUILLDOS.EXE}" "staged QUILLDOS.EXE"
 
 # The runtime each disk's SETUP.EXE must be.
@@ -78,7 +79,7 @@ for d in "${disks[@]}"; do
 		QUILL.HLP) src="$DIST/help/QUILL.HLP" ;;
 		README.TXT | LICENCE.TXT) src="$DIST/common/$rel" ;;
 		*.DIC) src="$DIST/dict/$rel" ;;
-		*.DMD) src="$DIST/$stagedir/$rel" ;;
+		*.DMD | *.DLL) src="$DIST/$stagedir/$rel" ;;
 		SAMPLES/*) src="$DIST/samples/${rel#SAMPLES/}" ;;
 		*) fail "$name: the pack holds $rel, which stage.sh did not stage" ;;
 		esac

@@ -3,7 +3,7 @@
 # (c) Copyright 2026 Liminal HQ, Scott Morris
 # SPDX-License-Identifier: Apache-2.0 OR MIT
 
-.PHONY: installer disks sizes installer-dos installer-w31 installer-w95 dos gtk validate fmt clippy test headers floats layers ids unicode-docs unicode goldens wasm bare
+.PHONY: installer disks sizes installer-dos installer-w31 installer-w95 installer-wine-w95 dos gtk validate fmt clippy test headers floats layers ids unicode-docs unicode goldens wasm bare
 
 validate: fmt clippy test headers floats layers ids unicode-docs unicode sizes magic wasm bare
 	@echo "validate: ok"
@@ -81,6 +81,10 @@ installer-w31:
 # Needs the Windows 95 base image of Liminal Installer's test bed (W95_BASE_DIR).
 installer-w95:
 	bash installer/tools/e2e-w95.sh
+
+# The real SETUP.EXE under Wine (needs `make disks` first): Print to PDF ticked and unticked, the installed program, the uninstall.
+installer-wine-w95:
+	bash installer/tools/e2e-wine-w95.sh
 
 # The GTK4 client has its own workspace and needs the GTK4 development files, so it is not part of `validate`.
 gtk:

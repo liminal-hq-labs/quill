@@ -153,3 +153,6 @@ user32.dll!IsClipboardFormatAvailable
 user32.dll!OpenClipboard
 user32.dll!RegisterClipboardFormatA
 user32.dll!SetClipboardData
+# Only in a build with the `module-log` feature (W9X-139):
+kernel32.dll!GetWindowsDirectoryA
+kernel32.dll!SetFilePointer

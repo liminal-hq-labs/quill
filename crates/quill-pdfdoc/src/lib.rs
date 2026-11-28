@@ -7,7 +7,9 @@
 // then each body line of it, with the same positions, list labels, fields, tab leaders, vertical offsets and underlines. The
 // difference is where the characters go: into `quill-pdf` runs, in the standard font nearest the face, each at the layout's own
 // position. Any `Measure` lays the document out (the Win32 shell passes GDI's at a printer-like resolution, the host tests pass
-// `Std14Measure`), and the page follows what it says, so the PDF looks as the document was laid out for that measure.
+// `Std14Measure`), and the page follows what it says, so the PDF looks as the document was laid out for that measure. The pages are
+// written through a `Writer` (ARCH-42): `Static` is `quill-pdf` in the program, and the Windows 95 shell's own writer drives
+// `QUILLPDF.DLL`; both give the same bytes.
 
 #![no_std]
 #![forbid(unsafe_code)]
@@ -28,11 +30,14 @@ use quill_core::layout::{
 	font_ref, picture_size, to_units, walk_line, FontMetrics, FontRef, Line, Measure, GLYPHS,
 };
 use quill_core::store::ReadStore;
-use quill_pdf::{Font, Info, Page, Pdf, Picture, Rgb, Run};
+use quill_pdf::Font;
 
 mod measure;
+mod writer;
 
 pub use measure::Std14Measure;
+pub use quill_pdf::{Info, Picture, Rgb, Run};
+pub use writer::{Static, Writer};
 
 /// What to write.
 #[derive(Copy, Clone, Debug)]
@@ -111,8 +116,8 @@ fn advances_of<N: Measure>(measure: &mut N, fr: &FontRef, text: &[u8]) -> Vec<i3
 
 /// One run: text at a baseline, with its underline and strikeout.
 #[allow(clippy::too_many_arguments)]
-fn show<N: Measure>(
-	page: &mut Page,
+fn show<N: Measure, W: Writer>(
+	page: &mut W,
 	measure: &mut N,
 	fr: &FontRef,
 	flags: u16,
@@ -151,8 +156,8 @@ fn show<N: Measure>(
 }
 
 /// Draws one laid-out line whose top is at `y_top` and whose left margin is at `tx`.
-fn draw_line<S: ReadStore + ?Sized, M: Measure + Clone, N: Measure>(
-	page: &mut Page,
+fn draw_line<S: ReadStore + ?Sized, M: Measure + Clone, N: Measure, W: Writer>(
+	page: &mut W,
 	cx: &Ctx<'_, S, M>,
 	measure: &mut N,
 	l: &Line,
@@ -337,8 +342,8 @@ fn draw_line<S: ReadStore + ?Sized, M: Measure + Clone, N: Measure>(
 }
 
 /// Draws picture `idx` into its box, at the resolution the options keep pictures at.
-fn draw_picture<S: ReadStore + ?Sized, M: Measure + Clone>(
-	page: &mut Page,
+fn draw_picture<S: ReadStore + ?Sized, M: Measure + Clone, W: Writer>(
+	page: &mut W,
 	cx: &Ctx<'_, S, M>,
 	idx: u16,
 	x: i32,
@@ -375,14 +380,25 @@ fn draw_picture<S: ReadStore + ?Sized, M: Measure + Clone>(
 	});
 }
 
-/// Writes the document as a PDF. `measure` lays it out (its resolution is the page's unit) and `app` supplies what the layout does
-/// not: list labels, the date and the file name for fields.
+/// Writes the document as a PDF with `quill-pdf` in the program. `measure` lays it out (its resolution is the page's unit) and `app`
+/// supplies what the layout does not: list labels, the date and the file name for fields.
 pub fn export<S: ReadStore + ?Sized, M: Measure + Clone, N: Measure>(
 	app: &App<M>,
 	s: &S,
 	measure: &mut N,
 	opts: &Options<'_>,
 ) -> Vec<u8> {
+	export_with(app, s, measure, opts, &mut Static::new()).unwrap_or_default()
+}
+
+/// Writes the document through `out`: `None` when the writer failed (`Static` never does).
+pub fn export_with<S: ReadStore + ?Sized, M: Measure + Clone, N: Measure, W: Writer>(
+	app: &App<M>,
+	s: &S,
+	measure: &mut N,
+	opts: &Options<'_>,
+	out: &mut W,
+) -> Option<Vec<u8>> {
 	let doc = app.doc();
 	let (dpi, _) = measure.resolution();
 	let mut lines: Vec<Line> = Vec::new();
@@ -397,12 +413,14 @@ pub fn export<S: ReadStore + ?Sized, M: Measure + Clone, N: Measure>(
 	let setup = doc.page;
 	let u = |tw: i32| to_units(tw, dpi);
 	let (paper_w, paper_h) = (u(setup.paper_w), u(setup.paper_h));
-	let mut pdf = Pdf::new(&Info {
+	if !out.begin(&Info {
 		title: opts.title,
 		created: opts.created,
-	});
+	}) {
+		return None;
+	}
 	for p in opts.from.max(1)..=opts.to.min(pages) {
-		let mut page = Page::new(paper_w, paper_h, dpi);
+		out.begin_page(paper_w, paper_h, dpi);
 		let first = p == 1 && setup.flags & 1 != 0;
 		let tx = u(setup.margin_l);
 		for (kind, from_bottom, dist) in [
@@ -453,7 +471,7 @@ pub fn export<S: ReadStore + ?Sized, M: Measure + Clone, N: Measure>(
 			};
 			for l in &hl {
 				let label = line_label(app, s, l, &mut counters, dpi);
-				draw_line(&mut page, &cx, measure, l, label, tx, top + l.y);
+				draw_line(out, &cx, measure, l, label, tx, top + l.y);
 			}
 		}
 		let cx = Ctx {
@@ -468,20 +486,12 @@ pub fn export<S: ReadStore + ?Sized, M: Measure + Clone, N: Measure>(
 		};
 		for (l, label) in lines.iter().zip(labels.iter()) {
 			if l.page == p {
-				draw_line(
-					&mut page,
-					&cx,
-					measure,
-					l,
-					*label,
-					tx,
-					u(setup.margin_t) + l.y,
-				);
+				draw_line(out, &cx, measure, l, *label, tx, u(setup.margin_t) + l.y);
 			}
 		}
-		pdf.add_page(page);
+		out.end_page();
 	}
-	pdf.finish()
+	out.finish()
 }
 
 /// The vertical metrics a standard font has at a size, for measures that have no font files to ask.

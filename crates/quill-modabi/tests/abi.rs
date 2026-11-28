@@ -354,3 +354,89 @@ fn the_checks_never_panic_whatever_the_fields_hold() {
 		);
 	}
 }
+
+/// The PDF kind's structs: sizes, alignments and every field's offset, written out so a moved field fails. Every field is a `u16`, an
+/// `i32` or a `u32`, so the layout is the same on a 64-bit host and on Windows 95.
+#[test]
+fn the_pdf_structs_have_the_layout_both_sides_assume() {
+	assert_eq!((size_of::<PdfOpen>(), align_of::<PdfOpen>()), (20, 4));
+	assert_eq!(offset_of!(PdfOpen, size), 0);
+	assert_eq!(offset_of!(PdfOpen, flags), 2);
+	assert_eq!(offset_of!(PdfOpen, title), 4);
+	assert_eq!(offset_of!(PdfOpen, created), 12);
+
+	assert_eq!((size_of::<PdfPage>(), align_of::<PdfPage>()), (12, 4));
+	assert_eq!(offset_of!(PdfPage, size), 0);
+	assert_eq!(offset_of!(PdfPage, dpi), 2);
+	assert_eq!(offset_of!(PdfPage, width), 4);
+	assert_eq!(offset_of!(PdfPage, height), 8);
+
+	assert_eq!((size_of::<PdfRun>(), align_of::<PdfRun>()), (32, 4));
+	assert_eq!(offset_of!(PdfRun, size), 0);
+	assert_eq!(offset_of!(PdfRun, font), 2);
+	assert_eq!(offset_of!(PdfRun, size_half), 4);
+	assert_eq!(offset_of!(PdfRun, pad), 6);
+	assert_eq!(offset_of!(PdfRun, colour), 8);
+	assert_eq!(offset_of!(PdfRun, x), 12);
+	assert_eq!(offset_of!(PdfRun, baseline), 16);
+	assert_eq!(offset_of!(PdfRun, text), 20);
+	assert_eq!(offset_of!(PdfRun, advances), 28);
+
+	assert_eq!((size_of::<PdfRect>(), align_of::<PdfRect>()), (24, 4));
+	assert_eq!(offset_of!(PdfRect, size), 0);
+	assert_eq!(offset_of!(PdfRect, colour), 4);
+	assert_eq!(offset_of!(PdfRect, x), 8);
+	assert_eq!(offset_of!(PdfRect, y), 12);
+	assert_eq!(offset_of!(PdfRect, w), 16);
+	assert_eq!(offset_of!(PdfRect, h), 20);
+
+	assert_eq!((size_of::<PdfImage>(), align_of::<PdfImage>()), (36, 4));
+	assert_eq!(offset_of!(PdfImage, size), 0);
+	assert_eq!(offset_of!(PdfImage, x), 4);
+	assert_eq!(offset_of!(PdfImage, y), 8);
+	assert_eq!(offset_of!(PdfImage, w), 12);
+	assert_eq!(offset_of!(PdfImage, h), 16);
+	assert_eq!(offset_of!(PdfImage, px_w), 20);
+	assert_eq!(offset_of!(PdfImage, px_h), 24);
+	assert_eq!(offset_of!(PdfImage, rgb), 28);
+
+	assert_eq!((size_of::<PdfFinish>(), align_of::<PdfFinish>()), (8, 4));
+	assert_eq!(offset_of!(PdfFinish, size), 0);
+	assert_eq!(offset_of!(PdfFinish, len), 4);
+}
+
+/// The table is a size and ten entries, a word each where pointers are 32 bits wide (Windows 95).
+#[test]
+fn the_pdf_table_is_a_size_and_ten_entries() {
+	let pointer = size_of::<usize>();
+	assert_eq!(offset_of!(PdfTableV1, size), 0);
+	for (n, offset) in [
+		offset_of!(PdfTableV1, info),
+		offset_of!(PdfTableV1, open),
+		offset_of!(PdfTableV1, page),
+		offset_of!(PdfTableV1, text),
+		offset_of!(PdfTableV1, rect),
+		offset_of!(PdfTableV1, image),
+		offset_of!(PdfTableV1, end_page),
+		offset_of!(PdfTableV1, finish),
+		offset_of!(PdfTableV1, read),
+		offset_of!(PdfTableV1, close),
+	]
+	.into_iter()
+	.enumerate()
+	{
+		assert_eq!(offset, (n + 1) * pointer, "{}", PDF_TABLE_V1_NAMES[n]);
+	}
+	assert_eq!(size_of::<PdfTableV1>(), 11 * pointer);
+	let empty = PdfTableV1::default();
+	assert!(empty.size == 0 && empty.info.is_none() && empty.close.is_none());
+	assert_eq!(PDF_TABLE_V1_NAMES.len(), 10);
+}
+
+#[test]
+fn the_pdf_kind_has_its_name_and_flags() {
+	assert_eq!(KIND_PDF, 4);
+	assert_eq!(name_of(KIND_PDF), Some("QUILLPDF"));
+	assert_eq!(PDF_HAS_DATE, 1);
+	assert_eq!(PDF_FONT_COUNT, 12);
+}

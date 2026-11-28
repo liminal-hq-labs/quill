@@ -10,8 +10,18 @@
 # letter.qld must be one letter page whose words come back out in order, in the fonts its faces map to. print3.rtf must be three pages
 # with the header (Page n of 3) and the footer on each, and the picture on page 2 only. The PDFs are left in $PDF_OUT (default: a scratch
 # directory), and each is also written at `[Print] PdfDpi=600` to check that the same pages come out of a printer-like layout.
+#
+# The writer is QUILLPDF.DLL beside the program (WP-MOD-10). The script then runs /PDF with the module absent, from another build and not
+# a Win32 image at all: each must exit with code 2 and write no file. With PDF_BASELINE=DIR (the PDFs an earlier QUILL32.EXE with the
+# writer linked in made, under the same names) every file must be byte-equal to its baseline.
 set -euo pipefail
 cd "$(dirname "$0")/../.."
+
+# QUILLPDF.DLL as an image, whatever tools the run has: the DLL characteristics and base, only the four KERNEL32 imports of its list, Pentium code.
+if [ -f win9x/dist/QUILLPDF.DLL ]; then
+	bash win9x/tools/check-dll.sh win9x/dist/QUILLPDF.DLL 0x61200000
+	(cd win9x && bash tools/check-imports.sh dist/QUILLPDF.DLL mods/quillpdf/imports.allow && bash tools/scan-pentium.sh dist/QUILLPDF.DLL)
+fi
 
 for tool in wine qpdf pdfinfo pdftotext pdfimages pdftoppm; do
 	command -v "$tool" > /dev/null || { echo "wine-pdf: $tool not found; skipping"; exit 0; }
@@ -24,6 +34,9 @@ unset WINEARCH WAYLAND_DISPLAY
 work="${PDF_OUT:-$(mktemp -d "${TMPDIR:-/tmp}/quill-pdf.XXXXXX")}"
 mkdir -p "$work"
 cp "$exe" "$work/QUILL32.EXE"
+dll=win9x/dist/QUILLPDF.DLL
+[ -f "$dll" ] || { echo "wine-pdf: build $dll first (win9x/build.sh)"; exit 1; }
+cp "$dll" "$work/QUILLPDF.DLL"
 fail() { echo "wine-pdf: FAIL: $*" >&2; exit 1; }
 display_prefix=()
 [ -n "${DISPLAY:-}" ] || display_prefix=(xvfb-run -a)
@@ -75,5 +88,41 @@ for dpi in "" 600; do
 		echo "wine-pdf: $f$suffix.pdf $size bytes"
 	done
 done
+if [ -n "${PDF_BASELINE:-}" ]; then
+	for f in letter print3 demo-reactos letter-600dpi print3-600dpi demo-reactos-600dpi; do
+		cmp -s "$work/$f.pdf" "$PDF_BASELINE/$f.pdf" || fail "$f.pdf differs from the baseline in $PDF_BASELINE"
+	done
+	echo "wine-pdf: all six files are byte-equal to the baseline"
+fi
+
+# The module linked at the program's own base, which is always taken: the loader relocates it, and the PDF is the same bytes.
+if [ -f win9x/dist/test/QUILLPDFR.DLL ]; then
+	cp win9x/dist/test/QUILLPDFR.DLL "$work/QUILLPDF.DLL"
+	make_pdf letter.qld letter-relocated.pdf
+	cmp -s "$work/letter-relocated.pdf" "$work/letter.pdf" || fail "the relocated module wrote a different letter.pdf"
+	cp "$dll" "$work/QUILLPDF.DLL"
+	echo "wine-pdf: the module relocated (linked at the program's base) writes the same bytes"
+fi
+
+# The module absent, from another build, and a file that is not an image: no PDF, exit code 2, no system box (the run would hang on one).
+rm -f "$ini"
+absent() { # what, then the setup
+	local what="$1" code=0
+	rm -f "$work/none.pdf"
+	(cd "$work" && timeout 120 "${display_prefix[@]}" wine QUILL32.EXE letter.qld /PDF none.pdf > /dev/null 2>&1) || code=$?
+	[ "$code" = 2 ] || fail "$what: /PDF exited $code, not 2"
+	[ ! -e "$work/none.pdf" ] || fail "$what: a PDF was written"
+	echo "wine-pdf: $what: exit code 2, no file"
+}
+mv "$work/QUILLPDF.DLL" "$work/QUILLPDF.GOOD"
+absent "the module missing"
+if [ -f win9x/dist/test/QUILLPDFB.DLL ]; then
+	cp win9x/dist/test/QUILLPDFB.DLL "$work/QUILLPDF.DLL"
+	absent "the module from another build"
+fi
+printf 'MZ this is not a Win32 module' > "$work/QUILLPDF.DLL"
+absent "a file that is not a Win32 image"
+rm -f "$work/QUILLPDF.DLL"
+mv "$work/QUILLPDF.GOOD" "$work/QUILLPDF.DLL"
 echo "wine-pdf: ok: letter and the demo are one letter page, print3 is three with header, footer and the picture on page 2; text extracts in order"
 echo "wine-pdf: files in $work"

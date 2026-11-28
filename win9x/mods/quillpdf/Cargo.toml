@@ -1,0 +1,28 @@
+# QUILLPDF.DLL: the PDF writer of Print to PDF, as a module of QUILL32.EXE (W9X-136, CORE-97).
+#
+# (c) Copyright 2026 Liminal HQ, Scott Morris
+# SPDX-License-Identifier: Apache-2.0 OR MIT
+
+[package]
+name = "quill-mod-pdf"
+version = "0.0.0"
+edition = "2021"
+publish = false
+description = "QUILLPDF.DLL: quill-pdf behind the PDF kind's operation table, with an allocator of its own"
+license = "Apache-2.0 OR MIT"
+
+[lib]
+name = "quillpdf"
+crate-type = ["cdylib"]
+path = "src/lib.rs"
+
+[dependencies]
+quill-modabi = { path = "../../../crates/quill-modabi" }
+quill-modpdf = { path = "../../../crates/quill-modpdf" }
+quill-w32rt = { path = "../../quill-w32rt", features = ["dll", "heap"] }
+
+[package.metadata.quill]
+layer = "shell"
+no_std = true
+alloc = true
+float = false
