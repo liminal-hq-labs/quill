@@ -17,8 +17,8 @@
 		<link rel="icon" href="../img/quill-small.svg" type="image/svg+xml">
 		<link rel="stylesheet" href="../css/site.css?v=a4d3a119">
 		<link rel="stylesheet" href="../css/try.css?v=4cfb372a">
-		<link rel="stylesheet" href="try-reactos.css?v=124e3c30">
-		<script src="try-reactos.js?v=c014145b" type="module"></script>
+		<link rel="stylesheet" href="try-reactos.css?v=9b65451f">
+		<script src="try-reactos.js?v=111c41d5" type="module"></script>
 	</head>
 	<body>
 		<main id="main">
@@ -55,6 +55,9 @@
 							</label>
 							<button class="button" type="button" data-clip-dialog-send>Send to ReactOS</button>
 						</div>
+						<!-- kit-link: begin -->
+						<div class="kit-bar" data-kit-bar role="group" aria-label="The PC" hidden></div>
+						<!-- kit-link: end -->
 						<div class="stage stage--reactos" data-stage tabindex="0" aria-label="ReactOS running in an emulated PC">
 							<div class="screen" data-screen>
 								<div class="screen-text"></div>
@@ -124,6 +127,9 @@
 						<dl class="diag-readout" data-link-readout aria-live="off"><dt>Link</dt><dd>off</dd></dl>
 						<dl class="diag-readout" data-sound-readout aria-live="off"><dt>Sound</dt><dd>off</dd></dl>
 						<dl class="diag-readout" data-clip-readout aria-live="off"><dt>Clipboard</dt><dd>off</dd></dl>
+						<!-- kit-link: begin -->
+						<div class="kit-diag" data-kit-diag hidden></div>
+						<!-- kit-link: end -->
 						<p class="diag-buttons">
 							<button class="button button--alt" type="button" data-shot>Screenshot (PNG)</button>
 							<button class="button button--alt" type="button" data-save-state>Save state</button>
