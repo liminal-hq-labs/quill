@@ -20,12 +20,12 @@ owner_name = "Quill demo"
 # carry a 32 px frame. The stock desktop icons are hidden and the three stock shortcuts removed so only
 # the Quill shortcuts remain; the mouse has no acceleration, so the page can predict the guest pointer exactly.
 # `reg_files` lists the base recipe's named files again (a list replaces), including its Canadian formats with 24-hour time and its pointer
-# defaults, plus Quill's `mouse-linear` and `hide-desktop-icons` and `quill-run.reg`, beside this recipe, which is applied after them. The
+# defaults, plus Quill's `mouse-linear` and `hide-desktop-icons`, the pre-installed AC'97 driver (`ac97-preinstall`) and the Volume Control choice (`ac97-volume-control`), and `quill-run.reg`, beside this recipe, which is applied after them. The
 # wallpaper is named for people (`Quill Afterglow`, which is what Display Properties lists); the BMP written there is Quill's own (see [[files]] below).
 [settings]
 icon_size = 32
 wallpaper = "C:\\ReactOS\\Quill Afterglow.bmp"
-reg_files = ["display", "quiet", "watermark-off", "afterglow-logon", "regional-canada", "pointer-defaults", "mouse-linear", "hide-desktop-icons", "quill-run.reg"]
+reg_files = ["display", "quiet", "watermark-off", "afterglow-logon", "regional-canada", "pointer-defaults", "mouse-linear", "hide-desktop-icons", "ac97-preinstall", "ac97-volume-control", "quill-run.reg"]
 remove_desktop_shortcuts = ["Applications Manager", "Command Prompt", "Read Me"]
 
 # The compact profile (from afterglow-compact.toml) plus the network card drivers v86 does not emulate.
@@ -87,6 +87,16 @@ icon = 'C:\Quill\QUILLDESK.ICO'
 # The shortcut starts WineVDM's own launcher. A shortcut (or the Run box) that names `QUILL.EXE` directly reaches WineVDM through ReactOS's
 # 16-bit hand-off, which drops the command line: Quill opens Untitled. `otvdmw.exe` (the windowed launcher, no console) hands the path and the
 # document to the task intact.
+# Sound check: opens Media Player on the five-second tune the base recipe's `[sounds]` writes to `C:\Sounds`. `[[shortcuts]]` replaces the
+# base recipe's list, so the shortcut is repeated here; the Afterglow sound scheme itself (the files, the registry, the Media Player and
+# Sound Recorder entries) comes from the base through `[sounds]` and needs nothing else.
+[[shortcuts]]
+name = "Sound test"
+target = 'C:\ReactOS\system32\mplay32.exe'
+arguments = '"C:\Sounds\Dusk melody.wav"'
+working_dir = 'C:\Sounds'
+description = "Plays a short tune in Media Player to check the sound"
+
 [[shortcuts]]
 name = "Quill (Windows 3.x, slow)"
 target = 'C:\Program Files\otvdm\otvdmw.exe'

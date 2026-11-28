@@ -1,8 +1,8 @@
 # The reactos-liminal commit that builds QAGRR. Read by build-with-rl.sh: the first line that is not a comment is the full commit hash.
-# The reactos-liminal commit that pins Afterglow main at c706631 with the card faces (RL-63) and icon round 3 (RL-65), on the head of reactos-liminal main: the full-ReactOS base recipe, the compact recipe QAGRR extends, Canadian regional and pointer defaults, and the pipeline. To move: set a newer commit, then run
+# The reactos-liminal commit that builds QAGRR. It is reactos-liminal main at the merge of pull request 43 (the pre-installed AC'97 driver), which carries the compact savers trim (pull request 40: the Logon ScreenSaver dropped, Blank screen kept, `ScreenSaverIsSecure` cleared), the exact magenta key for the Display Properties monitor (pull request 41) and the Afterglow sound scheme (pull request 42). The Quill remix adds AGQUILL.SCR (Ghostwriter) on top. To move: set a newer commit, then run
 # `build-with-rl.sh --check-trim` and a dry run.
 #
 # (c) Copyright 2026 Liminal HQ, Scott Morris
 # SPDX-License-Identifier: Apache-2.0 OR MIT
 
-2b7bb525c706bd77c153303f74951b633dc25cd9
+439ac7aa6fe96c8d8999c43e3258e7030f0035d0
