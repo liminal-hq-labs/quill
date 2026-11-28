@@ -6,7 +6,7 @@
 
 // The ?v= on a module's address is the first 8 hex of its SHA-256; tools/stamp-web.py keeps them current (SITE-14).
 import { applyManifest, buildLine, emulatorFiles, loadManifest, refetchFresh } from "./manifest.js?v=d70e20f6";
-import * as hostLink from "./host-link.js?v=ffd25fbe";
+import * as hostLink from "./host-link.js?v=705a7c38";
 import * as sound from "./sound.js?v=3625ffe2";
 import * as power from "./power.js?v=bda0a706";
 
