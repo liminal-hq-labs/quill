@@ -611,7 +611,7 @@ prefix = "INS"
 first = 26
 last = 28
 owner = "Optional modules on Windows 95 (WP-MOD)"
-status = "reserved"
+status = "in use"
 source = "docs/plans/modules.md"
 
 [[block]]

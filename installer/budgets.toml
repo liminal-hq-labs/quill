@@ -17,6 +17,14 @@ file = "dos-x86/QUILLDOS.EXE"
 budget = 458752
 stop = 491520
 
+# QUILL32.EXE as win9x/build.sh leaves it (W9X-138). The budget is the size at WP-MOD-11's branch point, 456,704 bytes, rounded up to
+# 4 KB; the stop is 512 KB (524,288). A move-out (QUILLPIC.DLL, QUILLPDF.DLL, QUILLDLG.DLL) lowers no budget: the room it frees is what the planned
+# Windows features spend, so a package that passes this figure first takes savings, then raises it by its measured cost rounded up to 4 KB.
+[executable.QUILL32]
+file = "windows-x86/QUILL32.EXE"
+budget = 458752
+stop = 524288
+
 # QUILL.EXE's automatic data segment (data, stack and heap) must keep this much of its 64 KB free (W16-60). The gate reads the
 # segment's size from the NE header, so the figure is the same one win16/tools/ne_pack.py checks against 64 KB.
 [win16.data_segment]
@@ -50,3 +58,18 @@ budget = 16384
 
 [module."QUILLDLG.DMD"]
 budget = 65536
+
+# Optional modules on the Windows disks (INS-28): the same stem ships on both Windows builds (CORE-94), so each row is keyed by the target
+# folder, in bytes as staged in installer/dist/<target>. None exists yet; a staged `*.DLL` without a row here fails the gate.
+[module."win16-x86/QUILLPIC.DLL"]
+# WP-MOD-6 has set no figure yet; 64 KB is the ceiling of one NE segment. Replace it with the measured size rounded up to 4 KB.
+budget = 65536
+
+[module."windows-x86/QUILLPIC.DLL"]
+budget = 24576
+
+[module."windows-x86/QUILLPDF.DLL"]
+budget = 32768
+
+[module."windows-x86/QUILLDLG.DLL"]
+budget = 49152
