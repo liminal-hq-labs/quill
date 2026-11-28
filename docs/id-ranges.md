@@ -134,6 +134,12 @@ Status: **reserved** (no rows in `decisions.md` yet), **in use** (some rows are 
 | SITE-100 to SITE-109 | AC'97 reuse and the v86 virtual hardware (WP-AC97, WP-USB) | in use | [plans/v86-ac97-reuse.md](plans/v86-ac97-reuse.md) |
 | SITE-120 to SITE-129 | Host Link Kit (WP-KIT) | in use | [plans/host-link-kit.md](plans/host-link-kit.md) |
 
+## CI
+
+| Range | Owner | Status | Source |
+|---|---|---|---|
+| CI-2 to CI-3 | red-e2e-scripts | in use | [id-ranges.toml](id-ranges.toml) |
+
 ## Grandfathered ids
 
 Ids that `decisions.md` already used outside every block when the registry began. They stay as they are; a new id outside a block is an error.

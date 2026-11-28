@@ -709,3 +709,11 @@ last = 146
 owner = "DOS size budget step"
 status = "in use"
 source = "docs/decisions.md"
+
+[[block]]
+prefix = "CI"
+first = 2
+last = 3
+owner = "red-e2e-scripts"
+status = "in use"
+source = "docs/id-ranges.toml"
