@@ -7,7 +7,7 @@
 # usage: python3 -I site/try-reactos/tools/stamp-web.py          (restamp index.html and try-reactos.js)
 #        python3 -I site/try-reactos/tools/stamp-web.py --check  (the versions are current; nothing is written)
 #
-# Every `?v=XXXXXXXX` on an href or src in index.html, and on a module specifier in try-reactos.js, host-link.js and sound.js, is set to the first 8 hex of the
+# Every `?v=XXXXXXXX` on an href or src in index.html, and on a module specifier in try-reactos.js, host-link.js, kit-link.js and sound.js, is set to the first 8 hex of the
 # SHA-256 of the file it names. try-reactos.js is stamped first (its own hash covers the versions of its modules), then index.html.
 # This is the page-side twin of scripts/stamp-try.py, which does the same for site/try/; the two share no code because the Try Quill
 # page's list of files differs and its script has a check in CI of its own.
@@ -57,7 +57,7 @@ def stamp(path, pattern, check):
 def stamp_all(page_dir, check):
 	# The modules first, each stamped with the hash of what it imports, then the script that imports them, then the page.
 	stale = []
-	for name in ("host-link.js", "sound.js"):
+	for name in ("kit-link.js", "host-link.js", "sound.js"):
 		glue = os.path.join(page_dir, name)
 		if os.path.isfile(glue):
 			stale += stamp(glue, JS_REF, check)
