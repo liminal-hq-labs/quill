@@ -4,8 +4,8 @@
 # SPDX-License-Identifier: Apache-2.0 OR MIT
 
 [workspace]
-members = ["quill-win9x", "quill-w32rt", "mods/tst", "mods/modhost", "hostlink"]
-# `cargo build` in this folder builds QUILL32.EXE only; HOSTLINK.EXE is built by build.sh with its own link line (no resource file).
+members = ["quill-win9x", "quill-w32rt", "mods/tst", "mods/modhost", "hostlink", "clipcheck"]
+# `cargo build` in this folder builds QUILL32.EXE only; HOSTLINK.EXE is built by build.sh with its own link line (no resource file), and the clipboard test helper by win9x/tools/wine-clipboard.sh.
 default-members = ["quill-win9x"]
 resolver = "2"
 
