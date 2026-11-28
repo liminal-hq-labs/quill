@@ -5,7 +5,8 @@
 # (c) Copyright 2026 Liminal HQ, Scott Morris
 # SPDX-License-Identifier: Apache-2.0 OR MIT
 #
-# usage: tools/fetch-v86-host-link.sh <commit> [repo path]     (the repo defaults to ~/source/liminal-hq-labs/v86-host-link)
+# usage: tools/fetch-v86-host-link.sh <commit> [repo path or URL]     (the repo defaults to ~/source/liminal-hq-labs/v86-host-link;
+#        a URL such as https://github.com/liminal-hq-labs/v86-host-link is cloned into ~/.cache/v86-host-link-src and fetched there)
 #
 # The repository is only read: the commit is checked out detached in its own throwaway worktree under ~/source/worktrees/v86-host-link/ (removed
 # afterwards), and Cargo's output goes to ~/.cache/v86-host-link-target/ (CARGO_TARGET_DIR and WIN32_TARGET_DIR override). Quill never edits the
@@ -14,6 +15,14 @@ set -euo pipefail
 
 commit="${1:?usage: tools/fetch-v86-host-link.sh <commit> [repo path]}"
 repo="${2:-$HOME/source/liminal-hq-labs/v86-host-link}"
+case "$repo" in
+http://* | https://* | git@*)
+	url="$repo"
+	repo="$HOME/.cache/v86-host-link-src"
+	if [ -d "$repo/.git" ]; then git -C "$repo" fetch --quiet "$url" "+refs/heads/*:refs/remotes/origin/*"; else git clone --quiet "$url" "$repo"; fi
+	;;
+*) url="$(git -C "$repo" remote get-url origin 2>/dev/null || true)" ;;
+esac
 quill="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 out="$quill/site/try-reactos/vendor/v86-host-link"
 targets="$HOME/.cache/v86-host-link-target"
@@ -62,8 +71,9 @@ subject="$(git -C "$repo" log -1 --format=%s "$full")"
 	cat <<TXT
 # Provenance of the vendored Host Link
 
-Everything in this folder was built from one commit of the \`v86-host-link\` repository, which is local (no remote) at \`~/source/liminal-hq-labs/v86-host-link\`, and copied here by \`tools/fetch-v86-host-link.sh\`. Quill never edits these files: a fix goes to \`v86-host-link\` first and comes back by running the script again. \`tools/check-v86-host-link.sh\` holds every file to \`SHA256SUMS\` and fails on a test-only file.
+Everything in this folder was built from one commit of the \`v86-host-link\` repository, which is public on GitHub, and copied here by \`tools/fetch-v86-host-link.sh\`. Quill never edits these files: a fix goes to \`v86-host-link\` first and comes back by running the script again. \`tools/check-v86-host-link.sh\` holds every file to \`SHA256SUMS\` and fails on a test-only file.
 
+- **Repository:** \`${url:-local checkout}\` (the local checkout is \`~/source/liminal-hq-labs/v86-host-link\`)
 - **Commit:** \`$full\` (${subject//\`/\'})
 - **Licence:** Apache-2.0 OR MIT, the repository's own
 - **Built with:** \`make win32\` (the guest programs: Rust, no C compiler, no C library, a Pentium target; the budgets and the import and instruction scans are that command's checks), \`make kit\` (the Host Link Kit CD, \`kit/dist/hostlink-kit.iso\`) and \`bun run check:built\` in \`page/\` (the module is the one the repository commits, shown equal to what its package builds)
