@@ -47,7 +47,7 @@ pub const KIND_PIC: u16 = 1;
 pub const KIND_DLG: u16 = 2;
 /// Reserved for the help viewer.
 pub const KIND_HLP: u16 = 3;
-/// Reserved for PDF output.
+/// PDF output: a document written page by page through a [`PdfTableV1`], the finished file read back in pieces.
 pub const KIND_PDF: u16 = 4;
 
 /// The file name stem of the picture module (`QUILLPIC.DMD`, `QUILLPIC.DLL`). Stems never carry a version digit (CORE-94).
@@ -56,7 +56,7 @@ pub const NAME_PIC: &str = "QUILLPIC";
 pub const NAME_DLG: &str = "QUILLDLG";
 /// The file name stem of the help module (reserved).
 pub const NAME_HLP: &str = "QUILLHLP";
-/// The file name stem of the PDF module (reserved).
+/// The file name stem of the PDF module (`QUILLPDF.DLL` on Windows 95 and later).
 pub const NAME_PDF: &str = "QUILLPDF";
 
 /// The file name stem of a kind, or `None` for a kind this interface does not know.
@@ -321,6 +321,187 @@ pub const PIC_TABLE_V1_NAMES: [&str; 4] = ["info", "open", "rows", "close"];
 // tests run on 64-bit machines, where the pointers are wider, so this is checked where it applies: the DOS build of the crate.
 #[cfg(target_pointer_width = "32")]
 const _: () = assert!(size_of::<PicTableV1>() == 20 && size_of::<Option<PicInfoFn>>() == 4);
+
+// ---------------------------------------------------------------------------------------------------------------------------
+// The PDF kind, version 1 (Windows 95 and later)
+// ---------------------------------------------------------------------------------------------------------------------------
+
+/// What `open` is given for a new document: the title and the creation date, both caller memory. The module forgets them at once.
+#[repr(C)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct PdfOpen {
+	/// `size_of::<PdfOpen>()` of the caller's version.
+	pub size: u16,
+	/// Bit 0: `created` holds a date (`YYYYMMDDHHMMSS`); clear leaves the date out so the bytes repeat.
+	pub flags: u16,
+	/// The title in Windows-1252 (a zero length for none).
+	pub title: Chunk,
+	/// The creation date, read only when bit 0 of `flags` is set.
+	pub created: Chunk,
+}
+
+/// [`PdfOpen::flags`] bit 0: `created` is a date.
+pub const PDF_HAS_DATE: u16 = 1;
+
+/// What `page` is given: the sheet's size in device units of `dpi` to the inch.
+#[repr(C)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct PdfPage {
+	/// `size_of::<PdfPage>()` of the caller's version.
+	pub size: u16,
+	/// Device units to the inch.
+	pub dpi: u16,
+	/// The width in device units.
+	pub width: i32,
+	/// The height in device units.
+	pub height: i32,
+}
+
+/// What `text` is given: a run of Windows-1252 text in one font with the layout's advance of each byte.
+#[repr(C)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct PdfRun {
+	/// `size_of::<PdfRun>()` of the caller's version.
+	pub size: u16,
+	/// The standard font, `quill_pdf::Font::index()`; a value of [`PDF_FONT_COUNT`] or more is [`QS_CORRUPT`].
+	pub font: u16,
+	/// The size in half points.
+	pub size_half: u16,
+	/// Zero.
+	pub pad: u16,
+	/// The colour as `0x00RRGGBB`.
+	pub colour: u32,
+	/// The left edge of the first character, in device units.
+	pub x: i32,
+	/// The baseline, in device units.
+	pub baseline: i32,
+	/// The characters.
+	pub text: Chunk,
+	/// The module address of the layout's advance of each byte of `text`, as `len` little-endian `i32`s.
+	pub advances: u32,
+}
+
+/// What `rect` is given: a filled rectangle with its top left at (`x`, `y`).
+#[repr(C)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct PdfRect {
+	/// `size_of::<PdfRect>()` of the caller's version.
+	pub size: u16,
+	/// Zero.
+	pub pad: u16,
+	/// The colour as `0x00RRGGBB`.
+	pub colour: u32,
+	/// Left edge.
+	pub x: i32,
+	/// Top edge.
+	pub y: i32,
+	/// Width.
+	pub w: i32,
+	/// Height.
+	pub h: i32,
+}
+
+/// What `image` is given: `px_w` by `px_h` pixels of 24-bit RGB (three bytes a pixel, top row first, no padding) placed in a rectangle.
+#[repr(C)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct PdfImage {
+	/// `size_of::<PdfImage>()` of the caller's version.
+	pub size: u16,
+	/// Zero.
+	pub pad: u16,
+	/// Left edge of the rectangle.
+	pub x: i32,
+	/// Top edge.
+	pub y: i32,
+	/// Width.
+	pub w: i32,
+	/// Height.
+	pub h: i32,
+	/// Pixels across.
+	pub px_w: u32,
+	/// Pixels down.
+	pub px_h: u32,
+	/// The pixels: a module address and a length, which must be `px_w * px_h * 3`.
+	pub rgb: Chunk,
+}
+
+/// What `finish` answers: how many bytes the file has, to be read back with `read`.
+#[repr(C)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct PdfFinish {
+	/// `size_of::<PdfFinish>()` of the caller's version.
+	pub size: u16,
+	/// Zero.
+	pub pad: u16,
+	/// Out: the file's length in bytes.
+	pub len: u32,
+}
+
+/// How many standard fonts the writer has: the largest [`PdfRun::font`] plus one (`quill_pdf::FONT_COUNT`, which a test keeps equal).
+pub const PDF_FONT_COUNT: u16 = 12;
+
+/// `info(info) -> Status`: fills a [`ModInfo`] at the module address `info`.
+pub type PdfInfoFn = unsafe extern "C" fn(info: u32) -> Status;
+/// `open(open) -> Status`: starts a document from the [`PdfOpen`] at `open`. [`QS_BUSY`] while one is open.
+pub type PdfOpenFn = unsafe extern "C" fn(open: u32) -> Status;
+/// `page(page) -> Status`: starts a page from the [`PdfPage`] at `page`; the page before it, if any, is ended first.
+pub type PdfPageFn = unsafe extern "C" fn(page: u32) -> Status;
+/// `text(run) -> Status`: shows the [`PdfRun`] at `run` on the page.
+pub type PdfTextFn = unsafe extern "C" fn(run: u32) -> Status;
+/// `rect(rect) -> Status`: fills the [`PdfRect`] at `rect`.
+pub type PdfRectFn = unsafe extern "C" fn(rect: u32) -> Status;
+/// `image(image) -> Status`: places the [`PdfImage`] at `image`; [`QS_CORRUPT`] when its pixels are not the size it says.
+pub type PdfImageFn = unsafe extern "C" fn(image: u32) -> Status;
+/// `end_page() -> Status`: ends the page, compressing it. A page left open is ended by `finish`.
+pub type PdfEndPageFn = unsafe extern "C" fn() -> Status;
+/// `finish(finish) -> Status`: ends the document and keeps the file in the module, filling the [`PdfFinish`] at `finish`.
+pub type PdfFinishFn = unsafe extern "C" fn(finish: u32) -> Status;
+/// `read(chunk, written) -> Status`: copies the next bytes of the finished file into the [`Chunk`] at `chunk` (the caller's buffer)
+/// and stores the count at the `u32` at `written`; [`QS_MORE`] until the last byte has been given, then [`QS_OK`].
+pub type PdfReadFn = unsafe extern "C" fn(chunk: u32, written: u32) -> Status;
+/// `close() -> Status`: ends the session and forgets the document. Safe to call with no session open.
+pub type PdfCloseFn = unsafe extern "C" fn() -> Status;
+
+/// The operation table of the PDF kind, version 1: what a Win32 module's `QuillModuleStart` leaves at [`ModStart::table`], filled the way
+/// a picture module fills [`PicTableV1`]. One document at a time, called only from the window thread; the file leaves the module by
+/// copy through `read`, so nothing the module allocates is ever handed to the program (W9X-133).
+///
+/// Adding an entry at the end is a minor change; a caller reads `size` and calls only the entries inside it.
+#[repr(C)]
+#[derive(Clone, Copy, Debug, Default)]
+pub struct PdfTableV1 {
+	/// `size_of::<PdfTableV1>()` of the module's version.
+	pub size: u32,
+	/// See [`PdfInfoFn`].
+	pub info: Option<PdfInfoFn>,
+	/// See [`PdfOpenFn`].
+	pub open: Option<PdfOpenFn>,
+	/// See [`PdfPageFn`].
+	pub page: Option<PdfPageFn>,
+	/// See [`PdfTextFn`].
+	pub text: Option<PdfTextFn>,
+	/// See [`PdfRectFn`].
+	pub rect: Option<PdfRectFn>,
+	/// See [`PdfImageFn`].
+	pub image: Option<PdfImageFn>,
+	/// See [`PdfEndPageFn`].
+	pub end_page: Option<PdfEndPageFn>,
+	/// See [`PdfFinishFn`].
+	pub finish: Option<PdfFinishFn>,
+	/// See [`PdfReadFn`].
+	pub read: Option<PdfReadFn>,
+	/// See [`PdfCloseFn`].
+	pub close: Option<PdfCloseFn>,
+}
+
+/// The names of [`PdfTableV1`]'s entries in order, for the log.
+pub const PDF_TABLE_V1_NAMES: [&str; 10] = [
+	"info", "open", "page", "text", "rect", "image", "end_page", "finish", "read", "close",
+];
+
+// Eleven 32-bit words where the pointers are 32 bits wide, as on Windows 95.
+#[cfg(target_pointer_width = "32")]
+const _: () = assert!(size_of::<PdfTableV1>() == 44 && size_of::<Option<PdfInfoFn>>() == 4);
 
 // ---------------------------------------------------------------------------------------------------------------------------
 // Builds and the compatibility check

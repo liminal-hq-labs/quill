@@ -256,11 +256,12 @@ for f in XCOPY.TXT MENU1.TXT MENU2.TXT DIR2.TXT QLD1.REG PROGID1.REG UNINST1.REG
 	[ -f "$out/$f" ] || fail "the guest wrote no $f"
 done
 INST="$out/INST"
-for f in QUILL32.EXE QUILL.HLP EN_CA.DIC EN_GB.DIC EN_US.DIC README.TXT LICENCE.TXT INSTALL.LIR UNINST.EXE UNINST.DAT \
+for f in QUILL32.EXE QUILLPDF.DLL QUILL.HLP EN_CA.DIC EN_GB.DIC EN_US.DIC README.TXT LICENCE.TXT INSTALL.LIR UNINST.EXE UNINST.DAT \
 	SAMPLES/DEMO.QLD SAMPLES/DEMO.RTF SAMPLES/PICTURES.RTF SAMPLES/PLAIN.QLD; do
 	[ -f "$INST/$f" ] || { find "$INST" -type f | sort >&2; fail "Quill\\$f was not installed"; }
 done
 cmp "$INST/QUILL32.EXE" "$DIST/windows-x86/QUILL32.EXE" || fail "QUILL32.EXE differs from the staged program"
+cmp "$INST/QUILLPDF.DLL" "$DIST/windows-x86/QUILLPDF.DLL" || fail "QUILLPDF.DLL differs from the staged module"
 cmp "$INST/QUILL.HLP" "$DIST/help/QUILL.HLP" || fail "QUILL.HLP differs from the staged help"
 for f in EN_CA.DIC EN_GB.DIC EN_US.DIC; do cmp "$INST/$f" "$DIST/dict/$f" || fail "$f differs from the staged file"; done
 cmp "$INST/LICENCE.TXT" "$DIST/common/LICENCE.TXT" || fail "LICENCE.TXT differs"
@@ -286,7 +287,7 @@ done
 diff <(reg TXT0.REG) <(reg TXT2.REG) >/dev/null || fail ".txt is not as it was after the uninstall"
 diff <(reg RTF0.REG) <(reg RTF2.REG) >/dev/null || fail ".rtf is not as it was after the uninstall"
 ! grep -qi '^QUILL' "$out/MENU2.TXT" || fail "the Start menu still has Quill after the uninstall"
-left="$(tr -d '\r' <"$out/DIR2.TXT" | grep -ci 'QUILL32.EXE\|UNINST\|INSTALL.LIR\|\.DIC\|\.QLD' || true)"
+left="$(tr -d '\r' <"$out/DIR2.TXT" | grep -ci 'QUILL32.EXE\|QUILLPDF.DLL\|UNINST\|INSTALL.LIR\|\.DIC\|\.QLD' || true)"
 [ "$left" = 0 ] || { reg DIR2.TXT >&2; fail "the uninstall left files of the install behind"; }
 if grep -q 'Directory of' "$out/DIR2.TXT"; then
 	echo "e2e-w95: note: the uninstall left the empty folder C:\\Program Files\\Quill behind"

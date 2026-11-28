@@ -32,6 +32,7 @@ mod chrome;
 mod clip;
 mod dialogs;
 mod gdi;
+mod modules;
 mod pdf;
 // The runtime with no C library: the allocator over the process heap, the stack probe, the division helpers and the panic handler.
 quill_w32rt::runtime!(heap);
@@ -2360,8 +2361,7 @@ pub extern "C" fn start() -> ! {
 		if let Some(out) = &pdf_to {
 			if let Some(s) = SHELL.as_mut() {
 				ui::refresh_clock(s);
-				let ok = pdf::write_document(s, out);
-				ExitProcess(if ok { 0 } else { 1 });
+				ExitProcess(pdf::write_document(s, out));
 			}
 		}
 		if playing {
@@ -2494,6 +2494,8 @@ pub extern "C" fn start() -> ! {
 			TranslateMessage(msg.as_ptr());
 			DispatchMessageA(msg.as_ptr());
 		}
+		// A module is freed before the process ends, so that its detach runs in a sane process (W9X-131).
+		modules::free_all();
 		ExitProcess(0)
 	}
 }

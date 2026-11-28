@@ -34,7 +34,7 @@ Status: **reserved** (no rows in `decisions.md` yet), **in use** (some rows are 
 | ARCH-11 to ARCH-29 | Editor track (WP-ED), ARCH packages | in use | [work-packages.md](work-packages.md#decision-ids) |
 | ARCH-30 to ARCH-34 | Preferences (WP-PREF) | in use | [plans/preferences.md](plans/preferences.md) |
 | ARCH-35 | Reveal Codes (WP-CODES) | reserved | [plans/reveal-codes.md](plans/reveal-codes.md) |
-| ARCH-40 to ARCH-42 | Optional modules (WP-MOD) | reserved | [plans/modules.md](plans/modules.md) |
+| ARCH-40 to ARCH-42 | Optional modules (WP-MOD) | in use | [plans/modules.md](plans/modules.md) |
 | ARCH-50 to ARCH-51 | Host Link Kit (WP-KIT) | in use | [plans/host-link-kit.md](plans/host-link-kit.md) |
 
 ## DOS

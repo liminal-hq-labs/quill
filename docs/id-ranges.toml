@@ -97,7 +97,7 @@ prefix = "ARCH"
 first = 40
 last = 42
 owner = "Optional modules (WP-MOD)"
-status = "reserved"
+status = "in use"
 source = "docs/plans/modules.md"
 
 [[block]]

@@ -50,7 +50,7 @@ echo "build: dist/HOSTLINK.EXE ($size bytes)"
 
 
 # The modules, after the program: each one is a `cdylib` with its own link flags (its build.rs), copied here as an upper-case NAME.DLL.
-# None is staged yet (the picture module is the next package); the loader's test module and its variants go to dist/test/, which
+# QUILLPDF.DLL is staged for the `pdf32` component (WP-MOD-10); the loader's test module and its variants go to dist/test/, which
 # installer/tools/stage.sh never reads. The variants are the same code linked or labelled differently, so the test program can tell
 # a refusal from an acceptance: another build id (clean, and development), another interface major, the program's own base.
 mkdir -p dist/test
@@ -67,6 +67,15 @@ tst QUILLTST QUILL_BUILD_ID="$clean"
 tst QUILLTSTR QUILL_BUILD_ID="$clean" QUILLTST_BASE=0x00400000 QUILLTST_MAP=QUILLTSTR.MAP
 tst QUILLTSTB QUILL_BUILD_ID="$other" QUILLTST_MAP=QUILLTSTB.MAP
 tst QUILLTSTD QUILL_BUILD_ID="$development" QUILLTST_MAP=QUILLTSTD.MAP
+# QUILLPDF.DLL from another build, for the shell's refusal of a module that is not its own (never staged).
+QUILL_BUILD_ID="$other" QUILLPDF_MAP=QUILLPDFB.MAP cargo build --release --locked -p quill-mod-pdf
+cp "$target/win9x/release/quillpdf.dll" dist/test/QUILLPDFB.DLL
+# QUILLPDF.DLL linked at the program's own base (0x00400000, always taken, so the loader must relocate it), for wine-pdf.sh (never staged).
+QUILLPDF_BASE=0x00400000 QUILLPDF_MAP=QUILLPDFR.MAP cargo build --release --locked -p quill-mod-pdf
+cp "$target/win9x/release/quillpdf.dll" dist/test/QUILLPDFR.DLL
+# The module that is staged is built last, so the next build starts from the same artefact.
+cargo build --release --locked -p quill-mod-pdf
+cp "$target/win9x/release/quillpdf.dll" dist/QUILLPDF.DLL
 env QUILL_BUILD_ID="$clean" QUILLTST_MAP=QUILLTSTM.MAP cargo build --release --locked -p quill-mod-tst --features wrong-major
 cp "$target/win9x/release/quilltst.dll" dist/test/QUILLTSTM.DLL
 QUILL_BUILD_ID="$clean" cargo build --release --locked -p quill-mod-host

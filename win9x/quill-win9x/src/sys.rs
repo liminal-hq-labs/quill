@@ -251,6 +251,14 @@ extern "system" {
 		file: *const u8,
 	) -> u32;
 	pub fn WritePrivateProfileStringA(section: *const u8, key: *const u8, value: *const u8, file: *const u8) -> i32;
+	pub fn GetWindowsDirectoryA(buf: *mut u8, size: u32) -> u32;
+	pub fn SetFilePointer(file: Handle, distance: i32, high: *mut i32, method: u32) -> u32;
+}
+
+#[link(name = "user32", kind = "raw-dylib", import_name_type = "undecorated")]
+extern "system" {
+	/// Greys (or enables) the menu item `id`, as `MF_BYCOMMAND | MF_GRAYED` or `MF_ENABLED` says.
+	pub fn EnableMenuItem(menu: Handle, id: u32, flags: u32) -> i32;
 }
 
 #[link(name = "user32", kind = "raw-dylib", import_name_type = "undecorated")]

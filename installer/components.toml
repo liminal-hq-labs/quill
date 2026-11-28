@@ -37,6 +37,16 @@ files      = [{ from = "dist/{target}/QUILL32.EXE", to = "{install}/" }]
 shortcut   = [{ name = "Quill", target = "{install}/QUILL32.EXE", in = "start_menu" }]
 file_types = [{ extension = ".qld", name = "Quill document", open_with = "{install}/QUILL32.EXE" }]
 
+# Print to PDF on Windows 95 and later: the PDF writer is a module beside the program (modules plan 19.9, INS-26). Ticked by default,
+# because Print to PDF shipped inside QUILL32.EXE and unticking it takes a working feature away; with it unticked the File menu item
+# is greyed and `/PDF` exits with code 2.
+[[component]]
+id      = "pdf32"
+name    = "Print to PDF"
+default = true
+targets = ["windows-x86"]
+files   = [{ from = "dist/{target}/QUILLPDF.DLL", to = "{install}/" }]
+
 [[component]]
 id       = "help"
 name     = "Quill Help"

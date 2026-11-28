@@ -118,6 +118,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "quill-mod-pdf"
+version = "0.0.0"
+dependencies = [
+ "quill-modabi",
+ "quill-modpdf",
+ "quill-w32rt",
+]
+
+[[package]]
 name = "quill-mod-tst"
 version = "0.0.0"
 dependencies = [
@@ -128,6 +137,15 @@ dependencies = [
 [[package]]
 name = "quill-modabi"
 version = "0.0.0"
+
+[[package]]
+name = "quill-modpdf"
+version = "0.0.0"
+dependencies = [
+ "quill-modabi",
+ "quill-pdf",
+ "quill-pdfdoc",
+]
 
 [[package]]
 name = "quill-mouse"
@@ -189,6 +207,8 @@ dependencies = [
  "quill-grid",
  "quill-heap",
  "quill-image",
+ "quill-modabi",
+ "quill-modpdf",
  "quill-pdfdoc",
  "quill-picture",
  "quill-w32rt",

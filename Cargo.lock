@@ -597,6 +597,18 @@ name = "quill-modabi"
 version = "0.0.0"
 
 [[package]]
+name = "quill-modpdf"
+version = "0.0.0"
+dependencies = [
+ "quill-app",
+ "quill-host",
+ "quill-modabi",
+ "quill-modpdf",
+ "quill-pdf",
+ "quill-pdfdoc",
+]
+
+[[package]]
 name = "quill-mouse"
 version = "0.0.0"
 
