@@ -765,3 +765,11 @@ last = 73
 owner = "Host integration: page clipboard (WP-HOST-4)"
 status = "in use"
 source = "docs/plans/host-integration.md"
+
+[[block]]
+prefix = "W9X"
+first = 140
+last = 143
+owner = "Clipboard (WP-ED-6)"
+status = "in use"
+source = "docs/work-packages.md"
