@@ -717,3 +717,19 @@ last = 3
 owner = "red-e2e-scripts"
 status = "in use"
 source = "docs/id-ranges.toml"
+
+[[block]]
+prefix = "DOS"
+first = 140
+last = 142
+owner = "DOS text screen mouse audit (fix/dos-text-mouse)"
+status = "in use"
+source = "docs/decisions.md"
+
+[[block]]
+prefix = "DOS"
+first = 144
+last = 144
+owner = "DOS text screen mouse audit (fix/dos-text-mouse; DOS-143 went to fix/dos-scroll-keys)"
+status = "reserved"
+source = "docs/decisions.md"
