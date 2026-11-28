@@ -133,6 +133,7 @@ Status: **reserved** (no rows in `decisions.md` yet), **in use** (some rows are 
 | SITE-41 to SITE-50 | First demo launch (WP-LAUNCH) | reserved | [plans/first-demo-launch.md](plans/first-demo-launch.md) |
 | SITE-51 to SITE-53 | Web demo sound package (WP-WEB-5) | in use | [plans/web-demo.md](plans/web-demo.md) |
 | SITE-60 to SITE-69 | DOS page bridge (WP-DOSWEB) | in use | [plans/dos-page-bridge.md](plans/dos-page-bridge.md) |
+| SITE-70 to SITE-73 | Host integration: page clipboard (WP-HOST-4) | in use | [plans/host-integration.md](plans/host-integration.md) |
 | SITE-80 to SITE-89 | Host link guests (WP-HLG) | in use | [plans/host-link-guests.md](plans/host-link-guests.md) |
 | SITE-90 to SITE-91 | Host integration: guest helper (WP-HOST-3) | in use | [plans/host-integration.md](plans/host-integration.md) |
 | SITE-100 to SITE-109 | AC'97 reuse and the v86 virtual hardware (WP-AC97, WP-USB) | in use | [plans/v86-ac97-reuse.md](plans/v86-ac97-reuse.md) |
