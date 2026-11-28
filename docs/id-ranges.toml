@@ -733,3 +733,11 @@ last = 144
 owner = "DOS text screen mouse audit (fix/dos-text-mouse; DOS-143 went to fix/dos-scroll-keys)"
 status = "reserved"
 source = "docs/decisions.md"
+
+[[block]]
+prefix = "DOS"
+first = 130
+last = 133
+owner = "DOS graphics mouse polish (pressed scroll bar, draggable dialogs, file dialog arrows)"
+status = "in use"
+source = "docs/decisions.md"
