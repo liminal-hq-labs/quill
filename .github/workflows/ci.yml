@@ -157,9 +157,18 @@ jobs:
         with:
           persist-credentials: false
 
+      # win9x/build.sh reads the commit for the build id (CORE-94), and the checkout is owned by another user inside the image.
+      - name: Trust the workspace
+        run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
+
       # QUILL32.EXE links with lld-link, which the image does not carry (the ReactOS demo job installs it the same way).
       - name: Install the Windows linker
-        run: apt-get update && apt-get install -y --no-install-recommends lld llvm
+        run: |
+          apt-get update && apt-get install -y --no-install-recommends lld llvm
+          # The image's lld is 18, which cannot read the `EXPORTAS` entries rustc writes for a 32-bit module's exports (W9X-130);
+          # the toolchain's own rust-lld is newer and takes the `lld-link` flavour from its name.
+          ln -sf "$(rustc --print sysroot)/lib/rustlib/x86_64-unknown-linux-gnu/bin/rust-lld" /usr/local/bin/lld-link
+          lld-link --version
 
       - name: Build the programs and the dictionaries
         run: bash installer/tools/stage.sh --build
