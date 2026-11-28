@@ -773,3 +773,11 @@ last = 143
 owner = "Clipboard (WP-ED-6)"
 status = "in use"
 source = "docs/work-packages.md"
+
+[[block]]
+prefix = "SITE"
+first = 54
+last = 57
+owner = "Web demo recording and resampler (WP-WEB-5b)"
+status = "in use"
+source = "docs/plans/web-demo.md"
