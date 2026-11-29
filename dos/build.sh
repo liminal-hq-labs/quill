@@ -18,6 +18,10 @@ VENDOR="$(tools/vendor-dir.sh "$PWD/vendor")"
 STUB="$VENDOR/cwsdpmi/bin/CWSDSTUB.EXE"
 [ -f "$STUB" ] || { echo "build: $STUB not found; run dos/tools/fetch-tools.sh" >&2; exit 1; }
 
+# The program and its modules say which build they are from (CORE-94): one id for the whole run, so a release build can require it.
+QUILL_BUILD_ID="$(tools/build-id.sh)"
+export QUILL_BUILD_ID
+
 # Only the program: building the whole workspace would turn on `rt`'s `module` feature for it too (rt-test needs it), and an unreferenced
 # loader still moves the linker's layout. `quill-dos` asks for the feature itself, in the package that first loads a module.
 RUSTC_BOOTSTRAP=1 cargo build --release --locked -p quill-dos

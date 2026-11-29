@@ -1,0 +1,24 @@
+# quill-modpic: the picture module's logic, a PNG session that hands out rows at the shown size (QUILLPIC.DMD and its siblings).
+#
+# (c) Copyright 2026 Liminal HQ, Scott Morris
+# SPDX-License-Identifier: Apache-2.0 OR MIT
+
+[package]
+name = "quill-modpic"
+version = "0.0.0"
+edition = "2021"
+license = "Apache-2.0 OR MIT"
+publish = false
+description = "The picture module's logic: a decode session over chunks of file bytes that writes rows at the shown size (no_std, no alloc)"
+
+[dependencies]
+quill-formats = { path = "../quill-formats" }
+quill-image = { path = "../quill-image" }
+quill-inflate = { path = "../quill-inflate" }
+quill-modabi = { path = "../quill-modabi" }
+
+[package.metadata.quill]
+layer = "base"
+no_std = true
+alloc = false
+float = true

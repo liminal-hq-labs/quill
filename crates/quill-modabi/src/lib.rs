@@ -34,7 +34,7 @@ use core::mem::size_of;
 /// The interface's major version. A caller refuses a module with another major.
 pub const ABI_MAJOR: u16 = 1;
 /// The interface's minor version. A caller accepts a module with a higher minor and uses only what it knows.
-pub const ABI_MINOR: u16 = 0;
+pub const ABI_MINOR: u16 = 1;
 
 // ---------------------------------------------------------------------------------------------------------------------------
 // Kinds and names
@@ -221,9 +221,12 @@ pub struct PicOpen {
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct PicRows {
-	/// In: the module address of the first row to write.
+	/// In: the module address of the first row to write. With a `stride` of 0 (minor 1) it is instead the address of a function of the
+	/// caller's, `extern "C" fn(row: u32, rgb: u32, len: u32)`, that the module calls with each row of the picture as it is made (`row`
+	/// counting from 0 at the top, `rgb` the address of `len` bytes of red, green, blue, valid for the call): the whole picture is decoded in
+	/// this one call, which answers [`QS_OK`], and `rows` is ignored. A caller with no room for the rows uses it (the DOS shell).
 	pub dst: u32,
-	/// In: the byte distance between two rows.
+	/// In: the byte distance between two rows, or 0 for the row function of `dst`.
 	pub stride: u32,
 	/// In: the width in pixels the rows are decoded at (the shown size).
 	pub shown_width: u16,
@@ -231,8 +234,9 @@ pub struct PicRows {
 	pub rows: u16,
 	/// Out: non-zero once the last row is written (the call also answers [`QS_OK`] instead of [`QS_MORE`]).
 	pub done: u16,
-	/// Zero.
-	pub pad: u16,
+	/// In (minor 1): the height in pixels the picture is shown at, the same in every call of a session. Zero in a host of minor 0, which a
+	/// module answers as [`QS_CORRUPT`]; it is what a module scales the picture's rows to.
+	pub shown_height: u16,
 	/// In: the module address of a 256-entry palette to fill (`B, G, R, 0` each), or 0 when the depth needs none.
 	pub palette: u32,
 }

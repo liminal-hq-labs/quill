@@ -1,0 +1,30 @@
+# QUILLPIC: the picture module of QUILLDOS.EXE. It decodes PNG (the plan's WP-MOD-3), so the program does not carry the decoder.
+#
+# (c) Copyright 2026 Liminal HQ, Scott Morris
+# SPDX-License-Identifier: Apache-2.0 OR MIT
+
+[package]
+name = "quillpic"
+description = "QUILLPIC.DMD: PNG decoding for Quill for DOS, as a picture-kind module"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+build = "build.rs"
+
+[dependencies]
+desk-guest = { path = "../../module/guest" }
+quill-modabi = { path = "../../../crates/quill-modabi" }
+quill-modpic = { path = "../../../crates/quill-modpic" }
+
+[[bin]]
+name = "quillpic"
+path = "src/main.rs"
+test = false
+bench = false
+
+[package.metadata.quill]
+layer = "shell"
+no_std = true
+alloc = false
+float = true

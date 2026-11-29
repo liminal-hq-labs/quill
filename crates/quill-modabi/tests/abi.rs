@@ -51,7 +51,7 @@ fn the_structs_have_the_layout_both_loaders_assume() {
 	assert_eq!(offset_of!(PicRows, shown_width), 8);
 	assert_eq!(offset_of!(PicRows, rows), 10);
 	assert_eq!(offset_of!(PicRows, done), 12);
-	assert_eq!(offset_of!(PicRows, pad), 14);
+	assert_eq!(offset_of!(PicRows, shown_height), 14);
 	assert_eq!(offset_of!(PicRows, palette), 16);
 }
 
@@ -74,7 +74,7 @@ fn the_dos_table_is_a_size_and_four_entries() {
 
 #[test]
 fn the_versions_kinds_and_statuses_are_the_published_values() {
-	assert_eq!((ABI_MAJOR, ABI_MINOR), (1, 0));
+	assert_eq!((ABI_MAJOR, ABI_MINOR), (1, 1));
 	assert_eq!((KIND_PIC, KIND_DLG, KIND_HLP, KIND_PDF), (1, 2, 3, 4));
 	let statuses = [
 		QS_OK,

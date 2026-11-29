@@ -64,6 +64,28 @@ fn a_good_module_gives_exactly_the_stated_extract() {
 	assert_eq!(get32(&x.image, 0x2008), BASE + 0x2008);
 }
 
+/// LLVM writes a call to a function in the image (`memcmp`) as `R_386_PLT32`; with no dynamic linking it is a `R_386_PC32`, which needs
+/// nothing when the image moves as a whole (Quill: `QUILLPIC.DMD` has one).
+#[test]
+fn plt32_is_read_as_pc32() {
+	let mut e = good();
+	e.add_rel(
+		".rel.text",
+		Rel {
+			offset: BASE + 0x38,
+			r_type: 4,
+			symbol: 1,
+		},
+	);
+	let x = ok(&e);
+	assert!(!x.relocs.contains(&0x38), "R_386_PLT32 must not be listed");
+	assert_eq!(x.relocs, ok(&good()).relocs);
+	// Against an undefined symbol it is refused as PC32 is.
+	let mut e = with_external_symbol(Shndx::Undef);
+	e.add_rel(".rel.text", Rel { offset: BASE + 0x38, r_type: 4, symbol: 8 });
+	refuse_elf(&e, ElfError::RelocationAgainstUndefined { section: REL_TEXT, index: 4, symbol: 8 });
+}
+
 #[test]
 fn pc32_none_and_non_allocated_relocations_produce_nothing() {
 	let x = ok(&good());
@@ -542,8 +564,8 @@ fn refuses_a_thread_local_relocation() {
 // ---- Relocations ----
 
 #[test]
-fn refuses_a_relocation_type_other_than_the_three() {
-	for r_type in [3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 20, 21, 22, 23, 38, 42, 200] {
+fn refuses_a_relocation_type_other_than_the_four() {
+	for r_type in [3, 5, 6, 7, 8, 9, 10, 11, 12, 13, 20, 21, 22, 23, 38, 42, 200] {
 		let mut e = good();
 		e.add_rel(
 			".rel.text",

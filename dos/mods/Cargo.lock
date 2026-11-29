@@ -7,8 +7,58 @@ name = "desk-guest"
 version = "0.0.0"
 
 [[package]]
+name = "quill-core"
+version = "0.0.0"
+dependencies = [
+ "quill-text",
+]
+
+[[package]]
+name = "quill-formats"
+version = "0.0.0"
+dependencies = [
+ "quill-core",
+ "quill-text",
+]
+
+[[package]]
+name = "quill-image"
+version = "0.0.0"
+dependencies = [
+ "quill-formats",
+ "quill-inflate",
+]
+
+[[package]]
+name = "quill-inflate"
+version = "0.0.0"
+
+[[package]]
 name = "quill-modabi"
 version = "0.0.0"
+
+[[package]]
+name = "quill-modpic"
+version = "0.0.0"
+dependencies = [
+ "quill-formats",
+ "quill-image",
+ "quill-inflate",
+ "quill-modabi",
+]
+
+[[package]]
+name = "quill-text"
+version = "0.0.0"
+
+[[package]]
+name = "quillpic"
+version = "0.0.0"
+dependencies = [
+ "desk-guest",
+ "quill-modabi",
+ "quill-modpic",
+]
 
 [[package]]
 name = "quilltst"

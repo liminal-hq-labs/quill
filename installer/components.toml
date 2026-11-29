@@ -7,14 +7,15 @@
 #
 # Windows 3.x puts "Quill" in a Program Manager group, with the icon in `QUILL.EXE`, and keeps `UNINST.EXE` in the install folder.
 # Windows 95 and later gets Start menu items and an Add/Remove Programs entry, and keeps `UNINST.EXE` too. DOS gets a `QUILLDOS.BAT`
-# launcher and is removed by `SETUP /U` from the disk.
+# launcher and is removed by `SETUP /U` from the disk. `QUILLPIC.DMD` is a private module beside the program (INS-20): never in `{windows}` or
+# `{system}`, and listed in `INSTALL.LIR` so the uninstall removes it.
 
 [[component]]
 id       = "appdos"
 name     = "Quill"
 required = true
 targets  = ["dos-x86"]
-files    = [{ from = "dist/{target}/QUILLDOS.EXE", to = "{install}/" }]
+files    = [{ from = "dist/{target}/QUILLDOS.EXE", to = "{install}/" }, { from = "dist/{target}/QUILLPIC.DMD", to = "{install}/" }]
 shortcut = [{ name = "Quill", target = "{install}/QUILLDOS.EXE", in = "start_menu" }]
 
 # `.QLD` is the one file type Quill registers by default: `SETUP` writes it to `WIN.INI` on Windows 3.x and to the registry on

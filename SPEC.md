@@ -105,6 +105,7 @@ Everything in this table is v1 unless the last column says otherwise. When time 
 - **Quill core** (`quill-core`): the document model, editing, undo and layout. Portable `no_std` Rust with no Windows or DOS dependency.
 - **Quill formats** (`quill-formats`): the native, RTF and plain text readers and writers.
 - **Quill image** (`quill-image`): the BMP and PNG decoders, scaling and colour reduction.
+- **Picture module** (`quill-modpic`, with `quill-picture`'s `modular` seam and `dos/mods/quillpic`): the PNG decode session behind `QUILLPIC.DMD` (CORE-91 to CORE-96, CORE-99, DOS-55).
 - **Quill module interface** (`quill-modabi`): the C-style, versioned interface between a program and an optional module (structs of `u16` and `u32`, status codes, kinds, the picture kind's operations and the build-id check), with the DOS loader in `dos/rt` (`module` feature). Its packaging for DOS is Desk's `.DMD` format and packer, copied into `dos/module` (CORE-90, DOS-50).
 - **Quill spell** (`quill-spell`): the dictionary reader, word checking and suggestions.
 - **Quill app** (`quill-app`): the platform-neutral editor controller: commands, the menu tree and its state, status text, and the painting of the page and chrome through a drawing trait.
@@ -232,6 +233,7 @@ The Edit menu names what Undo and Redo will do: `Undo Typing`, `Undo Bold`, `Red
 
 ### Pictures
 
+- **On DOS the PNG decoder is a module** (DOS-55). `QUILLDOS.EXE` carries the plain BMP reader; a PNG is decoded by `QUILLPIC.DMD`, installed beside the program (the `appdos` component, INS-20) and loaded from that folder on the first PNG the graphics screen draws (CORE-95). Without the file, or with one from another build of Quill, a PNG shows the grey box, BMP still draws, and the status line says once `This picture needs QUILLPIC.DMD, which is missing or from another build of Quill.` (CORE-93). The text screens draw no picture, so they never load it.
 - **Insert > Picture...** opens a file dialog for `*.BMP` and `*.PNG` and inserts the picture at the caret as one character on the line's baseline. Pictures also arrive by Paste (`CF_DIB` or RTF) and inside opened RTF and `.QLD` files.
 - A new picture is shown at its own size at 96 dots per inch, or scaled down to the text width when wider, keeping its aspect ratio.
 - **Selecting.** A picture is selected when the selection is exactly its character: click it, or Shift+Left or Shift+Right over it (F8 and an arrow on the text screen). Esc drops the selection, Delete removes it in one undo step, and Tab and Shift+Tab select the next and previous picture. The status line says what it is: `Picture 320 × 200 pixels, 3.33 × 2.08 in (100%)`. A picture inside a larger selection shows a navy border inside its edge. This works on Windows 3.x, on Windows 95 and later and on the DOS graphics screen (CORE-62, W16-16); the text screen has the box in the selection attribute and the status line only, and the Linux viewer does not select pictures yet.

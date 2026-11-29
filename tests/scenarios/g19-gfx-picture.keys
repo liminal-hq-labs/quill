@@ -1,0 +1,6 @@
+# G19 (graphics): a document with a PNG picture and a bitmap, drawn on the page. The PNG is decoded by QUILLPIC.DMD in QUILLDOS.EXE; the host
+# decodes it with the same code linked in, so every frame's CRC-32 must equal the host's (the picture's pixels are the same). The second
+# frame has the caret one line down.
+@copy pictures.rtf
+@open PICTURES.RTF
+down

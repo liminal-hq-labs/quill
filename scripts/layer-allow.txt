@@ -11,6 +11,7 @@ UP quill-app -> quill-grid
 UP quill-dlg -> quill-core
 UP quill-heap -> quill-core
 UP quill-image -> quill-formats
+UP quill-modpic -> quill-formats
 UP quill-spell -> quill-core
 UP quill-spell -> quill-formats
 
