@@ -1176,18 +1176,18 @@ unsafe fn save_current(hwnd: Handle, sh: &mut Shell) -> bool {
 	!sh.app.modified()
 }
 
-/// WM_QUERYENDSESSION: true when Windows may end the session (`quill_app::session::end_session_allowed`, CORE-7).
+/// WM_QUERYENDSESSION: true when Windows may end the session (`quill_session::end::end_session_allowed`, CORE-7).
 unsafe fn end_session_query(hwnd: Handle, sh: &mut Shell) -> bool {
 	if !sh.app.unsaved_work() {
 		return true;
 	}
 	let name = sh.app.name().to_vec();
 	let answer = dialogs::confirm_save(hwnd, &name, Command::Exit) as u32;
-	let saved = answer == quill_app::session::ANSWER_SAVE && save_current(hwnd, sh);
+	let saved = answer == quill_session::end::ANSWER_SAVE && save_current(hwnd, sh);
 	if saved {
 		retitle(hwnd, sh);
 	}
-	let allowed = quill_app::session::end_session_allowed(true, answer, saved);
+	let allowed = quill_session::end::end_session_allowed(true, answer, saved);
 	if !allowed {
 		// ReactOS goes on to shut down whatever the answer, and sends no WM_ENDSESSION, so the text is copied aside before it is refused.
 		write_recovery(sh);

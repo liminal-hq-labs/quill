@@ -14,8 +14,8 @@ use std::rc::Rc;
 use adw::prelude::*;
 use gtk::{gdk, gio, glib};
 use quill_app::mouse::{Ev, DOUBLE_TICKS};
-use quill_app::session::{end_session_allowed, ANSWER_DISCARD, ANSWER_SAVE};
 use quill_app::{Command, Dialog, CHROME_FORMAT, CHROME_RULER, CHROME_STATUS, CHROME_TOOLBAR};
+use quill_session::end::{end_session_allowed, ANSWER_DISCARD, ANSWER_SAVE};
 
 use quill_gtk::actions::{action_name, is_stateful, is_text_key};
 use quill_gtk::blink::Blink;

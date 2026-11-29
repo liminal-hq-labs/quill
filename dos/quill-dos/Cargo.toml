@@ -26,6 +26,7 @@ quill-formats = { path = "../../crates/quill-formats" }
 quill-heap = { path = "../../crates/quill-heap" }
 quill-core = { path = "../../crates/quill-core" }
 quill-picture = { path = "../../crates/quill-picture", features = ["modular"] }
+quill-session = { path = "../../crates/quill-session" }
 quill-strike = { path = "../../crates/quill-strike" }
 quill-paint = { path = "../../crates/quill-paint" }
 quill-mouse = { path = "../../crates/quill-mouse" }

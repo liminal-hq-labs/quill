@@ -671,6 +671,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "quill-session"
+version = "0.0.0"
+dependencies = [
+ "quill-app",
+ "quill-job",
+]
+
+[[package]]
 name = "quill-spell"
 version = "0.0.0"
 dependencies = [

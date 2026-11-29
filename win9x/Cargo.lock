@@ -177,6 +177,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "quill-session"
+version = "0.0.0"
+dependencies = [
+ "quill-app",
+]
+
+[[package]]
 name = "quill-spell"
 version = "0.0.0"
 dependencies = [
@@ -211,5 +218,6 @@ dependencies = [
  "quill-modpdf",
  "quill-pdfdoc",
  "quill-picture",
+ "quill-session",
  "quill-w32rt",
 ]

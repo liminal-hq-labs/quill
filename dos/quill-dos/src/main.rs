@@ -30,7 +30,6 @@ use alloc::boxed::Box;
 use alloc::string::String;
 use alloc::vec::Vec;
 use measure::ScreenMeasure;
-use quill_app::idle::Idle;
 use quill_app::mouse::{Ctx, Pointer, TextCells};
 use quill_app::recovery::AutosaveMode;
 use quill_app::script::Step;
@@ -42,6 +41,7 @@ use quill_paint::pointer::{Gfx, View};
 use quill_paint::raster::AnyRaster;
 use quill_paint::shell::{self, Graphics};
 use quill_picture::WINDOW;
+use quill_session::{Pump, Verdict};
 use quill_strike::{StrikeMeasure, Strikes};
 use rt::dos::{File, Mode};
 use rt::env;
@@ -208,14 +208,16 @@ const AUTOSAVE_MINUTES: u8 = 5;
 /// the wait.
 const AUTOSAVE_LOOK: u32 = 9;
 
-/// What the idle loop knows about autosave: when `App::idle` was last asked.
+/// What the idle loop knows about autosave: the shared cadence (`quill_session::Pump`, counted in BIOS ticks, 18 to the second).
 struct Saver {
-	at: u32,
+	pump: Pump,
 }
 
 impl Saver {
 	fn new() -> Self {
-		Saver { at: mouse::ticks() }
+		Saver {
+			pump: Pump::new(mouse::ticks(), AUTOSAVE_LOOK, 18, 1),
+		}
 	}
 
 	/// Called each time round the wait for a key, after spelling has had its turn. Twice a second it hands the app a pass of idle
@@ -229,22 +231,13 @@ impl Saver {
 		files: &mut files::DosFiles,
 		last_input: u32,
 	) -> bool {
-		let now = mouse::ticks();
-		if now.wrapping_sub(self.at) < AUTOSAVE_LOOK {
+		let Verdict::Call(ctx) = self.pump.poll(mouse::ticks(), last_input, false, false) else {
 			return false;
-		}
-		self.at = now;
-		let before = app.message().len();
-		let ctx = Idle {
-			quiet: now.wrapping_sub(last_input) / 18,
-			units: 1,
-			busy: false,
 		};
+		let before = app.message().len();
 		let done = app.idle(store, files, ctx, &mut keys::key_ready);
-		if done.more {
-			// The next pass writes the copy that was just announced.
-			self.at = now.wrapping_sub(AUTOSAVE_LOOK);
-		}
+		// The next pass writes the copy that was just announced.
+		self.pump.done(done.more);
 		done.more || app.message().len() != before
 	}
 }

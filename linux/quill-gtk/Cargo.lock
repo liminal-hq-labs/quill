@@ -792,6 +792,7 @@ dependencies = [
  "quill-host",
  "quill-paint",
  "quill-picture",
+ "quill-session",
  "quill-tty",
  "tempfile",
 ]
@@ -858,6 +859,13 @@ dependencies = [
  "quill-formats",
  "quill-image",
  "quill-inflate",
+]
+
+[[package]]
+name = "quill-session"
+version = "0.0.0"
+dependencies = [
+ "quill-app",
 ]
 
 [[package]]
