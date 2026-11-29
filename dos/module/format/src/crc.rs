@@ -3,13 +3,15 @@
 // (c) Copyright 2026 Liminal HQ, Scott Morris
 // SPDX-License-Identifier: Apache-2.0 OR MIT
 
-const fn make_table() -> [u32; 256] {
-	let mut table = [0u32; 256];
+/// The table by nibbles: 16 words, not 256, which is a kilobyte less in a program that carries the loader (Quill's QUILLDOS.EXE) and two
+/// steps a byte instead of one.
+const fn make_table() -> [u32; 16] {
+	let mut table = [0u32; 16];
 	let mut i = 0;
-	while i < 256 {
+	while i < 16 {
 		let mut c = i as u32;
 		let mut k = 0;
-		while k < 8 {
+		while k < 4 {
 			c = if c & 1 != 0 { 0xEDB8_8320 ^ (c >> 1) } else { c >> 1 };
 			k += 1;
 		}
@@ -19,7 +21,7 @@ const fn make_table() -> [u32; 256] {
 	table
 }
 
-static TABLE: [u32; 256] = make_table();
+static TABLE: [u32; 16] = make_table();
 
 /// The CRC-32 of `bytes`.
 pub fn crc32(bytes: &[u8]) -> u32 {
@@ -30,7 +32,9 @@ pub fn crc32(bytes: &[u8]) -> u32 {
 pub(crate) fn crc32_update(crc: u32, bytes: &[u8]) -> u32 {
 	let mut c = !crc;
 	for &b in bytes {
-		c = TABLE[((c ^ b as u32) & 0xFF) as usize] ^ (c >> 8);
+		c ^= b as u32;
+		c = TABLE[(c & 15) as usize] ^ (c >> 4);
+		c = TABLE[(c & 15) as usize] ^ (c >> 4);
 	}
 	!c
 }

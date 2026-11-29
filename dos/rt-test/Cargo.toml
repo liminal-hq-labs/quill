@@ -16,7 +16,7 @@ name = "rt-test"
 path = "src/main.rs"
 
 [dependencies]
-rt = { path = "../rt", features = ["module"] }
+rt = { path = "../rt", features = ["module", "module-log"] }
 quill-modabi = { path = "../../crates/quill-modabi" }
 
 [features]

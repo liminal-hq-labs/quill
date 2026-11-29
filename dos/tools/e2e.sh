@@ -19,6 +19,9 @@ if [ ! -f "$VENDOR/cwsdpmi/bin/CWSDSTUB.EXE" ] || [ -z "$(ls "$VENDOR"/dosbox/*/
 	exit 0
 fi
 
+# A release build, so a module of another build is refused as it is in a shipped program: the id without the dirty bit (CORE-94).
+QUILL_BUILD_ID="$(($("$HERE/tools/build-id.sh") & 0x7FFFFFFF))"
+export QUILL_BUILD_ID
 "$HERE/build.sh"
 WORK="$(mktemp -d "${TMPDIR:-/tmp}/quill-e2e.XXXXXX")"
 trap 'rm -rf "$WORK"' EXIT
@@ -386,6 +389,9 @@ run_mouse_gfx() { # <label> <machine> <arguments> <16|256> [scenario, default g8
 	rm -rf "$disk" "$WORK/keep"
 	mkdir -p "$disk"
 	cp "$HERE/dist/QUILLDOS.EXE" "$disk/"
+	# MODULE_FILE is the picture module this run has beside the program (none when unset); SUMS_TAG names the golden of a run that has
+	# none or a refused one (`.absent`), whose frames are the grey box and the status line's message, recorded from DOS itself.
+	if [ -n "${MODULE_FILE:-}" ]; then cp "$MODULE_FILE" "$disk/QUILLPIC.DMD"; fi
 	cp "$ROOT/tests/fonts/QUILLTST.FNT" "$disk/QUILL.FNT"
 	if grep -q '^@recovery' "$file"; then
 		# A scenario with a recovery copy stages its files, in their folders, as the text scenarios do.
@@ -405,11 +411,14 @@ run_mouse_gfx() { # <label> <machine> <arguments> <16|256> [scenario, default g8
 	[ ! -s "$WORK/$label.out" ] || { cat "$WORK/$label.out" >&2; fail "$label: it printed something, so it did not stay in graphics"; }
 	tr -d '\r' < "$WORK/keep/DUMP.TXT" > "$WORK/$label-frames.txt"
 	grep '^frame' "$WORK/$label-frames.txt" | sed 's/ video .*//' > "$WORK/$label-sums.txt"
-	diff -u "$ROOT/tests/golden/gfx/$scen.$depth.sums" "$WORK/$label-sums.txt" > "$WORK/$label.diff" || { head -40 "$WORK/$label.diff" >&2; fail "$label: a frame differs from the host's"; }
+	local golden="$ROOT/tests/golden/gfx/$scen.$depth${SUMS_TAG:-}.sums" what="the host's"
+	[ -z "${SUMS_TAG:-}" ] || what="the recorded golden"
+	if [ -n "${SUMS_TAG:-}" ] && [ -n "${E2E_RECORD:-}" ]; then cp "$WORK/$label-sums.txt" "$golden"; fi
+	diff -u "$golden" "$WORK/$label-sums.txt" > "$WORK/$label.diff" || { head -40 "$WORK/$label.diff" >&2; fail "$label: a frame differs from $what"; }
 	if awk '/^frame/ && $4 != $6 { bad = 1; print > "/dev/stderr" } END { exit bad }' "$WORK/$label-frames.txt"; then :; else
 		fail "$label: the video memory differs from the frame drawn"
 	fi
-	echo "e2e: $label: all $(grep -c '^frame' "$WORK/$label-frames.txt") frames equal the host's, and the video memory read back equals each frame"
+	echo "e2e: $label: all $(grep -c '^frame' "$WORK/$label-frames.txt") frames equal $what, and the video memory read back equals each frame"
 	[ -n "$open" ] || return 0
 	cmp "$disk/$open" "$ROOT/tests/golden/files/$scen.rtf" || fail "$label: the saved $open differs from the host's"
 	echo "e2e: $label: the saved $open is byte-identical to the host's"
@@ -432,6 +441,19 @@ run_mouse_gfx g12-gfx-scroll-keys-vbe svga_s3 /G 256 g12-gfx-scroll-keys
 # margin at those zooms. The same frames as the host's in both modes, and the saved file.
 run_mouse_gfx g11-gfx-zoom-12h svga_s3 /G16 16 g11-gfx-zoom
 run_mouse_gfx g11-gfx-zoom-vbe svga_s3 /G 256 g11-gfx-zoom
+# G19 (graphics): a PNG and a bitmap on the page (tests/scenarios/g19-gfx-picture.keys), the PNG decoded by QUILLPIC.DMD (WP-MOD-3). With the
+# module beside the program every frame equals the host's, which decodes the same PNG with the code linked in. With it absent, and with a
+# module from another build (refused in a release build: the program's build id has no dirty bit here), the PNG is the grey box and the
+# status line says why: the frames are the program's own, recorded in `.absent.sums`, and the two runs give the same frames.
+MODULE_FILE="$HERE/dist/QUILLPIC.DMD" run_mouse_gfx g19-gfx-picture-12h svga_s3 /G16 16 g19-gfx-picture
+MODULE_FILE="$HERE/dist/QUILLPIC.DMD" run_mouse_gfx g19-gfx-picture-vbe svga_s3 /G 256 g19-gfx-picture
+SUMS_TAG=.absent run_mouse_gfx g19-gfx-picture-absent-12h svga_s3 /G16 16 g19-gfx-picture
+SUMS_TAG=.absent run_mouse_gfx g19-gfx-picture-absent-vbe svga_s3 /G 256 g19-gfx-picture
+if [ -z "${E2E_ONLY:-}" ] || [ "$E2E_ONLY" = g19-gfx-picture-otherbuild-12h ]; then
+	QUILL_BUILD_ID=$((QUILL_BUILD_ID + 1)) "$HERE/tools/build-mods.sh" --to "$WORK/other" > "$WORK/other.log" 2>&1 || { cat "$WORK/other.log" >&2; fail "g19: the other build's QUILLPIC.DMD was not built"; }
+	cmp -s "$WORK/other/QUILLPIC.DMD" "$HERE/dist/QUILLPIC.DMD" && fail "g19: the other build's module is the same file"
+	MODULE_FILE="$WORK/other/QUILLPIC.DMD" SUMS_TAG=.absent run_mouse_gfx g19-gfx-picture-otherbuild-12h svga_s3 /G16 16 g19-gfx-picture
+fi
 # Check Spelling as You Type in graphics (tests/scenarios/g10-gfx-spell.keys): `@spell` runs the whole scan after each frame, as the host's
 # does, and the waves are in the frames' CRCs.
 # G17: the recovery question on the graphics screen (tests/scenarios/g17-gfx-recover.keys): the old QUILL.RCV in `RECOVER\` is offered at launch as a

@@ -42,6 +42,9 @@ const STT_OBJECT: u8 = 1;
 const R_386_NONE: u32 = 0;
 const R_386_32: u32 = 1;
 const R_386_PC32: u32 = 2;
+/// A call to a function in the image, which LLVM writes this way for the library calls it makes itself (`memcmp`); with no dynamic linking it
+/// is a `R_386_PC32`.
+const R_386_PLT32: u32 = 4;
 
 const IMPORT_PREFIX: &str = "__desk_imp_";
 const IMPORT_SECTION: &str = ".desk.imp";
@@ -240,7 +243,7 @@ impl fmt::Display for ElfError {
 				"section {index} holds relocations with explicit addends (RELA); only REL is read"
 			),
 			BadRelocationType { section, index, r_type } => {
-				write!(f, "relocation {index} of section {section} has unsupported type {r_type} (only R_386_32, R_386_PC32 and R_386_NONE)")
+				write!(f, "relocation {index} of section {section} has unsupported type {r_type} (only R_386_32, R_386_PC32, R_386_PLT32 and R_386_NONE)")
 			}
 			BadSymbolIndex { section, index, symbol } => {
 				write!(
@@ -651,7 +654,7 @@ pub fn read(bytes: &[u8], link_base: u32, kind: u16) -> Result<Extract, ElfError
 			let (r_type, symbol) = (info & 0xff, info >> 8);
 			match r_type {
 				R_386_NONE => continue,
-				R_386_32 | R_386_PC32 => {}
+				R_386_32 | R_386_PC32 | R_386_PLT32 => {}
 				t if is_tls_relocation(t) => {
 					return Err(ElfError::ThreadLocalRelocation {
 						section: si,
@@ -705,7 +708,7 @@ pub fn read(bytes: &[u8], link_base: u32, kind: u16) -> Result<Extract, ElfError
 				}
 				_ => {}
 			}
-			if r_type == R_386_PC32 {
+			if r_type == R_386_PC32 || r_type == R_386_PLT32 {
 				// Relative to a place inside the image, so it needs nothing when the image moves as a whole; against a symbol
 				// outside it, it would break.
 				continue;

@@ -95,11 +95,13 @@ if [ -n "${SHOTS:-}" ]; then
 fi
 
 APP="$DISK/QUILL"
-for f in QUILLDOS.EXE QUILLDOS.BAT EN_CA.DIC EN_GB.DIC EN_US.DIC README.TXT LICENCE.TXT INSTALL.LIR \
+for f in QUILLDOS.EXE QUILLPIC.DMD QUILLDOS.BAT EN_CA.DIC EN_GB.DIC EN_US.DIC README.TXT LICENCE.TXT INSTALL.LIR \
 	SAMPLES/DEMO.QLD SAMPLES/DEMO.RTF SAMPLES/PICTURES.RTF SAMPLES/PLAIN.QLD; do
 	[ -f "$APP/$f" ] || { find "$DISK" | sort >&2; fail "QUILL/$f was not installed"; }
 done
 cmp "$APP/QUILLDOS.EXE" "$DIST/dos-x86/QUILLDOS.EXE" || fail "QUILLDOS.EXE differs from the staged program"
+cmp "$APP/QUILLPIC.DMD" "$DIST/dos-x86/QUILLPIC.DMD" || fail "QUILLPIC.DMD differs from the staged module"
+grep -a -q "QUILLPIC.DMD" "$APP/INSTALL.LIR" || fail "INSTALL.LIR does not list QUILLPIC.DMD, so the uninstall would not remove it"
 for f in EN_CA.DIC EN_GB.DIC EN_US.DIC; do cmp "$APP/$f" "$DIST/dict/$f" || fail "$f differs from the staged file"; done
 for f in DEMO.QLD DEMO.RTF PICTURES.RTF PLAIN.QLD; do cmp "$APP/SAMPLES/$f" "$DIST/samples/$f" || fail "SAMPLES/$f differs"; done
 cmp "$APP/README.TXT" "$DIST/common/README.TXT" || fail "README.TXT differs"
@@ -130,6 +132,24 @@ if [ -n "${SHOTS:-}" ]; then
 	fi
 fi
 echo "e2e-dos: run: QUILLDOS.EXE opened SAMPLES\\DEMO.QLD and exited 0"
+
+# 2b. The picture module works from the install folder (INS-20, CORE-95): Quill in graphics opens the sample with the PNG, and its first frame
+# is the host's (tests/golden/gfx/g19-gfx-picture.16.sums, the same document drawn with the decoder linked in), which only the module's rows
+# can give. The font is the test font, put on the disk's root (QUILL_FNT), since the installer does not ship one yet.
+rm -rf "$WORK/keep"
+cp "$ROOT/tests/fonts/QUILLTST.FNT" "$DISK/QUILLTST.FNT"
+export DOS_ENV=$'QUILL_DUMP=D:\\DUMP.TXT\nQUILL_FNT=C:\\QUILLTST.FNT'
+export DOS_AUTOTYPE="-w 3 -p 0.5 f10 end enter"
+export DOS_MACHINE=svga_s3
+export DOS_CWD='QUILL\SAMPLES'
+rc=0
+"$DOSRUN" "$DISK" 'C:\QUILL\QUILLDOS.EXE /G16 PICTURES.RTF' >"$WORK/pic.out" || rc=$?
+unset DOS_CWD DOS_MACHINE
+[ "$rc" = 0 ] || fail "QUILLDOS.EXE /G16 exited with $rc"
+want="$(sed -n 1p "$ROOT/tests/golden/gfx/g19-gfx-picture.16.sums" | awk '{print $4}')"
+grep -q "^frame 1 crc32 $want " "$WORK/keep/DUMP.TXT" || { cat "$WORK/keep/DUMP.TXT" >&2; fail "the installed program's first frame is not the host's: the PNG was not drawn by QUILLPIC.DMD"; }
+rm -f "$DISK/QUILLTST.FNT" "$DISK/QUILL/SAMPLES/QUILL.INI"
+echo "e2e-dos: pictures: the installed QUILLPIC.DMD drew the PNG (frame 1 = the host's $want)"
 
 # 3. Uninstall: confirm, then the done page, with the same repeated keys.
 rm -rf "$WORK/keep"

@@ -118,6 +118,8 @@ dependencies = [
  "quill-formats",
  "quill-grid",
  "quill-heap",
+ "quill-image",
+ "quill-modabi",
  "quill-mouse",
  "quill-paint",
  "quill-picture",

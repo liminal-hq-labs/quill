@@ -54,12 +54,15 @@ if [ "${1:-}" = --build ]; then
 	(cd "$ROOT" && CARGO_TARGET_DIR="$WORK/target-host" cargo run -q --release --locked -p quill-fntgen -- --set desk -o "$WORK/QUILL.FNT")
 	(cd "$ROOT" && CARGO_TARGET_DIR="$WORK/target-host" cargo run -q --release --locked -p quill-dict -- "$WORK/dic")
 	QUILLDOS_EXE="$ROOT/dos/dist/QUILLDOS.EXE"
+	QUILLPIC_DMD="$ROOT/dos/dist/QUILLPIC.DMD"
 fi
 
 exe="${QUILLDOS_EXE:-$ROOT/dos/dist/QUILLDOS.EXE}"
+# The picture module sits beside the program (CORE-95); without it a PNG on the page shows the grey box.
+module="${QUILLPIC_DMD:-$ROOT/dos/dist/QUILLPIC.DMD}"
 fnt="${QUILL_FNT:-$WORK/QUILL.FNT}"
 dict="${QUILL_DICT:-$WORK/dic/EN_CA.DIC}"
-for f in "$exe" "$fnt" "$dict"; do
+for f in "$exe" "$module" "$fnt" "$dict"; do
 	[ -f "$f" ] || { echo "build-try: $f is missing; run scripts/build-try.sh --build" >&2 && exit 1; }
 done
 
@@ -97,6 +100,7 @@ for f in AUTOEXEC.BAT QUILLG.BAT QUILL16.BAT FDCONFIG.SYS FREEDOS.TXT; do sed 's
 sed 's/$/\r/' "$HERE/try-disk/QUILL.INI" >"$tree/QUILL/QUILL.INI"
 sed 's/$/\r/' "$ROOT/assets/fonts/desk/OFL.txt" >"$tree/QUILL/OFL.TXT"
 cp "$exe" "$tree/QUILL/QUILLDOS.EXE"
+cp "$module" "$tree/QUILL/QUILLPIC.DMD"
 cp "$WORK/cm/$CM_MEMBER" "$tree/QUILL/CTMOUSE.EXE"
 # CuteMouse speeds the pointer up by the size of each report, which the page cannot predict (SITE-22): one two-byte change in the disk's copy.
 python3 -I "$HERE/patch-ctmouse.py" "$tree/QUILL/CTMOUSE.EXE"

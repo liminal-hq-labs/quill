@@ -16,14 +16,16 @@ name = "quill-dos"
 path = "src/main.rs"
 
 [dependencies]
-rt = { path = "../rt" }
+rt = { path = "../rt", features = ["module"] }
+quill-modabi = { path = "../../crates/quill-modabi" }
+quill-image = { path = "../../crates/quill-image" }
 quill-grid = { path = "../../crates/quill-grid" }
 quill-app = { path = "../../crates/quill-app", features = ["text-file-dialog", "text-recovery"] }
 quill-dlg = { path = "../../crates/quill-dlg" }
 quill-formats = { path = "../../crates/quill-formats" }
 quill-heap = { path = "../../crates/quill-heap" }
 quill-core = { path = "../../crates/quill-core" }
-quill-picture = { path = "../../crates/quill-picture" }
+quill-picture = { path = "../../crates/quill-picture", features = ["modular"] }
 quill-strike = { path = "../../crates/quill-strike" }
 quill-paint = { path = "../../crates/quill-paint" }
 quill-mouse = { path = "../../crates/quill-mouse" }

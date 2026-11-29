@@ -609,6 +609,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "quill-modpic"
+version = "0.0.0"
+dependencies = [
+ "quill-formats",
+ "quill-image",
+ "quill-inflate",
+ "quill-modabi",
+]
+
+[[package]]
 name = "quill-mouse"
 version = "0.0.0"
 
@@ -655,6 +665,7 @@ version = "0.0.0"
 dependencies = [
  "quill-core",
  "quill-formats",
+ "quill-heap",
  "quill-image",
  "quill-inflate",
 ]

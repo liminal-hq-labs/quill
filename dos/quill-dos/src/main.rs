@@ -21,6 +21,7 @@ mod files;
 mod gfx;
 mod keys;
 mod measure;
+mod modules;
 mod mouse;
 mod ps2;
 mod video;
@@ -344,6 +345,7 @@ fn main() -> i32 {
 fn start(app: &mut App<ScreenMeasure>, store: &mut HeapStore, files: &mut files::DosFiles, zoom: Option<u16>) -> bool {
 	// The writer a recovery copy records: 0 for the text screens, 1 for the graphics screen.
 	let writer = u8::from(zoom.is_some());
+	modules::install();
 	if app.reset(store).is_err() {
 		return false;
 	}
@@ -595,6 +597,7 @@ fn run_gfx(want: Graphics, kept: &Kept) -> Result<i32, &'static str> {
 	let mut gfx = Gfx::new(&mut StrikeMeasure::new(strikes));
 	let mut at: Option<(i32, i32)> = None;
 	let mut repaint = true;
+	let mut repaint_after = false;
 	let mut spell = Spell::new();
 	let mut saver = Saver::new();
 	loop {
@@ -610,6 +613,11 @@ fn run_gfx(want: Graphics, kept: &Kept) -> Result<i32, &'static str> {
 			paint(&mut scr, &mut fnt, strikes, &app, &store, &mut window, &gfx.view());
 			let t1 = gfx::clocks();
 			let rows = scr.present();
+			// A picture the program could not decode for want of its module is said once, on the status line, from the next frame on.
+			if let Some(notice) = modules::take_notice() {
+				app.set_message(&notice);
+				repaint_after = true;
+			}
 			let t2 = gfx::clocks();
 			n += 1;
 			if let Some(f) = &mut dump {
@@ -642,7 +650,8 @@ fn run_gfx(want: Graphics, kept: &Kept) -> Result<i32, &'static str> {
 			if let Some(p) = at {
 				scr.show_pointer(p);
 			}
-			repaint = false;
+			repaint = repaint_after;
+			repaint_after = false;
 			// A test script goes quiet after each frame: the whole scan runs, as the host's does, and the marks show from the next
 			// frame on.
 			if steps.is_some() && app.spell_live() && app.spell_live_ready(&mut store, &mut files) {
@@ -656,6 +665,10 @@ fn run_gfx(want: Graphics, kept: &Kept) -> Result<i32, &'static str> {
 		}
 		if app.quit() {
 			break;
+		}
+		// The notice about a missing module is drawn at once, not at the next key.
+		if repaint {
+			continue;
 		}
 		let mut held = false;
 		let key = match (&steps, &script) {

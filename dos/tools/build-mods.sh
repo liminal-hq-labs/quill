@@ -5,7 +5,8 @@
 # (c) Copyright 2026 Liminal HQ, Scott Morris
 # SPDX-License-Identifier: Apache-2.0 OR MIT
 #
-# usage: dos/tools/build-mods.sh             the shipped modules into dos/dist/ (none yet: prints that and builds nothing)
+# usage: dos/tools/build-mods.sh             the shipped modules into dos/dist/ (QUILLPIC.DMD)
+#        dos/tools/build-mods.sh --to DIR    the same into DIR (e2e.sh builds a module of another build id this way, QUILL_BUILD_ID set)
 #        dos/tools/build-mods.sh --test DIR  the loader's test modules into DIR (never dos/dist/, which the installer stages):
 #                                            QUILLTST.DMD linked at 0x400000, QUILLTS8.DMD at 0x800000, QUILLTSC.DMD at 0xC00000 (the
 #                                            same sources, which `dmdpack cross` compares), and QUILLBIG.DMD (the same with a megabyte of .bss)
@@ -20,25 +21,22 @@ ROOT="$(cd "$HERE/.." && pwd)"
 TARGET_DIR="${CARGO_TARGET_DIR:-$HERE/target}"
 
 TEST_DIR=""
+SHIP_DIR="$HERE/dist"
 case "${1:-}" in
 	"") ;;
 	--test) TEST_DIR="${2:?--test needs a folder}" ;;
-	*) echo "usage: dos/tools/build-mods.sh [--test DIR]" >&2; exit 2 ;;
+	--to) SHIP_DIR="${2:?--to needs a folder}" ;;
+	*) echo "usage: dos/tools/build-mods.sh [--test DIR | --to DIR]" >&2; exit 2 ;;
 esac
 
-# The shipped modules: name:file pairs. None until WP-MOD-3 (QUILLPIC.DMD) and WP-MOD-4 (QUILLDLG.DMD) add theirs.
-SHIPPED=()
+# The shipped modules: crate:file pairs. QUILLPIC.DMD is WP-MOD-3's; WP-MOD-4 adds QUILLDLG.DMD.
+SHIPPED=(quillpic:QUILLPIC.DMD)
 if [ -z "$TEST_DIR" ] && [ ${#SHIPPED[@]} -eq 0 ]; then
 	echo "build-mods: no modules to build yet"
 	exit 0
 fi
 
-if [ -z "${QUILL_BUILD_ID:-}" ]; then
-	commit="$(git -C "$ROOT" rev-parse --short=8 HEAD)"
-	id=$((16#$commit & 0x7FFFFFFF))
-	if ! git -C "$ROOT" diff --quiet HEAD -- . 2> /dev/null; then id=$((id | 0x80000000)); fi
-	QUILL_BUILD_ID="$id"
-fi
+QUILL_BUILD_ID="$("$HERE/tools/build-id.sh")"
 export QUILL_BUILD_ID
 
 (cd "$HERE/module" && cargo build --release --locked --quiet -p dmdpack --target-dir "$TARGET_DIR/dmdpack")
@@ -48,7 +46,7 @@ DMDPACK="$TARGET_DIR/dmdpack/x86_64-unknown-linux-gnu/release/dmdpack"
 SYSROOT="$(rustc --print sysroot)"
 CARGO_HOME_DIR="${CARGO_HOME:-$HOME/.cargo}"
 US=$'\x1f'
-FLAGS=(-Clink-arg=-nostdlib -Clink-arg=--emit-relocs -Clink-arg=-zmax-page-size=0x1000 -Zlocation-detail=none -Zfmt-debug=none
+FLAGS=(-Crelocation-model=static -Clink-arg=-nostdlib -Clink-arg=--emit-relocs -Clink-arg=-zmax-page-size=0x1000 -Zlocation-detail=none -Zfmt-debug=none
 	"--remap-path-prefix=$CARGO_HOME_DIR=/cargo" "--remap-path-prefix=$SYSROOT=/rust" "--remap-path-prefix=$ROOT=/quill")
 CARGO_ENCODED_RUSTFLAGS="$(printf "%s$US" "${FLAGS[@]}")"
 CARGO_ENCODED_RUSTFLAGS="${CARGO_ENCODED_RUSTFLAGS%"$US"}"
@@ -77,4 +75,21 @@ if [ -n "$TEST_DIR" ]; then
 	"$DMDPACK" cross "$OUT/QUILLTST.DMD" "$OUT/QUILLTSC.DMD"
 	echo "build-mods: build id $QUILL_BUILD_ID"
 	ls -l "$OUT"/*.DMD
+fi
+
+if [ -z "$TEST_DIR" ]; then
+	OUT="$SHIP_DIR"
+	mkdir -p "$OUT"
+	CROSS="$(mktemp -d "${TMPDIR:-/tmp}/quill-mods.XXXXXX")"
+	trap 'rm -rf "$CROSS"' EXIT
+	for pair in "${SHIPPED[@]}"; do
+		name="${pair%%:*}"
+		file="${pair##*:}"
+		build "$name" "$file" 0x400000
+		# The same sources linked at another base: `dmdpack cross` fails the build if any absolute word is not in the file's table.
+		OUT="$CROSS" build "$name" "${file%.DMD}8.DMD" 0x800000
+		"$DMDPACK" cross "$OUT/$file" "$CROSS/${file%.DMD}8.DMD"
+	done
+	echo "build-mods: build id $QUILL_BUILD_ID"
+	for pair in "${SHIPPED[@]}"; do echo "build-mods: ${pair##*:} ($(wc -c < "$SHIP_DIR/${pair##*:}") bytes)"; done
 fi

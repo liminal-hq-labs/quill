@@ -149,7 +149,7 @@ fn draw(loaded: &Loaded, width: u16) -> Option<u32> {
 			shown_width: width,
 			rows: 64,
 			done: 0,
-			pad: 0,
+			shown_height: 0,
 			palette: 0,
 		};
 		let status = rows(&mut call as *mut PicRows as usize as u32);
@@ -442,7 +442,7 @@ fn exports() {
 					shown_width: 0,
 					rows: 0,
 					done: 0,
-					pad: 0,
+					shown_height: 0,
 					palette: 0,
 				};
 				rows(&mut call as *mut PicRows as usize as u32) == QS_CORRUPT

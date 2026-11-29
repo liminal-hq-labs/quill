@@ -761,3 +761,13 @@ fn the_pointer_in_save_as_at_16_colours() {
 fn the_pointer_in_save_as_at_256_colours() {
 	golden_of(Mode::C256, "g9-gfx-save-as-mouse");
 }
+
+#[test]
+fn a_png_and_a_bitmap_on_the_page_at_16_colours() {
+	golden_of(Mode::C16, "g19-gfx-picture");
+}
+
+#[test]
+fn a_png_and_a_bitmap_on_the_page_at_256_colours() {
+	golden_of(Mode::C256, "g19-gfx-picture");
+}

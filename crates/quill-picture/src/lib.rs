@@ -17,7 +17,8 @@
 )]
 
 mod cache;
+pub mod modular;
 mod render;
 
 pub use cache::{Cache, Key, Slots};
-pub use render::{fingerprint, render, PictureSource, WINDOW};
+pub use render::{fingerprint, render, render_with, PictureSource, WINDOW};

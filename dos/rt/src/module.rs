@@ -56,7 +56,8 @@ pub enum Place {
 	/// The heap: DPMI memory above the first megabyte. The default.
 	Extended,
 	/// Conventional memory below the first megabyte (DPMI 0100h): at most 1 MB less 16 bytes, and a near offset that wraps below the
-	/// image's own base.
+	/// image's own base. Only with `module-log` (the tests): a program that ships modules places them on the heap.
+	#[cfg(feature = "module-log")]
 	Conventional,
 	/// The static arena in `.bss` (the `module-arena` feature); CS already reaches it, so CS is not widened.
 	#[cfg(feature = "module-arena")]
@@ -116,8 +117,11 @@ pub enum Reason {
 	Format(FormatError),
 	/// The file's kind is not a module, or its image does not fit where it was put.
 	Placement,
-	/// The module imports a service the loader does not have.
+	/// The module imports a service the loader does not have (named with `module-log`).
+	#[cfg(feature = "module-log")]
 	Import(String),
+	#[cfg(not(feature = "module-log"))]
+	Import,
 	/// The module's start entry returned this.
 	Start(i32),
 	/// The table the module handed back is not inside the module, or too short.
@@ -151,10 +155,13 @@ impl Failure {
 			Reason::NoAlias => out.push_str("CS and DS differ or CS cannot be widened"),
 			Reason::Format(e) => out.push_str(&alloc::format!("{e}")),
 			Reason::Placement => out.push_str("not a module, or it does not fit"),
+			#[cfg(feature = "module-log")]
 			Reason::Import(name) => {
 				out.push_str("no service ");
 				out.push_str(name);
 			}
+			#[cfg(not(feature = "module-log"))]
+			Reason::Import => out.push_str("no such service"),
 			Reason::Start(code) => out.push_str(&alloc::format!("start returned {code}")),
 			Reason::BadTable => out.push_str("the table is not inside the module"),
 			Reason::Info => out.push_str("another kind, major version or build than this program"),
@@ -169,6 +176,7 @@ enum Region {
 		ptr: *mut u8,
 		layout: Layout,
 	},
+	#[cfg(feature = "module-log")]
 	Conventional {
 		selector: u16,
 	},
@@ -278,27 +286,12 @@ pub fn file_name(kind: u16) -> Option<String> {
 }
 
 /// What the status line says when a module is missing or refused (CORE-93): the file, why it might be so, and the way out.
-pub fn missing_message(kind: u16) -> String {
-	let file = file_name(kind).unwrap_or_else(|| String::from("a module"));
-	let mut out = String::new();
+pub fn missing_message(kind: u16) -> &'static str {
 	match kind {
-		abi::KIND_PIC => {
-			out.push_str("This picture needs ");
-			out.push_str(&file);
-			out.push_str(", which is missing or from another build of Quill.");
-		}
-		abi::KIND_DLG => {
-			out.push_str("Quill cannot show this dialog: ");
-			out.push_str(&file);
-			out.push_str(" is missing or from another build. Run Setup again to repair Quill.");
-		}
-		_ => {
-			out.push_str("Quill cannot use ");
-			out.push_str(&file);
-			out.push_str(", which is missing or from another build. Run Setup again to repair Quill.");
-		}
+		abi::KIND_PIC => "This picture needs QUILLPIC.DMD, which is missing or from another build of Quill.",
+		abi::KIND_DLG => "Quill cannot show this dialog: QUILLDLG.DMD is missing or from another build. Run Setup again to repair Quill.",
+		_ => "Quill cannot use a module that is missing or from another build. Run Setup again to repair Quill.",
 	}
-	out
 }
 
 // ---------------------------------------------------------------------------------------------------------------------------
@@ -463,6 +456,7 @@ fn reserve(place: Place, size: u32, align: u32) -> Result<(Region, *mut u8), Fai
 			}
 			(Region::Heap { ptr, layout }, ptr)
 		}
+		#[cfg(feature = "module-log")]
 		Place::Conventional => {
 			let want = size.checked_add(align).ok_or_else(no_memory)?;
 			let paragraphs = u16::try_from(want.div_ceil(16)).map_err(|_| no_memory())?;
@@ -485,6 +479,7 @@ fn release(region: &mut Region) {
 	match region {
 		// SAFETY: `ptr` and `layout` are what `reserve` allocated, released once (a dropped module is not used again).
 		Region::Heap { ptr, layout } => unsafe { dealloc(*ptr, *layout) },
+		#[cfg(feature = "module-log")]
 		Region::Conventional { selector } => {
 			let _ = dpmi::free_dos_memory(*selector);
 		}
@@ -562,6 +557,7 @@ pub fn load_bytes(name: &str, bytes: &[u8], options: &Options) -> Result<Module,
 	place_and_start(name, bytes, options).map_err(|failure| fail(name, failure))
 }
 
+#[cfg(feature = "module-log")]
 /// Appends `value` in decimal without `core::fmt`, which a program that avoids it (QUILLDOS.EXE) would otherwise carry for the loader.
 fn push_dec(out: &mut String, mut value: u32) {
 	let mut digits = [0u8; 10];
@@ -579,6 +575,7 @@ fn push_dec(out: &mut String, mut value: u32) {
 	}
 }
 
+#[cfg(feature = "module-log")]
 /// Appends `value` as eight hex digits, as `push_dec` does.
 fn push_hex(out: &mut String, value: u32) {
 	for shift in (0..8).rev() {
@@ -587,6 +584,7 @@ fn push_hex(out: &mut String, value: u32) {
 }
 
 /// Logs the refusal in one line (`NAME: refused: STATUS: reason`) and hands it back. Built without `core::fmt`.
+#[cfg(feature = "module-log")]
 fn fail(name: &str, failure: Failure) -> Failure {
 	let mut line = String::from(name);
 	line.push_str(": refused: ");
@@ -628,6 +626,16 @@ fn fail(name: &str, failure: Failure) -> Failure {
 		Reason::BadTable => line.push_str("the table is not inside the module"),
 		Reason::Info => line.push_str("another kind, major version or build than this program"),
 	}
+	log_str(&line);
+	failure
+}
+
+/// Logs the refusal in one line (`NAME: refused: STATUS`) and hands it back: a program that wants the reason too turns on `module-log`.
+#[cfg(not(feature = "module-log"))]
+fn fail(name: &str, failure: Failure) -> Failure {
+	let mut line = String::from(name);
+	line.push_str(": refused: ");
+	line.push_str(abi::status_name(failure.status));
 	log_str(&line);
 	failure
 }
@@ -700,7 +708,10 @@ fn place_and_start(name: &str, bytes: &[u8], options: &Options) -> Result<Module
 			release(&mut region);
 			let status = load_status(&error);
 			let reason = match error {
+				#[cfg(feature = "module-log")]
 				LoadError::MissingImport { name, .. } => Reason::Import(String::from(name)),
+				#[cfg(not(feature = "module-log"))]
+				LoadError::MissingImport { .. } => Reason::Import,
 				_ => Reason::Placement,
 			};
 			return Err(Failure::new(status, reason));
@@ -805,6 +816,7 @@ fn place_and_start(name: &str, bytes: &[u8], options: &Options) -> Result<Module
 	module.kind = info.kind;
 	module.info = info;
 	module.accepted = accepted;
+	#[cfg(feature = "module-log")]
 	if accepted.other_build {
 		let mut line = String::from(name);
 		line.push_str(": another build accepted (development): module ");

@@ -11,11 +11,19 @@ license.workspace = true
 publish.workspace = true
 description = "Quill's picture drawing: a document's picture decoded and scaled by rows, and a fingerprint-keyed display cache whose slots the caller lends (no_std, no alloc, no floats)"
 
+[features]
+# The program decodes no PNG itself: the decoder is installed at start (`modular::install`), from a module, and without one a PNG is
+# refused. It only removes code, so a build that does not ask for it is unchanged. Only QUILLDOS.EXE asks (docs/plans/modules.md).
+modular = []
+
 [dependencies]
 quill-core = { path = "../quill-core" }
 quill-formats = { path = "../quill-formats" }
 quill-image = { path = "../quill-image" }
 quill-inflate = { path = "../quill-inflate" }
+
+[dev-dependencies]
+quill-heap = { path = "../quill-heap" }
 
 [package.metadata.quill]
 layer = "kit"
