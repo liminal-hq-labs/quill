@@ -55,6 +55,11 @@ destination = "ReactOS/Quill Afterglow.bmp"
 source = "payload/QUILL32.EXE"
 destination = "Quill/QUILL32.EXE"
 
+# QUILLPDF.DLL is the optional module Print to PDF loads from beside QUILL32.EXE; without it the command stays greyed.
+[[files]]
+source = "payload/QUILLPDF.DLL"
+destination = "Quill/QUILLPDF.DLL"
+
 [[files]]
 source = "payload/QUILL.EXE"
 destination = "Quill/QUILL.EXE"

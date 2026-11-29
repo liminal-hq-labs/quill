@@ -6,9 +6,9 @@
 #
 # Usage: build-with-rl.sh [--work DIR] [--quill-dir DIR | --build-quill] [--allow-stale-quill] [--out DIR] [--dry-run] [--check-trim]
 #   --work DIR       where rl keeps downloads, disks and scratch (default ~/.cache/reactos-liminal); never inside the repository
-#   --quill-dir DIR  folder with QUILL.EXE and QUILL32.EXE (the Quill builds); needed unless --dry-run. The link helper, its modules and the tray
+#   --quill-dir DIR  folder with QUILL.EXE, QUILL32.EXE and QUILLPDF.DLL (the Quill builds); needed unless --dry-run. The link helper, its modules and the tray
 #                    icon are not built here: they come from site/try-reactos/vendor/v86-host-link/guest/, after tools/check-v86-host-link.sh has checked their hashes
-#   --build-quill    build QUILL.EXE (win16/build.sh) and QUILL32.EXE (win9x/build.sh) from this checkout into WORK/quill-dir and use them, so the disk never
+#   --build-quill    build QUILL.EXE (win16/build.sh), QUILL32.EXE and QUILLPDF.DLL (win9x/build.sh) from this checkout into WORK/quill-dir and use them, so the disk never
 #                    carries a program older than the source (needs the Rust toolchain the repository pins; CARGO_BUILD_JOBS applies)
 #   --allow-stale-quill  accept a --quill-dir whose programs are older than the last commit that touched the Win16, Win32, core or asset sources
 #   --out DIR        the outputs: parts/ and build-manifest.json (default WORK/dist)
@@ -103,12 +103,12 @@ fi
 if [ "$build_quill" = 1 ]; then
 	[ -z "$quill_dir" ] || { echo "--build-quill and --quill-dir exclude each other" >&2; exit 2; }
 	quill_dir=$work/quill-dir
-	echo "== build QUILL.EXE and QUILL32.EXE into $quill_dir"
+	echo "== build QUILL.EXE, QUILL32.EXE and QUILLPDF.DLL into $quill_dir"
 	mkdir -p "$quill_dir"
 	OUT_DIR="$quill_dir" bash "$repo/win16/build.sh"
 	# win9x/build.sh writes win9x/dist/QUILL32.EXE; the Win16 build's other programs and map files stay out of the payload.
 	bash "$repo/win9x/build.sh"
-	cp "$repo/win9x/dist/QUILL32.EXE" "$quill_dir/QUILL32.EXE"
+	cp "$repo/win9x/dist/QUILL32.EXE" "$repo/win9x/dist/QUILLPDF.DLL" "$quill_dir/"
 fi
 
 # A program older than its sources is the mistake this guards against: a folder cached from an earlier build made a disk whose Windows 3.x
@@ -125,9 +125,9 @@ if [ "$allow_stale" = 0 ] && [ -f "$quill_dir/QUILL.EXE" ] && [ -f "$quill_dir/Q
 fi
 
 # The payload the recipe's [[files]] name: the programs, the desktop icon and the wallpaper.
-if [ ! -f "$quill_dir/QUILL.EXE" ] || [ ! -f "$quill_dir/QUILL32.EXE" ]; then echo "--quill-dir needs QUILL.EXE and QUILL32.EXE (win16/build.sh and win9x/build.sh make them)" >&2; exit 1; fi
+if [ ! -f "$quill_dir/QUILL.EXE" ] || [ ! -f "$quill_dir/QUILL32.EXE" ] || [ ! -f "$quill_dir/QUILLPDF.DLL" ]; then echo "--quill-dir needs QUILL.EXE, QUILL32.EXE and QUILLPDF.DLL (win16/build.sh and win9x/build.sh make them)" >&2; exit 1; fi
 mkdir -p "$payload"
-cp "$quill_dir/QUILL.EXE" "$quill_dir/QUILL32.EXE" "$payload/"
+cp "$quill_dir/QUILL.EXE" "$quill_dir/QUILL32.EXE" "$quill_dir/QUILLPDF.DLL" "$payload/"
 
 # The host link's guest programs (HOSTLINK.EXE, its HL*.DLL modules and HLTRAY.EXE) are the vendored ones, checked against their hashes first, so the
 # disk never carries a file that was edited or built anywhere else. The helper loads its modules from beside itself, so all of them go to C:\Quill\.
@@ -155,7 +155,7 @@ rl parts "$recipe" "$image" --out "$out/parts" --work "$work"
 
 echo "== rl manifest"
 inputs=()
-for name in QUILL.EXE QUILL32.EXE $(cd "$vendored" && ls); do inputs+=(--input "$name=$(sha256sum "$payload/$name" | cut -d' ' -f1)"); done
+for name in QUILL.EXE QUILL32.EXE QUILLPDF.DLL $(cd "$vendored" && ls); do inputs+=(--input "$name=$(sha256sum "$payload/$name" | cut -d' ' -f1)"); done
 rl manifest "$recipe" "$out" "${inputs[@]}" \
 	--extra "quill_commit=${QUILL_COMMIT:-unknown}" --extra "reactos_liminal_commit=$pin"
 echo "done: $out"
