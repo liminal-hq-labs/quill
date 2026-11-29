@@ -356,6 +356,12 @@ fn m14_heading_enter_script_matches_its_golden_screens() {
 }
 
 #[test]
+fn m14_end_wrapped_script_matches_its_golden_screens() {
+	let (_, frames) = scenario("m14-end-wrapped");
+	compare("tests/golden/screens/m14-end-wrapped.frames.txt", &frames);
+}
+
+#[test]
 fn m14_pagebreak_enter_script_matches_its_golden_screens() {
 	let (_, frames) = scenario("m14-pagebreak-enter");
 	compare(

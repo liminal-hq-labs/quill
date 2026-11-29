@@ -995,3 +995,68 @@ proptest! {
 		prop_assert_eq!(body_bytes(&app, &s).len(), before.len());
 	}
 }
+
+// ---- End at a soft wrap (CORE-42) --------------------------------------------------------------------------------------------------
+
+/// The index of the line holding the caret.
+fn caret_line_index(app: &App, s: &HostStore) -> u32 {
+	app.caret_xy(s).expect("the caret is on a line").0
+}
+
+#[test]
+fn end_on_a_wrapped_line_stays_on_it_and_end_again_does_not_move() {
+	let (mut app, mut s, mut f) = setup();
+	type_text(&mut app, &mut s, &mut f, &"word ".repeat(40));
+	app.key(&mut s, &mut f, Key::CtrlHome);
+	app.key(&mut s, &mut f, Key::End);
+	let (first, line, _) = app.caret_xy(&s).unwrap();
+	assert_eq!(first, 0);
+	assert_eq!(app.caret(), line.start + line.len);
+	// The end of line 0 is the start of line 1, and the caret is still drawn on line 0.
+	app.key(&mut s, &mut f, Key::End);
+	assert_eq!(app.caret(), line.start + line.len);
+	assert_eq!(caret_line_index(&app, &s), 0);
+	// Down goes to the next line; Left and Right clear the affinity, so the same position then belongs to the next line.
+	app.key(&mut s, &mut f, Key::Down);
+	assert_eq!(caret_line_index(&app, &s), 1);
+	app.key(&mut s, &mut f, Key::Up);
+	assert_eq!(caret_line_index(&app, &s), 0);
+	app.key(&mut s, &mut f, Key::Left);
+	app.key(&mut s, &mut f, Key::Right);
+	assert_eq!(app.caret(), line.start + line.len);
+	assert_eq!(caret_line_index(&app, &s), 1);
+	// A click or a typed character clears it too.
+	app.key(&mut s, &mut f, Key::Up);
+	app.key(&mut s, &mut f, Key::End);
+	assert_eq!(caret_line_index(&app, &s), 0);
+	app.place_caret(&s, line.start + line.len, false);
+	assert_eq!(caret_line_index(&app, &s), 1);
+}
+
+proptest! {
+	#![proptest_config(ProptestConfig::with_cases(200))]
+
+	// End twice is End once, and Home and End never change which line the caret is on.
+	#[test]
+	fn end_is_idempotent_and_home_and_end_keep_the_line(
+		words in prop::collection::vec((any::<u8>(), any::<bool>()), 1..60),
+		pick in any::<u16>(),
+	) {
+		let (mut app, mut s, mut f) = setup();
+		type_text(&mut app, &mut s, &mut f, &prose(&words));
+		let at = u32::from(pick) % app.doc().body.len();
+		app.place_caret(&s, at, false);
+		let line = caret_line_index(&app, &s);
+		app.key(&mut s, &mut f, Key::End);
+		let ended = (app.caret(), caret_line_index(&app, &s));
+		prop_assert_eq!(ended.1, line, "End kept the line");
+		app.key(&mut s, &mut f, Key::End);
+		prop_assert_eq!((app.caret(), caret_line_index(&app, &s)), ended, "End twice");
+		app.key(&mut s, &mut f, Key::Home);
+		prop_assert_eq!(caret_line_index(&app, &s), line, "Home kept the line");
+		app.key(&mut s, &mut f, Key::Home);
+		let homed = (app.caret(), caret_line_index(&app, &s));
+		app.key(&mut s, &mut f, Key::Home);
+		prop_assert_eq!((app.caret(), caret_line_index(&app, &s)), homed, "Home twice");
+	}
+}
