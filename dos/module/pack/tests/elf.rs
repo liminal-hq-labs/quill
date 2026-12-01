@@ -82,8 +82,22 @@ fn plt32_is_read_as_pc32() {
 	assert_eq!(x.relocs, ok(&good()).relocs);
 	// Against an undefined symbol it is refused as PC32 is.
 	let mut e = with_external_symbol(Shndx::Undef);
-	e.add_rel(".rel.text", Rel { offset: BASE + 0x38, r_type: 4, symbol: 8 });
-	refuse_elf(&e, ElfError::RelocationAgainstUndefined { section: REL_TEXT, index: 4, symbol: 8 });
+	e.add_rel(
+		".rel.text",
+		Rel {
+			offset: BASE + 0x38,
+			r_type: 4,
+			symbol: 8,
+		},
+	);
+	refuse_elf(
+		&e,
+		ElfError::RelocationAgainstUndefined {
+			section: REL_TEXT,
+			index: 4,
+			symbol: 8,
+		},
+	);
 }
 
 #[test]

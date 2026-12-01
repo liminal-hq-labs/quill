@@ -4,7 +4,9 @@
 # (c) Copyright 2026 Liminal HQ, Scott Morris
 # SPDX-License-Identifier: Apache-2.0 OR MIT
 #
-# usage: dos/check.sh
+# usage: dos/check.sh [--lint]
+#
+# --lint stops after the format and lint checks, which need no DOS tools (CI's DOS lints job runs it so).
 #
 # The format and lint checks always run. The build and the DOSBox run need the tools from dos/tools/fetch-tools.sh; without them
 # the run is skipped with a note, so the script is safe in a checkout that has no DOS tools.
@@ -20,6 +22,9 @@ RUSTC_BOOTSTRAP=1 cargo clippy --release --locked -p rt-test --features module-a
 # keeps the host's linker out of it.
 (cd mods && cargo fmt --all -- --check && RUSTC_BOOTSTRAP=1 CARGO_ENCODED_RUSTFLAGS=-Clink-arg=-nostdlib cargo clippy --release --locked \
 	--target-dir "${CARGO_TARGET_DIR:-$PWD/../target}/modules-clippy" -- -D warnings)
+if [ "${1:-}" = "--lint" ]; then
+	exit 0
+fi
 tools/e2e.sh
 tools/rt-test.sh
 tools/hal-probe.sh
