@@ -27,6 +27,8 @@ pixel = []
 [dev-dependencies]
 quill-strike = { path = "../quill-strike", features = ["builder"] }
 quill-host = { path = "../quill-host" }
+# The scenario of boxes opens a UTF-8 document through the test entry point (CORE-210).
+quill-app = { path = "../quill-app", features = ["unicode-test"] }
 quill-heap = { path = "../quill-heap" }
 quill-formats = { path = "../quill-formats" }
 proptest = { version = "1", default-features = false, features = ["std"] }

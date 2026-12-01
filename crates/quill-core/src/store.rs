@@ -10,6 +10,22 @@ pub const MAX_CHUNK: usize = 32768;
 #[derive(Copy, Clone, Debug, Default, PartialEq, Eq)]
 pub struct ChunkId(pub u16);
 
+/// The sentences the editor says about characters its build cannot show: the ids of [`ReadStore::uni_text`] from 128 up.
+pub mod words {
+	/// The rest of the status line's sentence, after the code point and the block's name.
+	pub const TAIL: u8 = 128;
+	/// The start of the message a document that has boxes opens with, up to the number.
+	pub const OPENED: u8 = 129;
+	/// The rest of that message for one character.
+	pub const ONE: u8 = 130;
+	/// The rest of that message for more than one.
+	pub const MANY: u8 = 131;
+	pub(super) const TAIL_TEXT: &str = ": this character cannot be shown here. It is kept.";
+	pub(super) const OPENED_TEXT: &str = "This document has ";
+	pub(super) const ONE_TEXT: &str = " character that cannot be shown here. It is kept.";
+	pub(super) const MANY_TEXT: &str = " characters that cannot be shown here. They are kept.";
+}
+
 /// The reading half of a store: copying bytes out of a chunk. Everything that only looks at a document takes this.
 pub trait ReadStore {
 	/// Copies bytes out of a chunk. Bytes past the chunk read as zero.
@@ -19,6 +35,31 @@ pub trait ReadStore {
 	/// table; a build that cannot keep the tables in its data segment (Win16) serves them from a resource instead.
 	fn to_unicode(&self, cp: quill_text::codepage::CodePage, byte: u8) -> char {
 		quill_text::codepage::to_unicode(cp, byte)
+	}
+
+	/// The answer to a question about a character's cluster, line-break class, composition, script or block (CORE-213). The default
+	/// is `quill-text`'s built-in tables; a build that cannot keep the tables in its data segment (Win16) reads them from a resource
+	/// instead (`UNITAB.BIN`, W16-116), and must not call the default.
+	fn uni(&self, q: quill_text::unitab::Query) -> u32 {
+		quill_text::unitab::answer_builtin(q)
+	}
+
+	/// Writes the text numbered `id` into `out` and returns its length: the label of Unicode block `id` for an id below 128 (`Cyrillic`; `Other`
+	/// for 0), and one of the sentences of [`words`] above. The default is the built-in text; Win16 loads each as a string resource, so the
+	/// words are not data (W16-116).
+	fn uni_text(&self, id: u8, out: &mut [u8]) -> usize {
+		let text = match id {
+			words::TAIL => words::TAIL_TEXT,
+			words::OPENED => words::OPENED_TEXT,
+			words::ONE => words::ONE_TEXT,
+			words::MANY => words::MANY_TEXT,
+			block => quill_text::blocks::name(quill_text::blocks::Block(block)),
+		};
+		let n = text.len().min(out.len());
+		if let (Some(to), Some(from)) = (out.get_mut(..n), text.as_bytes().get(..n)) {
+			to.copy_from_slice(from);
+		}
+		n
 	}
 }
 
@@ -46,6 +87,14 @@ impl<S: ReadStore + ?Sized> ReadStore for DynRead<'_, S> {
 	fn to_unicode(&self, cp: quill_text::codepage::CodePage, byte: u8) -> char {
 		self.0.to_unicode(cp, byte)
 	}
+
+	fn uni(&self, q: quill_text::unitab::Query) -> u32 {
+		self.0.uni(q)
+	}
+
+	fn uni_text(&self, id: u8, out: &mut [u8]) -> usize {
+		self.0.uni_text(id, out)
+	}
 }
 
 /// A [`Store`] seen through a trait object, as [`DynRead`] is for reading.
@@ -58,6 +107,14 @@ impl<S: Store + ?Sized> ReadStore for DynStore<'_, S> {
 
 	fn to_unicode(&self, cp: quill_text::codepage::CodePage, byte: u8) -> char {
 		self.0.to_unicode(cp, byte)
+	}
+
+	fn uni(&self, q: quill_text::unitab::Query) -> u32 {
+		self.0.uni(q)
+	}
+
+	fn uni_text(&self, id: u8, out: &mut [u8]) -> usize {
+		self.0.uni_text(id, out)
 	}
 }
 

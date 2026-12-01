@@ -16,6 +16,7 @@
 use core::fmt;
 
 use quill_core::layout::{FontMetrics, FontRef, Measure, GLYPHS};
+use quill_core::repertoire::{Level, Show};
 
 /// Columns of every grid.
 pub const COLS: usize = 80;
@@ -347,6 +348,36 @@ pub fn ansi_to_cp437(c: u8) -> u8 {
 	}
 }
 
+/// The shaded block a text cell shows for a character the screen cannot draw (CORE-213): CP437's medium shade.
+pub const PLACEHOLDER: u8 = 0xB1;
+
+/// The CP437 byte a text cell shows for what the layout says to draw, or `None` for what draws nothing. A Windows-1252 letter is
+/// converted as it always was (a control code shows as the shaded block); a character CP437 has and Windows-1252 lacks (the Greek and maths
+/// letters, box drawing) is itself; any other is the shaded block (CORE-213, DOS-110).
+#[inline]
+pub fn cell(show: Show) -> Option<u8> {
+	match show {
+		Show::Byte(b) | Show::Composed(b) => Some(ansi_to_cp437(b)),
+		Show::Invisible => None,
+		Show::Glyph(c) | Show::Placeholder(c) => Some(glyph_of(c).unwrap_or(PLACEHOLDER)),
+	}
+}
+
+#[cfg(feature = "cp437-glyphs")]
+fn glyph_of(c: char) -> Option<u8> {
+	quill_text::cp437::from_unicode(c)
+}
+
+#[cfg(not(feature = "cp437-glyphs"))]
+fn glyph_of(_: char) -> Option<u8> {
+	None
+}
+
+/// True when a text cell shows `c` as itself: CP437 has it (and the program was built to know it, `cp437-glyphs`).
+pub fn in_cp437(c: char) -> bool {
+	glyph_of(c).is_some()
+}
+
 /// DOS text mode: every character 1/10 inch wide and every line 1/6 inch tall (a 12-point typewriter), so a unit across
 /// is one column and a unit down is one row.
 #[derive(Copy, Clone, Debug, Default)]
@@ -367,6 +398,15 @@ impl Measure for GridMeasure {
 
 	fn widths(&mut self, _font: &FontRef, out: &mut [u16; GLYPHS]) {
 		out.fill(1);
+	}
+
+	/// Every character that is not one of the 224 takes one cell, whatever the font's size says.
+	fn advance(&mut self, _font: &FontRef, _ch: char) -> Option<u16> {
+		Some(1)
+	}
+
+	fn level(&self) -> Level {
+		Level::Cells437
 	}
 }
 

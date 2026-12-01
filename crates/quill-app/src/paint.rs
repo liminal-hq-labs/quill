@@ -4,6 +4,7 @@
 // SPDX-License-Identifier: Apache-2.0 OR MIT
 
 use quill_core::layout::Measure;
+use quill_core::repertoire::Show;
 use quill_core::store::ReadStore;
 use quill_grid::{ansi_to_cp437, attr, Grid, COLS};
 
@@ -226,6 +227,13 @@ fn status_into<M: Measure + Clone, S: ReadStore + ?Sized>(
 		st.s(" ").bytes(pic.get(..pn).unwrap_or(&[]));
 	} else if app.msg.is_empty() {
 		st.s(" ");
+		// Beside a character this build draws as a box, the line names it (CORE-213).
+		let mut sentence = [0u8; 80];
+		let n = app.box_sentence(s, &mut sentence);
+		if n > 0 {
+			st.bytes(sentence.get(..n).unwrap_or(&[]));
+			return;
+		}
 		match app.view {
 			1 => {
 				st.s("[Header] ");
@@ -387,7 +395,7 @@ pub fn draw_rows<M: Measure + Clone, S: ReadStore + ?Sized, const ROWS: usize>(
 			if !selected && marks.iter().take(marked).any(|m| p >= m.0 && p < m.1) {
 				a = misspelt_attr(app.scheme, a);
 			}
-			if c == 0x09 {
+			if matches!(c, Show::Byte(0x09)) {
 				let fill = match leader {
 					1 => b'.',
 					2 => b'-',
@@ -397,7 +405,7 @@ pub fn draw_rows<M: Measure + Clone, S: ReadStore + ?Sized, const ROWS: usize>(
 				for k in 0..w as usize {
 					g.put(col + k, row, fill, a);
 				}
-			} else if c == 0x01 {
+			} else if matches!(c, Show::Byte(0x01)) {
 				if let Some((pw, ph)) =
 					quill_core::layout::picture_size(&app.doc, s, &app.doc.body, p, 10, 6)
 				{
@@ -437,7 +445,9 @@ pub fn draw_rows<M: Measure + Clone, S: ReadStore + ?Sized, const ROWS: usize>(
 					g.put(col + 1, row, letter, a);
 				}
 			} else {
-				g.put(col, row, ansi_to_cp437(c), a);
+				if let Some(b) = quill_grid::cell(c) {
+					g.put(col, row, b, a);
+				}
 			}
 		});
 		if caret.is_some_and(|(ci, _)| ci == i) {

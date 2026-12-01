@@ -16,6 +16,18 @@ const HIGH: [char; 128] = [
 	'≥', '≤', '⌠', '⌡', '÷', '≈', '°', '∙', '·', '√', 'ⁿ', '²', '■', '\u{a0}',
 ];
 
+/// [`HIGH`] as 16-bit code points (every character of CP437 is in the Basic Multilingual Plane), half the bytes: what `from_unicode` scans.
+#[allow(clippy::indexing_slicing)]
+static HIGH16: [u16; 128] = {
+	let mut out = [0u16; 128];
+	let mut i = 0;
+	while i < 128 {
+		out[i] = HIGH[i] as u16;
+		i += 1;
+	}
+	out
+};
+
 /// The Unicode character for a CP437 code. Codes below 0x20 show as spaces, so a dump holds no control characters.
 pub fn to_char(b: u8) -> char {
 	match b {
@@ -125,9 +137,9 @@ pub fn from_unicode(c: char) -> Option<u8> {
 	match c {
 		' '..='~' => u8::try_from(u32::from(c)).ok(),
 		'•' => Some(0x07),
-		_ => HIGH
-			.iter()
-			.position(|high| *high == c)
+		_ => u16::try_from(u32::from(c))
+			.ok()
+			.and_then(|wide| HIGH16.iter().position(|high| *high == wide))
 			.and_then(|at| u8::try_from(at + 0x80).ok()),
 	}
 }

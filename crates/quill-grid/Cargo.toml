@@ -8,6 +8,12 @@ description = "Quill's text-mode screens: a grid of CP437 cells with attributes,
 
 [dependencies]
 quill-core = { path = "../quill-core" }
+quill-text = { path = "../quill-text" }
+
+[features]
+# The text screen draws the Greek and maths letters and the box drawing that CP437 has and Windows-1252 lacks as themselves (DOS-110). The
+# 256-byte table that finds them is data, which the Windows 3.x program has no room for, so it leaves the feature off and shows them as boxes.
+cp437-glyphs = []
 
 [package.metadata.quill]
 layer = "kit"

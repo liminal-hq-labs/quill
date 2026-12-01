@@ -22,6 +22,9 @@ fi
 # A release build, so a module of another build is refused as it is in a shipped program: the id without the dirty bit (CORE-94).
 QUILL_BUILD_ID="$(($("$HERE/tools/build-id.sh") & 0x7FFFFFFF))"
 export QUILL_BUILD_ID
+# The program of the placeholder scenarios (m21-*, g21-*) has the test entry point that opens a `*.U8T` file as UTF-8 (CORE-210). It is built
+# first, so the program the other scenarios (and `size-report.sh`) see is the one that ships.
+QUILL_FEATURES=unicode-test QUILL_OUT=QUILLDOS-U.EXE "$HERE/build.sh"
 "$HERE/build.sh"
 WORK="$(mktemp -d "${TMPDIR:-/tmp}/quill-e2e.XXXXXX")"
 trap 'rm -rf "$WORK"' EXIT
@@ -39,7 +42,7 @@ run_scenario() { # <name> <saved file on the disk or -> <golden saved file or ->
 	local disk="$WORK/disk-$name"
 	rm -rf "$disk" "$WORK/keep"
 	mkdir -p "$disk"
-	cp "$HERE/dist/QUILLDOS.EXE" "$disk/"
+	cp "$HERE/dist/${EXE:-QUILLDOS.EXE}" "$disk/QUILLDOS.EXE"
 	local args=""
 	while read -r d a; do
 		case "$d" in
@@ -74,6 +77,11 @@ run_scenario() { # <name> <saved file on the disk or -> <golden saved file or ->
 
 run_scenario m1-edit PLAIN.QLD m1-edit.qld
 run_scenario m1-edit-50 PLAIN.QLD m1-edit.qld
+# Boxes and clusters (tests/scenarios/m21-*.keys): a document with characters Windows-1252 lacks, shaded in a text cell and named on the status line,
+# on 25 and 50 rows and with CP437's own letters, the host's screens.
+EXE=QUILLDOS-U.EXE run_scenario m21-placeholders - -
+EXE=QUILLDOS-U.EXE run_scenario m21-placeholders-50 - -
+EXE=QUILLDOS-U.EXE run_scenario m21-cp437 - -
 run_scenario m2-letter OUT.RTF m2-letter.rtf
 run_scenario m20-french FR.RTF m20-french.rtf
 run_scenario m2-mono - -
@@ -178,7 +186,7 @@ run_mouse_text() { # <name> <arguments> [normalise]
 		at='C:\QUILL\'
 		mkdir -p "$prog"
 	fi
-	cp "$HERE/dist/QUILLDOS.EXE" "$prog/"
+	cp "$HERE/dist/${EXE:-QUILLDOS.EXE}" "$prog/QUILLDOS.EXE"
 	cp "$file" "$prog/MOUSE.TXT"
 	stage_disk "$file" "$disk"
 	cwd="$(grep '^@cwd' "$file" | sed 's/#.*//' | awk '{print $2}' | sed 's/^C:\\*//' || true)"
@@ -212,7 +220,7 @@ if [ -z "${E2E_ONLY:-}" ] || [ "$E2E_ONLY" = m10-spell-idle ]; then
 	disk="$WORK/disk-m10-spell-idle"
 	rm -rf "$disk" "$WORK/keep"
 	mkdir -p "$disk"
-	cp "$HERE/dist/QUILLDOS.EXE" "$disk/"
+	cp "$HERE/dist/${EXE:-QUILLDOS.EXE}" "$disk/QUILLDOS.EXE"
 	cp "$ROOT/tests/docs/en_ca.dic" "$disk/EN_CA.DIC"
 	printf '[Quill]\r\nAsYouType=1\r\n' > "$disk/QUILL.INI"
 	export DOS_ENV='QUILL_DUMP=D:\DUMP.TXT'
@@ -269,7 +277,7 @@ if [ -z "${E2E_ONLY:-}" ] || [ "$E2E_ONLY" = m17-autosave ]; then
 	disk="$WORK/disk-m17-autosave"
 	rm -rf "$disk" "$WORK/keep"
 	mkdir -p "$disk"
-	cp "$HERE/dist/QUILLDOS.EXE" "$disk/"
+	cp "$HERE/dist/${EXE:-QUILLDOS.EXE}" "$disk/QUILLDOS.EXE"
 	printf '[Quill]\r\nAutosaveSeconds=3\r\n' > "$disk/QUILL.INI"
 	export DOS_ENV='QUILL_DUMP=D:\DUMP.TXT'
 	export DOS_KEEP="$WORK/keep"
@@ -302,7 +310,7 @@ if [ -z "${E2E_ONLY:-}" ] || [ "$E2E_ONLY" = m17-autosave-work ]; then
 	disk="$WORK/disk-m17-autosave-work"
 	rm -rf "$disk" "$WORK/keep"
 	mkdir -p "$disk"
-	cp "$HERE/dist/QUILLDOS.EXE" "$disk/"
+	cp "$HERE/dist/${EXE:-QUILLDOS.EXE}" "$disk/QUILLDOS.EXE"
 	printf '[Quill]\r\nAutosaveMode=work\r\nAutosavePause=2\r\n' > "$disk/QUILL.INI"
 	export DOS_ENV='QUILL_DUMP=D:\DUMP.TXT'
 	export DOS_KEEP="$WORK/keep"
@@ -344,7 +352,7 @@ run_gfx_scenario() { # <label> <machine> <arguments> <16|256> [scenario, default
 	local disk="$WORK/disk-$label"
 	rm -rf "$disk" "$WORK/keep"
 	mkdir -p "$disk"
-	cp "$HERE/dist/QUILLDOS.EXE" "$disk/"
+	cp "$HERE/dist/${EXE:-QUILLDOS.EXE}" "$disk/QUILLDOS.EXE"
 	cp "$ROOT/tests/fonts/QUILLTST.FNT" "$disk/QUILL.FNT"
 	local open=""
 	while read -r d a; do
@@ -390,7 +398,7 @@ run_mouse_gfx() { # <label> <machine> <arguments> <16|256> [scenario, default g8
 	local disk="$WORK/disk-$label"
 	rm -rf "$disk" "$WORK/keep"
 	mkdir -p "$disk"
-	cp "$HERE/dist/QUILLDOS.EXE" "$disk/"
+	cp "$HERE/dist/${EXE:-QUILLDOS.EXE}" "$disk/QUILLDOS.EXE"
 	# MODULE_FILE is the picture module this run has beside the program (none when unset); SUMS_TAG names the golden of a run that has
 	# none or a refused one (`.absent`), whose frames are the grey box and the status line's message, recorded from DOS itself.
 	if [ -n "${MODULE_FILE:-}" ]; then cp "$MODULE_FILE" "$disk/QUILLPIC.DMD"; fi
@@ -428,6 +436,9 @@ run_mouse_gfx() { # <label> <machine> <arguments> <16|256> [scenario, default g8
 
 run_gfx_scenario g6-gfx-12h svga_s3 /G16 16
 run_gfx_scenario g6-gfx-vbe svga_s3 /G 256
+# Boxes in graphics at 8, 12 and 24 points (tests/scenarios/g21-gfx-placeholders.keys): the same frames as the host's in both modes.
+EXE=QUILLDOS-U.EXE run_gfx_scenario g21-gfx-placeholders-12h svga_s3 /G16 16 g21-gfx-placeholders 0.9
+EXE=QUILLDOS-U.EXE run_gfx_scenario g21-gfx-placeholders-vbe svga_s3 /G 256 g21-gfx-placeholders 0.9
 run_mouse_gfx g8-mouse-12h svga_s3 /G16 16
 run_mouse_gfx g8-mouse-vbe svga_s3 /G 256
 # G8 (graphics): the pointer on the menus, the dialogs, the toolbars and the scroll bar, in both graphics modes (the same frames as the host's).
@@ -476,7 +487,7 @@ run_dialog_gfx() { # <label> <machine> <arguments> <16|256> <scenario>
 	local disk="$WORK/disk-$label"
 	rm -rf "$disk" "$WORK/keep"
 	mkdir -p "$disk/QUILL"
-	cp "$HERE/dist/QUILLDOS.EXE" "$disk/QUILL/"
+	cp "$HERE/dist/${EXE:-QUILLDOS.EXE}" "$disk/QUILL/QUILLDOS.EXE"
 	cp "$ROOT/tests/fonts/QUILLTST.FNT" "$disk/QUILL/QUILL.FNT"
 	cp "$file" "$disk/QUILL/MOUSE.TXT"
 	stage_disk "$file" "$disk"
@@ -534,7 +545,7 @@ if [ -z "${E2E_ONLY:-}" ] || [ "$E2E_ONLY" = g6-gfx-nofont ]; then
 	disk="$WORK/disk-nofont"
 	rm -rf "$disk"
 	mkdir -p "$disk"
-	cp "$HERE/dist/QUILLDOS.EXE" "$disk/"
+	cp "$HERE/dist/${EXE:-QUILLDOS.EXE}" "$disk/QUILLDOS.EXE"
 	rc=0
 	DOS_AUTOTYPE="-w 2 -p 0.3 f10 end enter" "$HERE/tools/dosrun.sh" "$disk" 'QUILLDOS.EXE /G' > "$WORK/nofont.out" || rc=$?
 	[ "$rc" = 0 ] || fail "g6-gfx-nofont: QUILLDOS.EXE exited with $rc"

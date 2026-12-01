@@ -65,6 +65,7 @@ name = "quill-grid"
 version = "0.0.0"
 dependencies = [
  "quill-core",
+ "quill-text",
 ]
 
 [[package]]

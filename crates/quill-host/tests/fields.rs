@@ -7,6 +7,7 @@ use quill_app::datefmt::{dos_pattern, format, format_time};
 use quill_app::{App, Command, Key};
 use quill_core::doc::StoryKind;
 use quill_core::layout::{walk_line, FontMetrics, FontRef, Measure, GLYPHS};
+use quill_core::repertoire::Show;
 use quill_host::script::MemFiles;
 use quill_host::HostStore;
 
@@ -168,7 +169,7 @@ fn a_time_field_shows_its_text_and_the_caret_lands_after_the_room_made_for_it() 
 				StoryKind::Body,
 				line,
 				|p, c, x, w, _, _| {
-					if c == 0x01
+					if c == Show::Byte(0x01)
 						&& app.doc().body.object_at(&s, p).map(|v| v >> 16) == Some(u32::from(k))
 					{
 						seen = Some((x, w));

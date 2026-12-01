@@ -42,6 +42,15 @@ pub(crate) fn is_invisible_in(table: Seq<'_>, cp: u32) -> bool {
 	lookup(table, cp) & INVISIBLE != 0
 }
 
+pub(crate) fn flags_in(table: Seq<'_>, cp: u32) -> u32 {
+	u32::from(lookup(table, cp))
+}
+
+/// The flags of `c`: bit 0 needs shaping or bidi, bit 1 is invisible.
+pub fn flags(c: char) -> u32 {
+	flags_in(Seq::Words(&RANGES), u32::from(c))
+}
+
 /// Whether `c` is in a script a v1 build draws as a placeholder, or is a bidirectional control.
 pub fn needs_shaping_or_bidi(c: char) -> bool {
 	needs_shaping_or_bidi_in(Seq::Words(&RANGES), u32::from(c))

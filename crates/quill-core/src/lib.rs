@@ -19,11 +19,14 @@
 )]
 
 pub mod bytes;
+pub mod cluster;
 pub mod doc;
 pub mod farvec;
 pub mod fit;
 pub mod layout;
+pub mod placeholder;
 pub mod pos;
+pub mod repertoire;
 pub mod store;
 pub mod text;
 

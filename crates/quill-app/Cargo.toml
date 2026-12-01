@@ -11,7 +11,7 @@ quill-clip = { path = "../quill-clip", default-features = false }
 quill-core = { path = "../quill-core" }
 quill-dlg = { path = "../quill-dlg" }
 quill-formats = { path = "../quill-formats" }
-quill-grid = { path = "../quill-grid" }
+quill-grid = { path = "../quill-grid", default-features = false }
 quill-image = { path = "../quill-image" }
 quill-input = { path = "../quill-input" }
 quill-job = { path = "../quill-job" }
@@ -23,6 +23,10 @@ quill-spell = { path = "../quill-spell" }
 [features]
 # File names up to a Windows path (260 bytes) instead of a DOS one (64); the Win32 build turns it on.
 long-names = ["quill-settings/long-names"]
+# The text screen shows CP437's own letters and symbols (the Greek and maths letters, box drawing) as themselves: DOS, the host and the terminal;
+# the Windows builds have no room for the table and draw them as boxes.
+cp437-glyphs = ["quill-grid/cp437-glyphs"]
+
 # Recovery copies may be named as dot-files (`.~Quill-NAME.rcv`), as the Linux builds keep them; without it the code for those names is not linked.
 dot-files = []
 
@@ -33,6 +37,10 @@ text-file-dialog = ["quill-input/text-file-dialog"]
 # The recovery question in a box of the app's own cells (`Mode::Recover`), for the DOS screens and the host that plays them; the Windows
 # builds ask it in a message box and must not link it.
 text-recovery = []
+
+# Test entry points that put characters outside Windows-1252 into a document before any door opens (CORE-210): `App::insert_utf8_for_tests`,
+# and a file named `*.U8T` that opens as UTF-8. The host tests and the placeholder goldens' programs turn it on; no shipped program does.
+unicode-test = []
 
 [package.metadata.quill]
 layer = "editor"

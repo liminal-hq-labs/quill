@@ -92,21 +92,21 @@ BLOCKS = [
 	("Malayalam", None), ("Sinhala", None), ("Thai", None), ("Lao", None), ("Tibetan", None), ("Myanmar", None),
 	("Georgian", None), ("Hangul Jamo", None), ("Ethiopic", None), ("Cherokee", None),
 	("Unified Canadian Aboriginal Syllabics", "Canadian Syllabics"), ("Khmer", None), ("Mongolian", None),
-	("Phonetic Extensions", None), ("Latin Extended Additional", None), ("Greek Extended", None),
+	("Phonetic Extensions", None), ("Latin Extended Additional", "Latin Additional"), ("Greek Extended", None),
 	("General Punctuation", "Punctuation"), ("Superscripts and Subscripts", "Super and Subscripts"),
 	("Currency Symbols", None), ("Letterlike Symbols", None), ("Number Forms", None), ("Arrows", None),
-	("Mathematical Operators", "Mathematics"), ("Miscellaneous Technical", "Technical"), ("Enclosed Alphanumerics", None),
+	("Mathematical Operators", "Mathematics"), ("Miscellaneous Technical", "Technical"), ("Enclosed Alphanumerics", "Circled Letters"),
 	("Box Drawing", None), ("Block Elements", None), ("Geometric Shapes", None), ("Miscellaneous Symbols", "Symbols"),
 	("Dingbats", None), ("CJK Symbols and Punctuation", "CJK Punctuation"), ("Hiragana", None), ("Katakana", None),
-	("Bopomofo", None), ("Hangul Compatibility Jamo", "Hangul Jamo (compat.)"),
-	("CJK Unified Ideographs Extension A", "CJK Ideographs Ext. A"), ("CJK Unified Ideographs", "CJK Ideographs"),
-	("Hangul Syllables", None), ("CJK Compatibility Ideographs", "CJK Compat. Ideographs"),
-	("Alphabetic Presentation Forms", "Presentation Forms"), ("Arabic Presentation Forms-A", None),
-	("Variation Selectors", None), ("Arabic Presentation Forms-B", None), ("Halfwidth and Fullwidth Forms", "Fullwidth Forms"),
-	("Mahjong Tiles", None), ("Playing Cards", None), ("Enclosed Alphanumeric Supplement", "Enclosed Alphanumerics 2"),
+	("Bopomofo", None), ("Hangul Compatibility Jamo", "Hangul Compat. Jamo"),
+	("CJK Unified Ideographs Extension A", "CJK Ideographs A"), ("CJK Unified Ideographs", "CJK Ideographs"),
+	("Hangul Syllables", None), ("CJK Compatibility Ideographs", "CJK Compatibility"),
+	("Alphabetic Presentation Forms", "Presentation Forms"), ("Arabic Presentation Forms-A", "Arabic Forms-A"),
+	("Variation Selectors", None), ("Arabic Presentation Forms-B", "Arabic Forms-B"), ("Halfwidth and Fullwidth Forms", "Fullwidth Forms"),
+	("Mahjong Tiles", None), ("Playing Cards", None), ("Enclosed Alphanumeric Supplement", "Circled Letters 2"),
 	("Miscellaneous Symbols and Pictographs", "Pictographs"), ("Emoticons", None), ("Transport and Map Symbols", "Transport"),
 	("Supplemental Symbols and Pictographs", "Pictographs 2"), ("Symbols and Pictographs Extended-A", "Pictographs 3"),
-	("CJK Unified Ideographs Extension B", "CJK Ideographs Ext. B"), ("Tags", None),
+	("CJK Unified Ideographs Extension B", "CJK Ideographs B"), ("Tags", None),
 ]
 
 # The 12 short names of invisible characters (CORE-228). Each is at most four letters.
@@ -114,6 +114,21 @@ SHORT_NAMES = [
 	(0x00AD, "SHY"), (0x034F, "CGJ"), (0x061C, "ALM"), (0x200B, "ZWSP"), (0x200C, "ZWNJ"), (0x200D, "ZWJ"),
 	(0x200E, "LRM"), (0x200F, "RLM"), (0x2060, "WJ"), (0xFE0E, "VS15"), (0xFE0F, "VS16"), (0xFEFF, "BOM"),
 ]
+
+# The scripts the cluster and break tables answer for (CORE-218's cut, taken by WP-UNI-3): the ones a v1 build shows, and the punctuation,
+# symbols, emoji and combining marks that belong to no script. A character of any other script answers as if it were in no table: it starts a
+# cluster and breaks nowhere. These two are the tables the DOS and Windows 95 programs link; the word, fold and width tables stay whole because
+# no build links them yet (WP-UNI-7 decides), and so do the block names, the placeholder flags and the short names, so the status line can still
+# name a character of any script.
+SCOPE_SCRIPTS = {
+	"Common", "Inherited", "Latin", "Greek", "Cyrillic", "Armenian", "Georgian", "Cherokee", "Han", "Hiragana", "Katakana", "Hangul", "Bopomofo",
+}
+
+# Ranges of symbols that never break a line in v1 (CORE-215's subset, a further cut by WP-UNI-3 to keep the table small): arrows, maths,
+# technical, box drawing, shapes, symbols, dingbats and the emoji planes, which every build draws as a box or a glyph that needs no break
+# opportunity of its own; a line of them breaks where it overflows, as a word longer than the line does.
+PICTOGRAPHIC_RANGES = [(0x2190, 0x2BFF), (0x1F000, 0x1FAFF)]
+NO_BREAK_RANGES = [(0x2190, 0x2BFF), (0x1F000, 0x1FFFF)]
 
 FOLD_SCRIPTS = {"Latin", "Greek", "Cyrillic", "Armenian", "Georgian", "Cherokee"}
 MARKS = [0x0300, 0x0301, 0x0302, 0x0303, 0x0308, 0x030A, 0x030C, 0x0327]
@@ -278,9 +293,12 @@ def build_values(data):
 		for cp in range(first, last + 1):
 			is_shaping[cp] = True
 
+	in_scope = [data["script"][cp] in SCOPE_SCRIPTS for cp in range(TOP)]
 	cluster = [C_OTHER] * TOP
 	for cp in range(TOP):
 		prop = data["gbp"][cp]
+		if not in_scope[cp]:
+			continue
 		if prop in ("Control", "CR", "LF"):
 			cluster[cp] = C_CONTROL
 		elif prop == "Extend":
@@ -294,7 +312,14 @@ def build_values(data):
 		elif data["pict"][cp]:
 			cluster[cp] = C_PICT
 
-	breaks = [LB_MAP.get(data["lb"][cp], B_OTHER) for cp in range(TOP)]
+	# Whole symbol and emoji blocks count as pictographic, so the table keeps a few runs instead of a hundred: those characters are boxes on
+	# every build, and the class only decides that a ZWJ joins one to the next (the owner's emoji sequences) and that a mark after one stays with it.
+	for first, last in PICTOGRAPHIC_RANGES:
+		for cp in range(first, last + 1):
+			if cluster[cp] == C_OTHER and in_scope[cp] and data["gc"][cp] not in ("Co", "Cs"):
+				cluster[cp] = C_PICT
+
+	breaks = [LB_MAP.get(data["lb"][cp], B_OTHER) if in_scope[cp] and not in_ranges(cp, NO_BREAK_RANGES) else B_OTHER for cp in range(TOP)]
 
 	word = [None] * TOP
 	ideo_scripts = {"Han", "Hiragana", "Katakana"}
@@ -334,7 +359,7 @@ def build_values(data):
 		for cp in range(first, last + 1):
 			block[cp] = index + 1
 		block_ids[name] = index + 1
-	return {"cluster": cluster, "breaks": breaks, "word": word, "width": width, "script": script, "blocks": block}, is_shaping
+	return {"cluster": cluster, "breaks": breaks, "word": word, "width": width, "script": script, "blocks": block, "scope": in_scope}, is_shaping
 
 
 def pack(start, value):
@@ -502,7 +527,7 @@ def cross_check(data, values):
 		wide = unicodedata.east_asian_width(chr(cp)) in ("W", "F")
 		if wide != bool(values["width"][cp]):
 			fail("U+%04X: East Asian Width disagrees with unicodedata" % cp)
-		if category in ("Mn", "Me") and values["cluster"][cp] != C_EXTEND:
+		if values["scope"][cp] and category in ("Mn", "Me") and values["cluster"][cp] != C_EXTEND:
 			fail("U+%04X: a nonspacing mark that is not an extender" % cp)
 		expected = values["word"][cp]
 		if expected is not None and expected == W_LETTER and category[0] not in "LM" and category != "Nd" and cp not in (0x200C, 0x200D):
@@ -572,6 +597,9 @@ def trimmed_grapheme_test(data, values, is_shaping):
 	lines = test_lines("GraphemeBreakTest.txt")
 	for cps, expected in lines:
 		props = [data["gbp"][cp] for cp in cps]
+		if not all(values["scope"][cp] for cp in cps):
+			drop("a character of a script the v1 tables leave out (CORE-218)")
+			continue
 		if any(p in ("L", "V", "T", "LV", "LVT") for p in props):
 			drop("Hangul jamo and syllable classes (L, V, T, LV, LVT)")
 			continue
@@ -609,6 +637,12 @@ def trimmed_line_break_test(data, values):
 	lines = test_lines("LineBreakTest.txt")
 	for cps, expected in lines:
 		classes = [data["lb"][cp] for cp in cps]
+		if not all(values["scope"][cp] for cp in cps):
+			drop("a character of a script the v1 tables leave out (CORE-218)")
+			continue
+		if any(in_ranges(cp, NO_BREAK_RANGES) for cp in cps):
+			drop("a symbol or emoji, which the v1 table never breaks at")
+			continue
 		outside = [c for c in classes if c not in LB_TEST_CLASSES]
 		if outside:
 			drop("the line's first class outside the subset is %s, which the pair rule does not answer exactly" % outside[0])

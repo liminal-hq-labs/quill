@@ -20,7 +20,7 @@ rt = { path = "../rt", features = ["module"] }
 quill-modabi = { path = "../../crates/quill-modabi" }
 quill-image = { path = "../../crates/quill-image" }
 quill-grid = { path = "../../crates/quill-grid" }
-quill-app = { path = "../../crates/quill-app", features = ["text-file-dialog", "text-recovery"] }
+quill-app = { path = "../../crates/quill-app", features = ["text-file-dialog", "text-recovery", "cp437-glyphs"] }
 quill-dlg = { path = "../../crates/quill-dlg" }
 quill-formats = { path = "../../crates/quill-formats" }
 quill-heap = { path = "../../crates/quill-heap" }
@@ -34,6 +34,10 @@ desk-hal = { path = "../hal/hal" }
 desk-vga = { path = "../hal/drivers/vga" }
 desk-i8042 = { path = "../hal/drivers/i8042" }
 desk-pic = { path = "../hal/drivers/pic" }
+
+[features]
+# The test entry point that opens a `*.U8T` file as UTF-8 (CORE-210): the placeholder goldens' program, never shipped.
+unicode-test = ["quill-app/unicode-test"]
 
 [package.metadata.quill]
 layer = "shell"

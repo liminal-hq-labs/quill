@@ -129,14 +129,16 @@ total: 14986 of 26880 glyph widths differ from Windows ME by at least one pixel
 at the sizes the strikes have exactly (8, 10, 12, 14, 18, 24 pt): 7752 of 16128
 
 letter.rtf: 14 lines on Windows ME, 15 with the strikes
-7 lines start in a different place (paragraph, character position, text):
+9 lines start in a different place (paragraph, character position, text):
   windows me only: paragraph 2, start 125: lowered text.
   windows me only: paragraph 7, start 311: line breaks and the spacing between the 
   windows me only: paragraph 7, start 395: shows it, in a typewriter font as well a
+  windows me only: paragraph 7, start 467: here.
   strikes only: paragraph 2, start 100: word and some raised and lowered text.
   strikes only: paragraph 7, start 280: run over several lines, so the line brea
   strikes only: paragraph 7, start 339: between the words can be checked on ever
   strikes only: paragraph 7, start 401: it, in a typewriter font as well as .cur
+  strikes only: paragraph 7, start 462: dash.here.
 
 # test: strikes against Windows ME at 96 dpi
 # fonts: Quill Test Serif, Sans and Mono (Liberation-derived)
@@ -273,7 +275,7 @@ letter.rtf: 14 lines on Windows ME, 14 with the strikes
   windows me only: paragraph 2, start 125: lowered text.
   windows me only: paragraph 7, start 311: line breaks and the spacing between the 
   windows me only: paragraph 7, start 395: shows it, in a typewriter font as well a
-  windows me only: paragraph 7, start 462: dash.here.
+  windows me only: paragraph 7, start 467: here.
   strikes only: paragraph 2, start 114: raised and lowered text.
   strikes only: paragraph 7, start 297: lines, so the line breaks and the spacin
   strikes only: paragraph 7, start 375: every platform that shows it, in a typew

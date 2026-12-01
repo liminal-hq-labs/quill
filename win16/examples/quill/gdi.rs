@@ -11,6 +11,8 @@ use quill_app::{App, ListCounters, line_label};
 use quill_chrome::view::{self, PageGeom};
 use quill_core::doc::{CFmt, StoryKind, cflag};
 use quill_core::layout::{FontMetrics, FontRef, GLYPHS, Line, Measure, font_ref};
+use quill_core::placeholder::Boxed;
+use quill_core::repertoire::{Level, Show};
 use w16::*;
 
 use crate::store::FarStore;
@@ -387,6 +389,20 @@ impl Measure for Gdi16 {
 		}
 	}
 
+	/// A cell of the self-check's text screen holds any character (`/PLAY` lays out as the text screen does); a window's fonts answer the
+	/// 224 only, and the rest take a placeholder's width.
+	fn advance(&mut self, _font: &FontRef, _ch: char) -> Option<u16> {
+		self.grid.then_some(1)
+	}
+
+	fn level(&self) -> Level {
+		if self.grid {
+			Level::Cells437
+		} else {
+			Level::Ansi1252
+		}
+	}
+
 	fn widths(&mut self, font: &FontRef, out: &mut [u16; GLYPHS]) {
 		if self.grid {
 			out.fill(1);
@@ -729,7 +745,7 @@ fn draw_line(
 			}
 		}
 	}
-	quill_core::layout::walk_line(doc, s, &mut m, at.kind, l, |p, c, x, w, leader, cf| {
+	quill_core::layout::walk_line(doc, s, &mut m, at.kind, l, |p, show, x, w, leader, cf| {
 		for m in marks.iter_mut().take(marked) {
 			if p >= m.0 && p < m.1 {
 				m.2 = m.2.min(x);
@@ -737,6 +753,35 @@ fn draw_line(
 			}
 		}
 		let selected = sel.is_some_and(|(lo, hi)| p >= lo && p < hi);
+		// A character the system's font has no glyph for goes out as a box with its code point (W16-115): the run before it first.
+		let c = match show {
+			Show::Byte(b) | Show::Composed(b) => b,
+			Show::Invisible => return,
+			Show::Glyph(ch) | Show::Placeholder(ch) => {
+				flush(
+					&mut n,
+					&run,
+					run_x,
+					(run_end_text, run_end_all),
+					run_cf,
+					run_sel,
+					ts,
+				);
+				let (_, _, cfmt) = font_ref(doc, s, cf);
+				let (x0, x1) = (at.x(z, x), at.x(z, x + w));
+				let ink = if selected {
+					WHITE
+				} else {
+					colour_of(app, s, &cfmt)
+				};
+				let paper = if selected { SELECTED_BG } else { WHITE };
+				if selected {
+					fill(dc, x0, box_top, x1 - x0, box_h, paper);
+				}
+				draw_box(dc, &Boxed::new(ch, x0, box_top, x1 - x0, box_h), ink, paper);
+				return;
+			}
+		};
 		if c == 0x01 {
 			flush(
 				&mut n,
@@ -921,6 +966,25 @@ fn draw_line(
 			wavy_underline(dc, at.x(z, m.2), at.x(z, m.3), base + 1, room);
 		}
 	}
+}
+
+/// The colour halfway between two (`0x00BBGGRR`) colours.
+fn half(ink: u32, paper: u32) -> u32 {
+	let mid = |shift: u32| (((ink >> shift & 0xFF) + (paper >> shift & 0xFF)) / 2) << shift;
+	mid(0) | mid(8) | mid(16)
+}
+
+/// Draws a placeholder's box: its frame at half intensity and the digits of its code point in `ink` (CORE-213).
+#[inline(never)]
+fn draw_box(dc: u32, b: &Boxed, ink: u32, paper: u32) {
+	let [left, top, right, bottom] = b.outer;
+	let frame = half(ink, paper);
+	let (w, h) = (right - left, bottom - top);
+	fill(dc, left, top, w, 1, frame);
+	fill(dc, left, bottom - 1, w, 1, frame);
+	fill(dc, left, top, 1, h, frame);
+	fill(dc, right - 1, top, 1, h, frame);
+	b.digit_rects(|x0, y0, x1, y1| fill(dc, x0, y0, x1 - x0, y1 - y0, ink));
 }
 
 /// A red zig-zag two pixels a step from `x0` to `x1` at `y`, `depth` pixels deep.

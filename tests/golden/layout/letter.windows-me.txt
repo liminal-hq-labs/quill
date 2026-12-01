@@ -11,7 +11,7 @@ page 1 y 160 para 5 line 0 start 169 len 18 x 0 width 384 ascent 15 descent 4 | 
 page 1 y 179 para 6 line 0 start 188 len 25 x 0 width 384 ascent 15 descent 4 | Paper (500 sheets)→1→6.75
 page 1 y 206 para 7 line 0 start 214 len 97 x 24 width 551 ascent 15 descent 4 | A justified paragraph with a hanging indent. It is long enough to run over several lines, so the 
 page 1 y 225 para 7 line 1 start 311 len 84 x 48 width 516 ascent 15 descent 4 | line breaks and the spacing between the words can be checked on every platform that 
-page 1 y 244 para 7 line 2 start 395 len 67 x 48 width 458 ascent 15 descent 4 | shows it, in a typewriter font as well as .curly quotes. and an em 
-page 1 y 263 para 7 line 3 start 462 len 10 x 48 width 74 ascent 15 descent 4 | dash.here.
+page 1 y 244 para 7 line 2 start 395 len 72 x 48 width 506 ascent 15 descent 4 | shows it, in a typewriter font as well as .curly quotes. and an em dash.
+page 1 y 263 para 7 line 3 start 467 len 5 x 48 width 30 ascent 15 descent 4 | here.
 page 1 y 290 para 8 line 0 start 473 len 12 x 505 width 71 ascent 15 descent 4 | Yours truly,
 page 1 y 309 para 8 line 1 start 486 len 14 x 488 width 88 ascent 15 descent 4 | The Quill team

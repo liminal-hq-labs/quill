@@ -5,6 +5,7 @@
 
 use quill_core::doc::{PFmt, StoryKind};
 use quill_core::layout::{to_units, Measure};
+use quill_core::repertoire::Show;
 use quill_core::store::{ReadStore, Store};
 use quill_formats::io::Sink;
 use quill_grid::ansi_to_cp437;
@@ -167,7 +168,7 @@ impl<M: Measure + Clone> App<M> {
 			}
 			self.walk(s, l, |p, c, x, w, leader| {
 				let xx = left + x as usize;
-				if c == 0x09 {
+				if matches!(c, Show::Byte(0x09)) {
 					let fill = match leader {
 						1 => b'.',
 						2 => b'-',
@@ -177,7 +178,7 @@ impl<M: Measure + Clone> App<M> {
 					for i in 0..w as usize {
 						put(row, xx + i, fill);
 					}
-				} else if c == 0x01 {
+				} else if matches!(c, Show::Byte(0x01)) {
 					// A page number fits the two columns a field takes on the text screen; the others (the date, the time and the file
 					// name are longer, and the page count is not known until the pass is done) leave their columns blank.
 					if self.doc.body.object_at(s, p).map(|v| v >> 16) == Some(1) {
@@ -188,7 +189,9 @@ impl<M: Measure + Clone> App<M> {
 						}
 					}
 				} else {
-					put(row, xx, ansi_to_cp437(c));
+					if let Some(b) = quill_grid::cell(c) {
+						put(row, xx, b);
+					}
 				}
 			});
 		});

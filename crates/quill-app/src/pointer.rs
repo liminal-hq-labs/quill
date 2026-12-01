@@ -220,8 +220,8 @@ impl<M: Measure + Clone> App<M> {
 		(line.page, ln, self.column_in(s, &line))
 	}
 
-	/// The caret's column, counted from 1: characters from the start of its line on a device with finer units than the text screen
-	/// (not bytes, so it stays right when a character takes more than one), cells on the text screens. The status line and
+	/// The caret's column, counted from 1: clusters from the start of its line on a device with finer units than the text screen
+	/// (not bytes, so it stays right when a character takes more than one, and a letter with its marks is one), cells on the text screens. The status line and
 	/// [`App::status_position`] show it.
 	pub fn caret_column<S: ReadStore + ?Sized>(&self, s: &S) -> u32 {
 		self.caret_line(s)
@@ -234,7 +234,7 @@ impl<M: Measure + Clone> App<M> {
 			let t = &self.doc.body;
 			let from = t.snap(s, line.start);
 			let to = t.snap(s, self.caret);
-			t.chars(s, from..to).count() as u32 + 1
+			t.clusters_in(s, from..to) + 1
 		} else {
 			self.x_of(s, line, self.caret) as u32 + 1
 		}

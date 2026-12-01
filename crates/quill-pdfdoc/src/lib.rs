@@ -29,6 +29,7 @@ use quill_core::doc::{cflag, Doc, StoryKind};
 use quill_core::layout::{
 	font_ref, picture_size, to_units, walk_line, FontMetrics, FontRef, Line, Measure, GLYPHS,
 };
+use quill_core::repertoire::Show;
 use quill_core::store::ReadStore;
 use quill_pdf::Font;
 
@@ -215,7 +216,13 @@ fn draw_line<S: ReadStore + ?Sized, M: Measure + Clone, N: Measure, W: Writer>(
 		},
 	}
 	let mut pieces: Vec<Piece> = Vec::new();
-	walk_line(doc, s, measure, cx.kind, l, |p, c, x, w, leader, cf| {
+	walk_line(doc, s, measure, cx.kind, l, |p, show, x, w, leader, cf| {
+		// The PDF writes Windows-1252 text: a character it cannot write is a `?` until the PDF learns placeholders (WP-UNI-9).
+		let c = match show {
+			Show::Byte(b) | Show::Composed(b) => b,
+			Show::Invisible => return,
+			Show::Glyph(_) | Show::Placeholder(_) => b'?',
+		};
 		if c == 0x01 {
 			if let Some((pw, ph)) = picture_size(doc, s, text, p, dpi, dpi) {
 				let idx = text.object_at(s, p).map_or(0, |v| v & 0xFFFF) as u16;

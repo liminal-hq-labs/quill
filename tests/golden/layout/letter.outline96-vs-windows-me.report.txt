@@ -131,7 +131,7 @@ lines that start in a different place (paragraph, character position, text):
   windows me only: paragraph 2, start 125: lowered text.
   windows me only: paragraph 7, start 311: line breaks and the spacing between the 
   windows me only: paragraph 7, start 395: shows it, in a typewriter font as well a
-  windows me only: paragraph 7, start 462: dash.here.
+  windows me only: paragraph 7, start 467: here.
   outline only: paragraph 2, start 121: and lowered text.
   outline only: paragraph 7, start 304: so the line breaks and the spacing betwe
   outline only: paragraph 7, start 381: platform that shows it, in a typewriter 

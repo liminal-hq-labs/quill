@@ -13,7 +13,7 @@ path = "src/bin/quill-render.rs"
 [dependencies]
 quill-heap = { path = "../quill-heap" }
 quill-grid = { path = "../quill-grid" }
-quill-app = { path = "../quill-app", features = ["text-file-dialog", "text-recovery"] }
+quill-app = { path = "../quill-app", features = ["text-file-dialog", "text-recovery", "cp437-glyphs"] }
 quill-dlg = { path = "../quill-dlg", features = ["fake"] }
 quill-core = { path = "../quill-core" }
 quill-formats = { path = "../quill-formats" }
@@ -25,6 +25,8 @@ quill-job = { path = "../quill-job" }
 long-names = ["quill-app/long-names"]
 
 [dev-dependencies]
+# The tests build documents with characters outside Windows-1252 through the test entry points (CORE-210).
+quill-app = { path = "../quill-app", features = ["unicode-test"] }
 proptest = { version = "1", default-features = false, features = ["std"] }
 quill-mouse = { path = "../quill-mouse", features = ["fake"] }
 quill-chrome = { path = "../quill-chrome" }

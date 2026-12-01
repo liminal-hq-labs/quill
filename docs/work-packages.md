@@ -31,7 +31,7 @@ Two lanes edit `crates/quill-app/src`, each with at most one open branch there: 
 | 5 | WP-ARCH-5 `quill-menu` | WP-ED-7 word keys | — | — |
 | 6 | WP-ARCH-6 `quill-settings` | WP-ED-8 Page Break, WP-ED-9 Edit menu state | WP-ARCH-9 Win16 strings from resources | — |
 | 7 | WP-ARCH-7 `quill-flow` | (WP-ED-8 or WP-ED-9 finishing) | — | — |
-| 8 (freeze) | WP-ED-10 Unicode U1b, then WP-ED-11 Unicode U2, then WP-UNI-3 placeholders, clusters and line breaks | — (nothing else open in the freeze set, rule 4) | Windows-shell-only work: WP-ED-6 if late | every earlier package merged; WP-UNI-1 for WP-UNI-3 |
+| 8 (freeze) | WP-ED-10 Unicode U1b, then WP-ED-11 Unicode U2, then WP-UNI-3 placeholders, clusters and line breaks (all three built; the freeze is over) | — (nothing else open in the freeze set, rule 4) | Windows-shell-only work: WP-ED-6 if late | every earlier package merged; WP-UNI-1 for WP-UNI-3 |
 | 9 | WP-ARCH-8 `quill-a11y` (after WP-GTK-5) | WP-ED-12 default tab stops, WP-UNI-5 typing any character, then WP-PREF-2 settings by id (was WP-ED-13) | WP-CODES-1 Reveal Codes core (`quill-core` and `quill-cli` only); WP-UNI-4 Unicode in files (after WP-ED-12); WP-UNI-8 GTK shows every unshaped script (UI track) | the freeze ended |
 | 10 | WP-CODES-2 Reveal Codes on the DOS text screen | WP-UNI-7 Find, spelling and words beyond ASCII, then WP-PREF-5 Tools > Options on DOS (was WP-ED-15) | WP-PREF-3 Win16 profile functions (was WP-ED-14); WP-UNI-6 the clipboard in Unicode (after WP-ED-6) | WP-CODES-1, WP-ARCH-8 and WP-PREF-2, for WP-CODES-2 |
 | 11 | WP-CODES-3 deleting a code | WP-PREF-6 Options on the DOS graphics screen; then WP-PREF-7 and WP-PREF-8 on Windows (were WP-ED-16) | WP-ED-17 Page Layout; WP-UNI-9 PDF beyond WinAnsi | — |

@@ -47,13 +47,17 @@ pub mod safe;
 pub mod savename;
 pub mod script;
 pub mod scroll;
+mod shown;
 mod spell_live;
 mod spelling;
+#[cfg(feature = "unicode-test")]
+mod unitest;
 pub mod widgets;
 
 use quill_core::doc::{cflag, CFmt, Doc, ListDef, ListLevel, PFmt, StoryKind};
 use quill_core::layout::{Line, Measure};
 use quill_core::pos::Pos;
+use quill_core::repertoire::Show;
 use quill_core::store::{ReadStore, Store};
 use quill_core::Error;
 use quill_dlg::widgets::Caret;
@@ -339,6 +343,22 @@ impl Msg {
 	pub(crate) fn set(&mut self, t: &str) {
 		self.clear();
 		self.push(t.as_bytes());
+	}
+	/// Appends a number in decimal.
+	pub(crate) fn push_dec(&mut self, mut v: u32) {
+		let mut digits = [0u8; 10];
+		let mut i = digits.len();
+		loop {
+			i -= 1;
+			if let Some(d) = digits.get_mut(i) {
+				*d = b'0' + (v % 10) as u8;
+			}
+			v /= 10;
+			if v == 0 || i == 0 {
+				break;
+			}
+		}
+		self.push(digits.get(i..).unwrap_or(&[]));
 	}
 	/// A message with a quoted text in it: `a` + `"text"` + `c`.
 	pub(crate) fn set_quoted(&mut self, a: &str, text: &[u8], c: &str) {
@@ -678,12 +698,12 @@ impl<M: Measure + Clone> App<M> {
 		self.lines(s, f);
 	}
 
-	/// Calls `f(position, character, x, width, leader, character format)` for each character of a line.
+	/// Calls `f(position, show, x, width, leader, character format)` for each item of a line: what the build draws and where.
 	pub fn walk_chars<S: ReadStore + ?Sized>(
 		&self,
 		s: &S,
 		line: &Line,
-		f: impl FnMut(u32, u8, i32, i32, u8, u16),
+		f: impl FnMut(u32, Show, i32, i32, u8, u16),
 	) {
 		quill_core::layout::walk_line(
 			&self.doc,
@@ -1031,10 +1051,19 @@ impl<M: Measure + Clone> App<M> {
 		let rich = n >= 5 && head.starts_with(b"{\\rtf");
 		let mut r = f.open(name).ok_or(FormatError::BadFile)?;
 		let mut fresh = Doc::new();
+		#[cfg(feature = "unicode-test")]
+		let utf8 = name.len() > 4
+			&& name
+				.get(name.len() - 4..)
+				.is_some_and(|e| e.eq_ignore_ascii_case(b".U8T"));
+		#[cfg(not(feature = "unicode-test"))]
+		let utf8 = false;
 		let res = if native {
 			qld::read(&mut fresh, s, &mut r)
 		} else if rich {
 			rtf::read(&mut fresh, s, &mut r)
+		} else if utf8 {
+			Self::read_utf8_text(&mut fresh, s, &mut r)
 		} else {
 			text::read(&mut fresh, s, &mut r)
 		};
@@ -1057,6 +1086,7 @@ impl<M: Measure + Clone> App<M> {
 		self.typing = false;
 		self.set_name(name);
 		self.push_recent();
+		self.note_placeholders(s);
 		self.fmt = if native {
 			0
 		} else if rich {
@@ -1065,6 +1095,25 @@ impl<M: Measure + Clone> App<M> {
 			2
 		};
 		Ok(())
+	}
+
+	/// The test entry point's reader (see `unitest`); without the feature there is none, and `utf8` is never true.
+	#[cfg(feature = "unicode-test")]
+	fn read_utf8_text<S: Store + ?Sized, R: quill_formats::io::Source + ?Sized>(
+		doc: &mut Doc,
+		s: &mut S,
+		r: &mut R,
+	) -> Result<(), FormatError> {
+		unitest::read_utf8(doc, s, r)
+	}
+
+	#[cfg(not(feature = "unicode-test"))]
+	fn read_utf8_text<S: Store + ?Sized, R: quill_formats::io::Source + ?Sized>(
+		doc: &mut Doc,
+		s: &mut S,
+		r: &mut R,
+	) -> Result<(), FormatError> {
+		text::read(doc, s, r)
 	}
 
 	/// Saves under the current name: text for `.TXT`, native otherwise.
@@ -1131,7 +1180,7 @@ impl<M: Measure + Clone> App<M> {
 		&self,
 		s: &S,
 		line: &Line,
-		mut f: impl FnMut(u32, u8, i32, i32, u8),
+		mut f: impl FnMut(u32, Show, i32, i32, u8),
 	) {
 		quill_core::layout::walk_line(
 			&self.doc,
@@ -1148,7 +1197,8 @@ impl<M: Measure + Clone> App<M> {
 		let mut x = line.x;
 		let mut end = line.x;
 		self.walk(s, line, |p, _, cx, w, _| {
-			if p == pos {
+			// A position inside an item (a pair drawn as one letter, an emoji sequence) is where the item starts.
+			if p <= pos {
 				x = cx;
 			}
 			end = cx + w;
@@ -1172,7 +1222,13 @@ impl<M: Measure + Clone> App<M> {
 		if (end - want).abs() < best.1 {
 			best = (line.start + line.len, 0);
 		}
-		best.0
+		self.on_cluster(s, best.0)
+	}
+
+	/// `pos` moved back to the start of the cluster it is in (a click on the left of a mark that is drawn as a box of its own).
+	fn on_cluster<S: ReadStore + ?Sized>(&self, s: &S, pos: u32) -> u32 {
+		let t = &self.doc.body;
+		t.cluster_at(s, t.snap(s, pos)).start.raw().min(pos)
 	}
 
 	fn line_count<S: ReadStore + ?Sized>(&self, s: &S) -> u32 {
@@ -1233,6 +1289,18 @@ impl<M: Measure + Clone> App<M> {
 	pub(crate) fn before<S: ReadStore + ?Sized>(&self, s: &S, at: u32) -> u32 {
 		let t = &self.doc.body;
 		t.prev(s, t.snap(s, at)).map_or(at, Pos::raw)
+	}
+
+	/// The start of the cluster after the one at `at`, or `at` itself at the end of the story: what Right and Delete step over.
+	pub(crate) fn after_cluster<S: ReadStore + ?Sized>(&self, s: &S, at: u32) -> u32 {
+		let t = &self.doc.body;
+		t.next_cluster(s, t.snap(s, at)).map_or(at, Pos::raw)
+	}
+
+	/// The start of the cluster before `at`, or `at` itself at the start of the story: what Left steps over.
+	pub(crate) fn before_cluster<S: ReadStore + ?Sized>(&self, s: &S, at: u32) -> u32 {
+		let t = &self.doc.body;
+		t.prev_cluster(s, t.snap(s, at)).map_or(at, Pos::raw)
 	}
 
 	/// Deletes the bytes `[lo, hi)` as one edit; true when it was made.
@@ -1373,14 +1441,14 @@ impl<M: Measure + Clone> App<M> {
 			.unwrap_or(0)
 	}
 
-	fn delete<S: Store + ?Sized>(&mut self, s: &mut S, pos: u32) {
+	/// Deletes the bytes `[pos, next)`, or the selection when there is one, and puts the caret at `pos`.
+	fn delete<S: Store + ?Sized>(&mut self, s: &mut S, pos: u32, next: u32) {
 		self.end_typing();
 		self.want_x = -1;
 		if self.selection().is_some() {
 			self.delete_selection(s);
 			return;
 		}
-		let next = self.after(s, pos);
 		if self.delete_span(s, pos, next, label::DELETE) {
 			self.spell_note_edit(s, pos, next - pos, 0);
 			self.caret = pos;
@@ -1403,8 +1471,12 @@ impl<M: Measure + Clone> App<M> {
 	/// and Write; at the start of any other paragraph it joins it to the one before; elsewhere it removes the character before the caret.
 	fn backspace<S: Store + ?Sized>(&mut self, s: &mut S) {
 		if self.caret != self.para_start(s, self.caret) {
-			let prev = self.before(s, self.caret);
-			self.delete(s, prev);
+			// One code point, but an emoji sequence, a flag or a keycap goes whole (CORE-212).
+			let t = &self.doc.body;
+			let prev = t
+				.backspace_start(s, t.snap(s, self.caret))
+				.map_or(self.caret, Pos::raw);
+			self.delete(s, prev, self.caret);
 			return;
 		}
 		self.end_typing();
@@ -1421,7 +1493,8 @@ impl<M: Measure + Clone> App<M> {
 		if self.doc.body.char_at_raw(s, self.caret) == Some('\r') {
 			self.join_paragraphs(s, self.caret);
 		} else {
-			self.delete(s, self.caret);
+			let next = self.after_cluster(s, self.caret);
+			self.delete(s, self.caret, next);
 		}
 	}
 
@@ -2041,12 +2114,12 @@ impl<M: Measure + Clone> App<M> {
 		let len = self.doc.body.len();
 		match d {
 			Dir::Left => {
-				self.caret = self.before(s, self.caret);
+				self.caret = self.before_cluster(s, self.caret);
 				self.want_x = -1;
 				self.eol_at = NO_EOL;
 			}
 			Dir::Right => {
-				self.caret = self.after(s, self.caret).min(len.saturating_sub(1));
+				self.caret = self.after_cluster(s, self.caret).min(len.saturating_sub(1));
 				self.want_x = -1;
 				self.eol_at = NO_EOL;
 			}
@@ -2150,9 +2223,9 @@ impl<M: Measure + Clone> App<M> {
 					self.insert_next(s, '\r', next);
 				}
 			}
-			Key::Backspace if self.selection().is_some() => self.delete(s, self.caret),
+			Key::Backspace if self.selection().is_some() => self.delete(s, self.caret, self.caret),
 			Key::Backspace => self.backspace(s),
-			Key::Delete if self.selection().is_some() => self.delete(s, self.caret),
+			Key::Delete if self.selection().is_some() => self.delete(s, self.caret, self.caret),
 			Key::Delete if self.caret + 1 < len => self.delete_forward(s),
 			Key::CtrlHome | Key::CtrlEnd => {
 				self.end_typing();

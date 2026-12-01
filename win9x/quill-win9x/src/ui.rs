@@ -1876,6 +1876,12 @@ pub unsafe fn status_update(_hwnd: Handle, sh: &mut Shell) {
 		let n = sh.app.picture_status(&sh.store, 0xD7, &mut pic);
 		text[0] = pic.get(..n).unwrap_or(&[]).to_vec();
 	}
+	if text[0].is_empty() {
+		// Beside a character the program draws as a box, the first pane names it (CORE-213).
+		let mut sentence = [0u8; 80];
+		let n = sh.app.box_sentence(&sh.store, &mut sentence);
+		text[0] = sentence.get(..n).unwrap_or(&[]).to_vec();
+	}
 	text[1] = name;
 	if sh.preview.is_some() {
 		if text[0].is_empty() {
