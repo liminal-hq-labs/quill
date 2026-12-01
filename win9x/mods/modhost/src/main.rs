@@ -271,7 +271,9 @@ fn decode_sample(loaded: &Loaded) -> Option<u32> {
 /// The picture module's checks, when `QUILLPIC.DLL` is in the folder.
 fn pictures() {
 	if module::load_file(b"QUILLPICT.DLL", KIND_PIC, OWN).map(module::free).is_err() {
-		note(format_args!("note: no QUILLPICT.DLL beside this program; the picture module is not checked"));
+		note(format_args!(
+			"note: no QUILLPICT.DLL beside this program; the picture module is not checked"
+		));
 		return;
 	}
 	let mut reference = 0u32;
@@ -286,14 +288,14 @@ fn pictures() {
 					&& !loaded.accepted.newer_minor
 					&& loaded.table_len as usize == core::mem::size_of::<PicTableV1>(),
 			);
-			check(
-				"it answers ABI minor 1 or later",
-				loaded.info.abi_minor >= 1,
-			);
+			check("it answers ABI minor 1 or later", loaded.info.abi_minor >= 1);
 			if let Some(sum) = decode_sample(&loaded) {
 				reference = sum;
 			}
-			check("it decodes the sample PNG in both shapes, with the same bytes", reference != 0);
+			check(
+				"it decodes the sample PNG in both shapes, with the same bytes",
+				reference != 0,
+			);
 			check("FreeLibrary unmaps it", {
 				module::free(loaded);
 				!is_mapped(b"QUILLPICT.DLL\0")
@@ -316,14 +318,25 @@ fn pictures() {
 	check("the picture module is gone after the cycles", !is_mapped(b"QUILLPICT.DLL\0"));
 	if let Ok(loaded) = load(b"QUILLPICR.DLL", OWN) {
 		let preferred = preferred_base(loaded.handle);
-		check("the relocated QUILLPIC copy asks for the program's own base", preferred == 0x0040_0000);
-		check("it loaded elsewhere, so its relocations were applied", loaded.handle != preferred as usize);
+		check(
+			"the relocated QUILLPIC copy asks for the program's own base",
+			preferred == 0x0040_0000,
+		);
+		check(
+			"it loaded elsewhere, so its relocations were applied",
+			loaded.handle != preferred as usize,
+		);
 		check("and it decodes the same picture", decode_sample(&loaded) == Some(reference));
 		module::free(loaded);
 	} else {
 		check("the relocated QUILLPIC copy is accepted", false);
 	}
-	expect_refused(b"QUILLPICB.DLL", OWN, QS_VERSION, "a picture module from another build is QS_VERSION");
+	expect_refused(
+		b"QUILLPICB.DLL",
+		OWN,
+		QS_VERSION,
+		"a picture module from another build is QS_VERSION",
+	);
 	check("and the module is freed", !is_mapped(b"QUILLPICB.DLL\0"));
 	// The module's own checks of what a caller hands it.
 	if let Ok(loaded) = load(b"QUILLPICT.DLL", OWN) {

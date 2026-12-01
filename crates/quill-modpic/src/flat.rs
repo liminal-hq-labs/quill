@@ -111,7 +111,11 @@ impl State {
 		// SAFETY: as documented on this function.
 		unsafe {
 			let call = &mut *(block as usize as *mut PicRows);
-			let (count, stride, width) = (call.rows as usize, call.stride as usize, call.shown_width as usize);
+			let (count, stride, width) = (
+				call.rows as usize,
+				call.stride as usize,
+				call.shown_width as usize,
+			);
 			if stride == 0 {
 				// A sink: `dst` is a function of the caller's that takes each row as it is made (see `PicRows`), and every row is made in
 				// this one call.
@@ -120,9 +124,12 @@ impl State {
 				}
 				let sink: extern "C" fn(u32, u32, u32) =
 					core::mem::transmute::<usize, extern "C" fn(u32, u32, u32)>(call.dst as usize);
-				return match session.stream(&mut self.window, width, call.shown_height as u32, &mut |row, rgb| {
-					sink(row, rgb.as_ptr() as usize as u32, rgb.len() as u32)
-				}) {
+				return match session.stream(
+					&mut self.window,
+					width,
+					call.shown_height as u32,
+					&mut |row, rgb| sink(row, rgb.as_ptr() as usize as u32, rgb.len() as u32),
+				) {
 					Ok(()) => {
 						call.rows = call.shown_height;
 						call.done = 1;
@@ -140,7 +147,14 @@ impl State {
 			}
 			let len = (count - 1) * stride + width * 3;
 			let dst = slice::from_raw_parts_mut(call.dst as usize as *mut u8, len);
-			match session.rows(&mut self.window, dst, stride, width, call.shown_height as u32, count as u32) {
+			match session.rows(
+				&mut self.window,
+				dst,
+				stride,
+				width,
+				call.shown_height as u32,
+				count as u32,
+			) {
 				Ok((written, done)) => {
 					call.rows = written as u16;
 					call.done = done as u16;

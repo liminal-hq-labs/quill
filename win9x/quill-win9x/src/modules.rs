@@ -14,9 +14,9 @@
 //! remembered for the session, since the file will not change under a running program; a missing file or too little memory is tried
 //! again at the next command that needs the module. The module is freed before the process ends.
 
+use alloc::vec::Vec;
 #[cfg(feature = "module-log")]
 use core::fmt::Write;
-use alloc::vec::Vec;
 use core::mem::size_of;
 use core::ptr::{null, null_mut};
 
@@ -385,7 +385,10 @@ fn decode(
 		if status != QS_OK {
 			status
 		} else {
-			EMIT = Some(core::mem::transmute::<&mut dyn FnMut(u32, &[u8]), *mut (dyn FnMut(u32, &[u8]) + 'static)>(emit));
+			EMIT = Some(core::mem::transmute::<
+				&mut dyn FnMut(u32, &[u8]),
+				*mut (dyn FnMut(u32, &[u8]) + 'static),
+			>(emit));
 			let done = rows(&mut call as *mut PicRows as usize as u32);
 			EMIT = None;
 			close();
