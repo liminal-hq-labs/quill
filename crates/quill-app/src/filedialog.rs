@@ -11,13 +11,10 @@
 
 use quill_core::layout::Measure;
 use quill_core::store::Store;
-use quill_dlg::filedlg::{DlgError, FileDlg, Outcome, PlaceSpec, Point, Question, Start};
-use quill_dlg::filelayout::{Layout, Screen};
-use quill_dlg::key::DlgKey;
-use quill_dlg::name83::NameError;
+use quill_dlg::filedlg::{FileDlg, PlaceSpec, Point};
 use quill_dlg::types::Kind;
 
-use crate::paint::filepaint;
+use crate::filesession::{OpenSpec, Session, Step};
 use crate::{App, Files, Key, Mode, Prompt, NAME_MAX};
 
 /// How many bytes of a box's line.
@@ -38,7 +35,7 @@ impl Line {
 		}
 	}
 
-	fn of(parts: &[&[u8]]) -> Line {
+	pub(crate) fn of(parts: &[&[u8]]) -> Line {
 		let mut l = Line::new();
 		for p in parts {
 			l.push(p);
@@ -125,17 +122,14 @@ pub(crate) struct State {
 	pub on: bool,
 	/// The dialog is laid out for the graphics screen: its list shows the graphics painter's items, not text rows.
 	pub graphics: bool,
-	pub dlg: Option<FileDlg>,
+	pub session: Option<Session>,
 	pub kind: Kind,
-	pub boxed: FileBox,
 	shell_places: [Named; 2],
 	doc: Named,
 	/// The date pattern for the list and the preview (`MM/dd/yyyy`), and whether the clock shows 24 hours
 	pub date: [u8; 10],
 	pub date_len: u8,
 	pub h24: bool,
-	/// The tick and entry of the last press on a list entry, for a double click (`u16::MAX` for none).
-	last: (u32, u16),
 }
 
 impl State {
@@ -148,15 +142,13 @@ impl State {
 		State {
 			on: false,
 			graphics: false,
-			dlg: None,
+			session: None,
 			kind: Kind::Open,
-			boxed: FileBox::None,
 			shell_places: [Named::NONE; 2],
 			doc: Named::NONE,
 			date: *b"MM/dd/yyyy",
 			date_len: 10,
 			h24: false,
-			last: (0, u16::MAX),
 		}
 	}
 }
@@ -174,33 +166,6 @@ fn named(label: &[u8], path: &[u8]) -> Named {
 	n.label_len = ll as u8;
 	n.path_len = pl as u8;
 	n
-}
-
-/// The key a dialog sees for an editor key; `None` for one it has no use for.
-fn dlg_key(k: Key) -> Option<DlgKey> {
-	DlgKey::try_from(k).ok()
-}
-
-/// The words of the boxes.
-pub mod words {
-	pub const TOO_LONG: &[u8] = b"That path is too long for Quill.";
-	pub const NOT_VALID: &[u8] = b"That is not a valid DOS file name.";
-	pub const DEVICE: &[u8] = b" is a name DOS keeps for a device.";
-	pub const NOT_FOUND: &[u8] = b" was not found. Check the name.";
-	pub const NO_PATH: &[u8] = b"That folder does not exist.";
-	pub const READ_ONLY: &[u8] = b" is read-only. Save it under another name.";
-	pub const ACCESS: &[u8] = b"Quill cannot use that; access was refused.";
-	pub const FULL: &[u8] = b"The disk is full.";
-	pub const UNSUPPORTED: &[u8] = b"That is not available here.";
-	pub const MEMORY: &[u8] = b"There is not enough memory to complete this.";
-	pub const EXISTS: &[u8] = b" already exists.";
-	pub const REPLACE: &[u8] = b"Do you want to replace it?";
-	pub const TEXT_WARNING: &[u8] = b"Saving in text format will remove all";
-	pub const TEXT_WARNING_2: &[u8] = b"formatting and pictures. Save anyway?";
-}
-
-fn file_name(path: &[u8]) -> &[u8] {
-	quill_dlg::name83::last_part(path)
 }
 
 impl<M: Measure + Clone> App<M> {
@@ -248,13 +213,8 @@ impl<M: Measure + Clone> App<M> {
 	/// What a painter of the file dialog draws: the dialog, the box over it and how dates and times are written. `None` when the dialog
 	/// is not open.
 	pub fn file_view(&self) -> Option<FileView<'_>> {
-		let dlg = self.fd.dlg.as_ref().filter(|_| self.file_dialog_open())?;
-		Some(FileView {
-			dlg,
-			boxed: self.fd.boxed,
-			date: self.fd.date_pattern(),
-			h24: self.fd.h24,
-		})
+		let sess = self.fd.session.as_ref().filter(|_| self.file_dialog_open())?;
+		Some(sess.view(self.fd.date_pattern(), self.fd.h24))
 	}
 
 	/// True while the file dialog is open.
@@ -264,7 +224,7 @@ impl<M: Measure + Clone> App<M> {
 
 	/// A tick of the shell's poll (about 55 ms): a type-ahead prefix in the file dialog ages.
 	pub fn file_tick(&mut self) {
-		if let Some(d) = &mut self.fd.dlg {
+		if let Some(d) = &mut self.fd.session {
 			d.tick();
 		}
 	}
@@ -350,100 +310,51 @@ impl<M: Measure + Clone> App<M> {
 				nr += 1;
 			}
 		}
-		let screen = if self.fd.graphics {
-			Screen::Graphics
-		} else {
-			Screen::Text(self.rows as u16 + 2)
+		let spec = OpenSpec {
+			kind,
+			folder: last,
+			name,
+			type_index,
+			text_rows: self.rows as u16 + 2,
+			graphics: self.fd.graphics,
+			folders: folders.get(..n).unwrap_or(&[]),
+			recent: recent.get(..nr).unwrap_or(&[]),
 		};
-		let rows = Layout::new(screen, kind).map_or(1, |l| {
-			if self.fd.graphics {
-				u16::from(l.graphics_items())
-			} else {
-				l.list_rows
-			}
-			.min(255)
-		}) as u8;
-		let mut start = Start::new(last, name, rows);
-		start.type_index = type_index;
-		start.folders = folders.get(..n).unwrap_or(&[]);
-		start.recent = recent.get(..nr).unwrap_or(&[]);
-		let made = match f.fs() {
-			Some(fs) => FileDlg::new(kind, start, fs, s),
-			None => return false,
-		};
-		match made {
-			Ok(d) => {
-				self.fd.dlg = Some(d);
+		// A start folder that cannot be read leaves the name prompt, which at least takes a path.
+		match Session::open(&spec, f.fs(), s) {
+			Some(sess) => {
+				self.fd.session = Some(sess);
 				self.fd.kind = kind;
-				self.fd.boxed = FileBox::None;
 				self.mode = Mode::File;
 				true
 			}
-			// A start folder that cannot be read leaves the name prompt, which at least takes a path.
-			Err(_) => false,
+			None => false,
 		}
 	}
 
 	/// A key while the file dialog is open.
 	#[inline(never)] // keeps the dialog's locals out of `key`'s frame
 	pub(crate) fn key_file<S: Store + ?Sized, F: Files>(&mut self, s: &mut S, f: &mut F, k: Key) {
-		let Some(mut dlg) = self.fd.dlg.take() else {
+		let Some(mut sess) = self.fd.session.take() else {
 			self.mode = Mode::Edit;
 			return;
 		};
-		let out = match self.fd.boxed {
-			FileBox::None => match dlg_key(k) {
-				Some(dk) => match f.fs() {
-					Some(fs) => dlg.key(dk, fs, s),
-					None => Outcome::Cancel,
-				},
-				None => Outcome::None,
-			},
-			FileBox::Ask(focus, l1, l2) => match self.ask_key(k, focus, l1, l2) {
-				Some(yes) => {
-					self.fd.boxed = FileBox::None;
-					dlg.answer(yes, s)
-				}
-				None => Outcome::None,
-			},
-			FileBox::Say(retry, focus, l1, l2) => match self.say_key(k, retry, focus, l1, l2) {
-				Some(true) => {
-					self.fd.boxed = FileBox::None;
-					match (retry, f.fs()) {
-						(Some(letter), Some(fs)) => dlg.go_drive(letter, fs, s),
-						_ => Outcome::None,
-					}
-				}
-				Some(false) => {
-					self.fd.boxed = FileBox::None;
-					Outcome::None
-				}
-				None => Outcome::None,
-			},
-		};
-		self.file_outcome(s, f, dlg, out);
+		let step = sess.key(k, f.fs(), s);
+		self.file_step(s, f, sess, step);
 	}
 
 	/// A pointer press on part `p` of the file dialog, as the painter's hit test names it. It does nothing while a box is open over
 	/// the dialog (the box's own buttons are the overlay's widgets).
 	#[inline(never)]
 	pub fn file_point<S: Store + ?Sized, F: Files>(&mut self, s: &mut S, f: &mut F, p: Point) {
-		if self.fd.boxed != FileBox::None {
-			return;
-		}
-		let Some(mut dlg) = self.fd.dlg.take() else {
+		let Some(mut sess) = self.fd.session.take() else {
 			return;
 		};
-		let out = match f.fs() {
-			Some(fs) => dlg.point(p, fs, s),
-			None => Outcome::Cancel,
-		};
-		self.file_outcome(s, f, dlg, out);
+		let step = sess.point(p, f.fs(), s);
+		self.file_step(s, f, sess, step);
 	}
 
-	/// A press on the text screen's cell (`col`, `row`) while the file dialog is open, found as the graphics screen's pointer finds a
-	/// pixel: a box over the dialog takes its own buttons, the New folder box takes none (Enter and Esc), and everything else is a
-	/// `Point` for `file_point`, a second press on one entry within `DOUBLE_TICKS` opening it.
+	/// A press on the text screen's cell (`col`, `row`) while the file dialog is open.
 	#[inline(never)]
 	pub(crate) fn file_cell_press<S: Store + ?Sized, F: Files>(
 		&mut self,
@@ -457,41 +368,17 @@ impl<M: Measure + Clone> App<M> {
 			u16::try_from(row).unwrap_or(u16::MAX),
 		);
 		let rows = self.rows as u16 + 2;
-		let boxed = self.fd.boxed;
-		if boxed != FileBox::None {
-			if let Some(i) = filepaint::box_button(rows, boxed, x, y) {
-				self.press_file_box(s, f, i, true);
-			}
-			return;
-		}
-		let Some(dlg) = self.fd.dlg.as_ref().filter(|d| d.new_folder().is_none()) else {
+		let Some(mut sess) = self.fd.session.take() else {
 			return;
 		};
-		let mut at = filepaint::hit(dlg, rows, x, y);
-		if at == Point::Bar {
-			let top = filepaint::bar_press(dlg, rows, y);
-			self.file_scroll(top as i32);
-		} else if let Point::Item(i) = at {
-			let (t, k) = self.fd.last;
-			let again = usize::from(k) == i && tick.wrapping_sub(t) <= crate::mouse::DOUBLE_TICKS;
-			self.fd.last = if again {
-				(0, u16::MAX)
-			} else {
-				(tick, i as u16)
-			};
-			if again {
-				at = Point::Open(i);
-			}
-		}
-		if at != Point::Bar {
-			self.file_point(s, f, at);
-		}
+		let step = sess.press_cell((x, y), rows, tick, f.fs(), s);
+		self.file_step(s, f, sess, step);
 	}
 
 	/// Scrolls the file dialog's list so entry `top` is the first shown, as its scroll bar and the wheel do.
 	pub fn file_scroll(&mut self, top: i32) {
-		if let (Some(d), FileBox::None) = (&mut self.fd.dlg, self.fd.boxed) {
-			d.scroll_to(top.max(0) as usize);
+		if let Some(d) = &mut self.fd.session {
+			d.scroll(top);
 		}
 	}
 
@@ -503,117 +390,38 @@ impl<M: Measure + Clone> App<M> {
 		id: u8,
 		ok: bool,
 	) {
-		let k = match &mut self.fd.boxed {
-			FileBox::Ask(focus, ..) | FileBox::Say(Some(_), focus, ..) => {
-				*focus = id;
-				Key::Enter
-			}
-			FileBox::Say(None, ..) => Key::Enter,
-			FileBox::None if ok => Key::Enter,
-			FileBox::None => Key::Esc,
+		let Some(mut sess) = self.fd.session.take() else {
+			self.mode = Mode::Edit;
+			return;
 		};
-		self.key_file(s, f, k);
+		let step = sess.press_box(id, ok, f.fs(), s);
+		self.file_step(s, f, sess, step);
 	}
 
-	/// Keys of a Yes or No box: `Some(true)` for Yes, `Some(false)` for No, `None` to stay.
-	fn ask_key(&mut self, k: Key, focus: u8, l1: Line, l2: Line) -> Option<bool> {
-		match k {
-			Key::Char('y' | 'Y') => Some(true),
-			Key::Char('n' | 'N') | Key::Esc => Some(false),
-			Key::Enter => Some(focus == 0),
-			Key::Tab | Key::BackTab | Key::Left | Key::Right => {
-				self.fd.boxed = FileBox::Ask(1 - focus.min(1), l1, l2);
-				None
-			}
-			_ => None,
-		}
-	}
-
-	/// Keys of a notice: `Some(true)` to try the drive again, `Some(false)` to close it, `None` to stay.
-	fn say_key(
-		&mut self,
-		k: Key,
-		retry: Option<u8>,
-		focus: u8,
-		l1: Line,
-		l2: Line,
-	) -> Option<bool> {
-		match (k, retry) {
-			(Key::Esc, _) => Some(false),
-			(Key::Char('r' | 'R'), Some(_)) => Some(true),
-			(Key::Char('c' | 'C'), Some(_)) => Some(false),
-			(Key::Enter | Key::Char(' '), Some(_)) => Some(focus == 0),
-			(Key::Enter | Key::Char(' '), None) => Some(false),
-			(Key::Tab | Key::BackTab | Key::Left | Key::Right, Some(_)) => {
-				self.fd.boxed = FileBox::Say(retry, 1 - focus.min(1), l1, l2);
-				None
-			}
-			_ => None,
-		}
-	}
-
-	/// Acts on what the dialog said: keeps it, asks, shows an error, or ends and hands the name to the flow.
-	fn file_outcome<S: Store + ?Sized, F: Files>(
+	/// Acts on what the dialog said: keeps it, or ends and hands the name to the flow.
+	fn file_step<S: Store + ?Sized, F: Files>(
 		&mut self,
 		s: &mut S,
 		f: &mut F,
-		dlg: FileDlg,
-		out: Outcome,
+		sess: Session,
+		step: Step,
 	) {
-		match out {
-			Outcome::None => {}
-			Outcome::Ask(q) => {
-				let path = dlg.chosen();
-				let (l1, l2) = match q {
-					Question::Overwrite => {
-						let mut shown = [0u8; LINE_MAX];
-						let n = crate::recent::shorten_path(
-							path,
-							LINE_MAX - words::EXISTS.len(),
-							&mut shown,
-						);
-						(
-							Line::of(&[shown.get(..n).unwrap_or(&[]), words::EXISTS]),
-							Line::of(&[words::REPLACE]),
-						)
-					}
-					Question::TextWarning => (
-						Line::of(&[words::TEXT_WARNING]),
-						Line::of(&[words::TEXT_WARNING_2]),
-					),
-				};
-				// Replacing a file defaults to No; the text warning to Yes.
-				let focus = if q == Question::Overwrite { 1 } else { 0 };
-				self.fd.boxed = FileBox::Ask(focus, l1, l2);
-			}
-			Outcome::Error(e) => {
-				let (l1, l2, retry) = error_words(&dlg, e);
-				self.fd.boxed = FileBox::Say(retry, 0, l1, l2);
-			}
-			Outcome::Cancel => {
+		match step {
+			Step::Stay => self.fd.session = Some(sess),
+			Step::Lost => {}
+			Step::Cancel => {
 				self.mode = Mode::Edit;
 				self.pending = None;
-				self.fd.boxed = FileBox::None;
-				return;
 			}
-			Outcome::Accept => {
+			Step::Accept => {
 				let mut path = [0u8; NAME_MAX];
-				let chosen = dlg.chosen();
-				let n = chosen.len().min(NAME_MAX);
-				if let (Some(d), Some(sv)) = (path.get_mut(..n), chosen.get(..n)) {
-					d.copy_from_slice(sv);
-				}
-				let format = dlg.chosen_format();
+				let n = sess.chosen_into(&mut path);
+				let format = sess.chosen().1;
 				let kind = self.fd.kind;
 				self.mode = Mode::Edit;
-				self.fd.boxed = FileBox::None;
 				let path = path.get(..n).unwrap_or(&[]);
-				self.file_chosen(s, f, kind, path, format.map(|f| f.index() as u8));
-				return;
+				self.file_chosen(s, f, kind, path, format);
 			}
-		}
-		if !dlg.is_done() {
-			self.fd.dlg = Some(dlg);
 		}
 	}
 
@@ -644,49 +452,5 @@ impl<M: Measure + Clone> App<M> {
 		};
 		// A failure has already put its words on the status line.
 		let _ = result;
-	}
-}
-
-/// The letter of the drive the dialog is on, for the words about its disk.
-fn drive_of(dlg: &FileDlg) -> [u8; 1] {
-	[dlg.folder().first().map_or(b'A', u8::to_ascii_uppercase)]
-}
-
-/// The words of a refusal: two lines, and a drive that can be tried again.
-fn error_words(dlg: &FileDlg, e: DlgError) -> (Line, Line, Option<u8>) {
-	let name = file_name(dlg.chosen());
-	let one = |t: &[u8]| (Line::of(&[t]), Line::new(), None);
-	match e {
-		DlgError::BadName(NameError::PathTooLong) => one(words::TOO_LONG),
-		DlgError::BadName(NameError::Reserved) => {
-			(Line::of(&[name, words::DEVICE]), Line::new(), None)
-		}
-		DlgError::BadName(_) => one(words::NOT_VALID),
-		DlgError::NotFound => (Line::of(&[name, words::NOT_FOUND]), Line::new(), None),
-		DlgError::NoPath => one(words::NO_PATH),
-		DlgError::ReadOnly => (Line::of(&[name, words::READ_ONLY]), Line::new(), None),
-		DlgError::NotReady(d) => (
-			Line::of(&[b"Drive ", &[d], b": is not ready."]),
-			Line::of(&[b"Insert a disk and choose Retry."]),
-			Some(d),
-		),
-		DlgError::Fs(quill_dlg::fs::FsError::Full) => one(words::FULL),
-		DlgError::Fs(quill_dlg::fs::FsError::WriteProtected) => (
-			Line::of(&[
-				b"The disk in drive ",
-				&drive_of(dlg),
-				b": is write-protected.",
-			]),
-			Line::new(),
-			None,
-		),
-		DlgError::Fs(quill_dlg::fs::FsError::Unreadable) => (
-			Line::of(&[b"The disk in drive ", &drive_of(dlg), b": cannot be read."]),
-			Line::of(&[b"It may not be formatted."]),
-			None,
-		),
-		DlgError::Fs(quill_dlg::fs::FsError::Unsupported) => one(words::UNSUPPORTED),
-		DlgError::Fs(_) => one(words::ACCESS),
-		DlgError::NoMemory => one(words::MEMORY),
 	}
 }

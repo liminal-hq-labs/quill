@@ -789,7 +789,15 @@ pub fn draw_rows<M: Measure + Clone, S: ReadStore + ?Sized, const ROWS: usize>(
 			cursor = None;
 		}
 		#[cfg(feature = "text-file-dialog")]
-		Mode::File => cursor = filepaint::draw(app, s, g, rows),
+		Mode::File => {
+			if let Some(sess) = app.fd.session.as_ref() {
+				let fmt = filepaint::Fmt {
+					date: app.fd.date_pattern(),
+					h24: app.fd.h24,
+				};
+				cursor = filepaint::draw(sess, s, g, rows, (app.scheme, fmt));
+			}
+		}
 		Mode::Edit => {}
 	}
 	cursor

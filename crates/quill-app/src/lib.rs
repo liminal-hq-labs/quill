@@ -24,6 +24,8 @@ mod edit;
 #[cfg(feature = "text-file-dialog")]
 mod filedialog;
 #[cfg(feature = "text-file-dialog")]
+pub mod filesession;
+#[cfg(feature = "text-file-dialog")]
 pub mod filetext;
 mod find;
 pub mod flow;
