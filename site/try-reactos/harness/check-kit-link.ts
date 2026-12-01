@@ -1,6 +1,7 @@
 // The page's Host Link Kit glue (Level 4, no image build): the staged ReactOS desktop in headless Chromium or Firefox, a CD made from the vendored guest
-// programs, D:\HOSTLINK.EXE from the Run box, then the PC sound line, the badge button, Keep in step, the test tone, the System row asked only while Diagnostics
-// is open, a switch sending a new hello, the Host Link Kit CD, Shut down the PC ending in the ACPI write, and the origin of every request. COM1's pending
+// programs, D:\HOSTLINK.EXE from the Run box, then Shut down the PC greyed with its reason until the helper answers, the PC sound line, the badge button in
+// the Sound panel, Keep in step and the sharing switches in Settings, the test tone, the System row asked only while the debug view is open, a switch sending a
+// new hello, the Host Link Kit CD in the CD panel (its drive line, Eject), Shut down the PC with its confirmation ending in the ACPI write, and the origin of every request. COM1's pending
 // interrupt in the staged state is cleared by vendor-lib.ts, in the harness only. Needs the page with the sound card (the staged state has one).
 // Usage: BASE=http://127.0.0.1:8171 IMAGES_DIR=DIR [BROWSER=firefox] bun check-kit-link.ts OUTDIR     (unset WAYLAND_DISPLAY)
 //
@@ -10,6 +11,7 @@
 import os from "node:os";
 import path from "node:path";
 import { BASE, guestTools, insertCd, makeTestCd, offOrigin, openBrowser, pageUrl, save, sleep, startStagedDesktop, waitFor, grab } from "./vendor-lib.ts";
+import { control } from "./lib.ts";
 
 const outDir = process.argv[2];
 if (!outDir) throw new Error("usage: check-kit-link.ts OUTDIR");
@@ -58,14 +60,43 @@ const click = async (selector: string) => {
 	await sleep(150);
 	await page.click(selector);
 };
+// A control inside a panel or the Settings drawer: the holder is opened first (control() in lib.ts), then the control is clicked, set or read.
+const inPanel = async (selector: string) => {
+	await page.evaluate(() => document.exitPointerLock && document.exitPointerLock());
+	await sleep(150);
+	return control(page, selector);
+};
+const closeHolder = async () => {
+	await page.keyboard.press("Escape");
+	await sleep(200);
+};
+const shutItem = () => page.locator("[data-kit-power] button.qp-item");
+const shutText = () => shutItem().innerText();
+const switchBox = (name: string) => page.locator("[data-kit-switches] label", { hasText: name }).locator("input");
 
 try {
-	const started = await startStagedDesktop(page, pageUrl("", {}, { plain: true }));
+	const started = await startStagedDesktop(page, pageUrl("", { debug: "1" }, { plain: true }));
 	report.desktopMs = started.ms;
-	// Before the helper, panel closed: the glue exists but runs nothing.
+	// The debug view is open from the start; this check is about it being closed.
+	await setPanel(false);
+	await sleep(500);
+	// Before the helper: Power says why Shut down the PC is greyed, the switches are greyed, the drive is empty. Panel closed: the glue exists but runs nothing.
 	expect((await kitTimers()).length === 0, "panel closed, helper not started: the kit glue has no timer");
+	await inPanel("[data-kit-power] button.qp-item");
+	report.shutdownBeforeHelper = await shutText();
+	expect((await shutItem().isDisabled()) && /Waiting for the PC to answer|no helper/.test(await shutText()), `before the helper: Shut down the PC is greyed with a reason ("${(await shutText()).replace(/\s+/g, " ")}")`);
+	await shotPage("00-power-no-helper", "#p-power");
+	await closeHolder();
+	await inPanel("[data-kit-switches]");
+	expect(await switchBox("Shut down from the page").isDisabled(), "before the helper: the sharing switches in Settings are greyed");
+	await closeHolder();
+	await inPanel("[data-kit-disc] .kit-disc");
+	expect(/Empty/.test(await page.locator("[data-kit-disc] .kit-disc .qp-state").innerText()) && (await page.locator("[data-kit-disc] button", { hasText: "Eject the CD" }).isDisabled()), "before any CD: the drive line says Empty and Eject the CD is greyed");
+	await closeHolder();
 	await insertCd(page, cdUrl);
 	await sleep(6000);
+	// The PC ignores the keyboard while the screen does not have the focus, and the panels above moved it.
+	await page.click("[data-stage]");
 	await run("D:\\HOSTLINK.EXE");
 	expect((await waitFor(page, "window.tryReactos.hostLink && window.tryReactos.hostLink.stats().state === 'ready'", 90000, 100)) !== null, "the helper from the CD said hello");
 	const peerCaps: string[] = await ev("window.tryReactos.hostLink.stats().peer.caps");
@@ -146,19 +177,23 @@ try {
 	await sleep(1000);
 	await click("[data-kit-diag] button:has-text('Play a test sound')");
 	await waitFor(page, "!document.querySelector('[data-sound-badge]').hidden", 15000, 100);
+	await waitFor(page, "document.querySelector('[data-sound-badge]').textContent.includes('Unmute the PC')", 5000, 100);
 	const badge = await page.evaluate(() => {
 		const b = document.querySelector("[data-sound-badge]") as HTMLElement;
 		return { hidden: b.hidden, role: b.getAttribute("role"), text: b.textContent };
 	});
-	expect(!badge.hidden && badge.role === "button", `the badge is up as a button: ${JSON.stringify(badge)}`);
-	await shotPage("02-badge", "[data-player]");
+	expect(!badge.hidden && badge.role === "button" && badge.text === "The PC has muted its own sound. Unmute the PC", `the line is up as a button: ${JSON.stringify(badge)}`);
+	await inPanel("[data-sound-badge]");
+	await shotPage("02-badge", "#p-sound");
 	await page.evaluate(() => (document.querySelector("[data-sound-badge]") as HTMLElement).click());
 	expect((await waitFor(page, "!window.tryReactos.soundHandle.codec().master.muted", 15000, 100)) !== null, "the badge button unmuted the guest's master");
 	await waitFor(page, "!/counted/.test('') && !window.tryReactos.kitLink.state().test", 40000, 200);
 
 	// Keep in step: on, the slider's level goes to the guest and the speaker's gain is held at 1; the guest's own change moves the slider.
 	await sleep(1500);
-	const stepBox = page.locator("[data-kit-diag] label", { hasText: "Keep the PC's volume" }).locator("input");
+	await closeHolder();
+	await inPanel("[data-kit-step]");
+	const stepBox = page.locator("[data-kit-step] label", { hasText: "Keep the PC's volume" }).locator("input");
 	await stepBox.check();
 	await sleep(800);
 	await page.evaluate(() => {
@@ -171,6 +206,7 @@ try {
 	const speaker = await ev<number>("window.tryReactos.soundHandle.stats().volume");
 	expect(Math.abs(level - 74) <= 4 && speaker === 1, `Keep in step on: slider 50 sets the guest's master to ${level} percent (74 expected), the speaker's gain is ${speaker}`);
 	expect((await kitTimers()).includes(250), "Keep in step on: the kit watches the card at 250 ms");
+	expect(/follows the slider/.test(await page.locator("[data-kit-sound]").textContent() ?? ""), "Keep in step on: the Sound panel says the PC follows the slider");
 	await page.evaluate(() => window.tryReactos.soundHandle.model.namWrite(0x02, 2, 0x0000));
 	const followed = await waitFor(page, "Number(document.querySelector('[data-volume]').value) >= 95", 6000, 100);
 	expect(followed !== null, "the guest's own volume change moved the slider");
@@ -182,23 +218,36 @@ try {
 
 	// A switch off sends a new hello without that channel's tokens.
 	const hellos0 = await ev<number>("window.__hellos");
-	await page.locator("[data-kit-diag] .kit-switches label", { hasText: "Power" }).locator("input").uncheck();
+	await switchBox("Shut down from the page").uncheck();
 	await sleep(1500);
 	const hellos1 = await ev<number>("window.__hellos");
 	const lastHello = await ev<string>("window.__lastHello");
 	expect(hellos1 === hellos0 + 1 && !/power/.test(lastHello), `Power switched off: ${hellos1 - hellos0} new hello, ${lastHello.replace(/\s+/g, " ").slice(0, 100)}`);
-	expect(await page.locator("[data-kit-bar] button", { hasText: "Shut down the PC" }).isDisabled(), "Power off: Shut down the PC is disabled");
-	await page.locator("[data-kit-diag] .kit-switches label", { hasText: "Power" }).locator("input").check();
+	await closeHolder();
+	await inPanel("[data-kit-power] button.qp-item");
+	expect((await shutItem().isDisabled()) && /switch in Settings is off/.test(await shutText()), `Power off: Shut down the PC is greyed ("${(await shutText()).replace(/\s+/g, " ")}")`);
+	await closeHolder();
+	await inPanel("[data-kit-switches]");
+	await switchBox("Shut down from the page").check();
 	await sleep(1500);
-	expect(!(await page.locator("[data-kit-bar] button", { hasText: "Shut down the PC" }).isDisabled()), "Power on again: Shut down the PC is enabled");
+	await closeHolder();
+	await inPanel("[data-kit-power] button.qp-item");
+	expect(!(await shutItem().isDisabled()) && /Closes ReactOS/.test(await shutText()), "Power on again: Shut down the PC is enabled");
+	await closeHolder();
 
 	// The kit CD: fetched from this origin only on the click, then the drive holds the kit.
 	const isoRequestsBefore = requests.filter((r) => r.url.includes("hostlink-kit.iso")).length;
-	await click("[data-kit-bar] button:has-text('Insert the Host Link Kit CD')");
-	await waitFor(page, "/Host Link Kit CD is in/.test(document.querySelector('[data-kit-bar]').textContent)", 20000, 100);
+	await inPanel("[data-kit-disc] .kit-disc");
+	await page.locator("[data-kit-disc] button", { hasText: "Insert the Host Link Kit CD" }).click();
+	await waitFor(page, "/Host Link Kit CD in drive D:/.test(document.querySelector('[data-kit-disc]').textContent)", 20000, 100);
+	expect(/Open it in My Computer and run WIN32\\SETUP\.EXE/.test(await page.locator("[data-kit-disc]").innerText()), "the CD panel says what to run");
+	expect(/The Host Link Kit CD is in drive D:\./.test(await page.locator("[data-status]").innerText()), "the status line says the CD is in");
+	await shotPage("03-cd-inserted", "#p-disc");
+	expect(!(await page.locator("[data-kit-disc] button", { hasText: "Eject the CD" }).isDisabled()), "with the kit CD in: Eject the CD works");
 	const isoRequests = requests.filter((r) => r.url.includes("hostlink-kit.iso"));
 	expect(isoRequestsBefore === 0 && isoRequests.length === 1 && isoRequests[0]!.url.startsWith(BASE), `the kit CD was fetched once, on the click, from this origin (${isoRequests.length} request)`);
 	await sleep(6000);
+	await closeHolder();
 	await page.click("[data-stage]");
 	await run("cmd /k dir D:\\WIN32");
 	await sleep(7000);
@@ -219,10 +268,14 @@ try {
 		}
 	});
 	await setPanel(false);
-	await click("[data-kit-bar] button:has-text('Shut down the PC')");
-	expect(await page.locator("[data-kit-bar] .kit-confirm").isVisible(), "Shut down the PC asks to confirm");
-	await shotPage("04-shutdown-confirm", "[data-kit-bar]");
-	await click("[data-kit-bar] .kit-confirm button:has-text('Shut down')");
+	await inPanel("[data-kit-power] button.qp-item");
+	await shutItem().click();
+	expect(await page.locator("[data-kit-power] .kit-confirm").isVisible(), "Shut down the PC asks to confirm, in the panel");
+	await shotPage("04-shutdown-confirm", "#p-power");
+	await page.locator("[data-kit-power] .kit-confirm button", { hasText: "Cancel" }).click();
+	expect((await shutItem().isVisible()) && !(await page.locator("[data-kit-power] .kit-confirm").isVisible()), "Cancel puts the item back");
+	await shutItem().click();
+	await page.locator("[data-kit-power] .kit-confirm button", { hasText: /^Shut down$/ }).click();
 	const off = await waitFor(page, "window.tryReactos.powerState() === 'shutdown'", 120000, 250);
 	const acpi = await ev<number[]>("window.__acpi");
 	report.shutdownMs = off;

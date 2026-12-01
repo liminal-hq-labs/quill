@@ -161,11 +161,6 @@
 	display: none;
 }
 
-/* The CD panel's fallback line shows only while the kit's own bar is not drawn. */
-[data-kit-bar]:not([hidden]) ~ .qp-note {
-	display: none;
-}
-
 .qp-pop progress {
 	width: 100%;
 }
@@ -310,9 +305,15 @@ kbd {
 }
 
 /* kit: begin */
+/* The Sound panel's line about the PC having muted its own sound: words, or a button when the helper can unmute it. */
 .sound-badge {
-	font-weight: 700;
-	color: #8a5a00;
+	font-weight: 600;
+	color: light-dark(#7a4f00, #f0c060);
+	border: 1px solid currentColor;
+	width: auto;
+}
+
+.sound-badge[role="status"] {
 	cursor: help;
 }
 
@@ -321,35 +322,39 @@ kbd {
 }
 /* kit: end */
 
-/* The Host Link Kit's controls (kit-link.js): the bar of buttons under the player and the PC's own rows in the diagnostics. */
-.kit-bar {
+/* The Host Link Kit's controls (kit-link.js): the Power and CD panels' items, the switches in Settings and the PC's own rows in the debug view. */
+.kit-confirm {
+	margin: 0 0 0.25rem;
+	padding: 0.5rem;
+	border: 1px solid var(--rule);
+	border-radius: 0.4rem;
+}
+
+.kit-confirm p {
+	margin: 0 0 0.5rem;
+}
+
+.kit-confirm-actions {
 	display: flex;
 	flex-wrap: wrap;
-	align-items: center;
-	gap: 0.5rem 0.75rem;
-	margin: 0 0 0.75rem;
-	max-width: 64rem;
+	gap: 0.5rem;
 }
 
-.kit-bar[hidden],
-.kit-diag[hidden],
-.kit-bar [hidden] {
-	display: none;
+.kit-confirm-actions .button {
+	min-height: 2.5rem;
 }
 
-.kit-badge {
-	border: 1px solid currentColor;
-	border-radius: 999px;
-	padding: 0.2rem 0.8rem;
-	font: inherit;
-	font-size: 0.85rem;
-	color: var(--text-muted);
-	background: none;
+.kit-disc .qp-state {
+	margin-bottom: 0.4rem;
 }
 
-.kit-badge--button {
-	cursor: pointer;
-	text-decoration: underline;
+.kit-disc .qp-note {
+	padding: 0 0.5rem;
+}
+
+.kit-switch {
+	padding-left: 0;
+	padding-right: 0;
 }
 
 .kit-note {
@@ -370,7 +375,3 @@ kbd {
 	white-space: pre-wrap;
 }
 
-.kit-switches label {
-	margin-right: 1rem;
-	white-space: nowrap;
-}

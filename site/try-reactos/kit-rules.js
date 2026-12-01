@@ -10,8 +10,6 @@ export const T = {
 	pcSound: "PC sound",
 	system: "System",
 	log: "Log",
-	badge: "Muted in the PC",
-	badgeTitle: "The PC has muted its own sound. Select to unmute it.",
 	step: "Keep the PC's volume in step with the slider",
 	stepOn: "The PC's volume follows the slider, and the slider follows the PC.",
 	stepNoHelper: "Needs the PC's helper with its audio module.",
@@ -22,22 +20,33 @@ export const T = {
 	testCounted: "The card counted {n} frames. The tone is one second at 22,050 Hz.",
 	testSilent: "The PC played it, but the card counted no frames.",
 	testFailed: "The PC could not play it.",
-	switches: "What the PC may share",
-	switchesNote: "Turning one off sends a new hello, so the PC stops using that channel at once.",
-	groups: { clip: "Clipboard", audio: "Audio", sys: "System and log", power: "Power" },
+	switchesNote: "Turning one off stops the PC using it at once.",
+	groups: { clip: "Share the clipboard", audio: "Play sound through the page", sys: "Send its system details and log", power: "Shut down from the page" },
 	shutdown: "Shut down the PC",
+	shutdownHint: "Closes ReactOS the way Windows does.",
 	shutdownConfirm: "Shut the PC down now? Programs in it may ask to save their work.",
 	shutdownYes: "Shut down",
 	shutdownNo: "Cancel",
-	shutdownNeeds: "Needs the PC's helper with its power module, and the Power switch on.",
+	shutdownWaiting: "Waiting for the PC to answer.",
+	shutdownNoHelper: "This desktop has no helper. Use Start > Shut Down in the PC.",
+	shutdownNoModule: "This desktop's helper cannot shut the PC down. Use Start > Shut Down in the PC.",
+	shutdownSwitchOff: "The \"Shut down from the page\" switch in Settings is off.",
+	shutdownOff: "The PC is off.",
 	shutdownAsking: "Asking the PC to shut down…",
 	shutdownRefused: "The PC refused to shut down.",
 	ending: { shutdown: "The PC says it is shutting down.", logoff: "The PC says it is logging off.", end: "The PC says its session is ending." },
-	off: "The PC has powered off.",
+	off: "The PC is off.",
+	driveEmpty: "Empty",
+	driveInserting: "Inserting…",
+	driveKit: "Host Link Kit CD in drive D:",
+	driveOther: "A CD is in drive D:",
 	insert: "Insert the Host Link Kit CD",
+	insertHint: "The PC's helper programs, for this desktop or another.",
 	eject: "Eject the CD",
+	ejectEmpty: "There is no CD in the drive.",
 	inserting: "Inserting…",
-	inserted: "The Host Link Kit CD is in the PC's drive. Open it in My Computer and run WIN32\\SETUP.EXE.",
+	inserted: "Open it in My Computer and run WIN32\\SETUP.EXE.",
+	insertedEcho: "The Host Link Kit CD is in drive D:.",
 	ejected: "The CD is out.",
 	insertFailed: "Could not insert the CD: {why}",
 	copy: "Copy the log",
@@ -45,7 +54,6 @@ export const T = {
 	copyFailed: "Could not copy.",
 	level: "Show",
 	levels: { info: "everything", warn: "warnings and errors", error: "errors only" },
-	closed: "Open the panel to ask.",
 	waiting: "Waiting for the PC…",
 	noSys: "The PC's helper has no system module, or the System and log switch is off.",
 	noLog: "No log yet.",
@@ -197,6 +205,25 @@ export function systemLines(info) {
 		fill(T.clock, { clock: info.clock.replace("T", " "), offset: offsetText(info.bias), zone: info.zone ? " " + info.zone : "" }),
 	];
 }
+
+// ---- the Power and CD panels ----
+
+/** How long the PC may take to say hello before the panel says this desktop has no helper. */
+export const HELLO_WAIT_MS = 15000;
+
+/**
+ * Why Shut down the PC is greyed, in the visitor's words, or "" when it works. `state` is the link's state, `hasPeer` whether the helper has said hello, `canShutDown`
+ * whether both sides list the power channel and its shutdown feature, `waited` the time since the link attached.
+ */
+export function shutdownReason({ off, switchOn, state, hasPeer, canShutDown, waited }) {
+	if (off) return T.shutdownOff;
+	if (!switchOn) return T.shutdownSwitchOff;
+	if (state !== "ready") return hasPeer || waited >= HELLO_WAIT_MS ? T.shutdownNoHelper : T.shutdownWaiting;
+	return canShutDown ? "" : T.shutdownNoModule;
+}
+
+/** The drive's line: `disc` is "empty", "inserting", "kit" (the page's own kit CD) or "other" (a CD named in the address). */
+export const driveText = (disc) => ({ empty: T.driveEmpty, inserting: T.driveInserting, kit: T.driveKit, other: T.driveOther })[disc] || T.driveEmpty;
 
 // ---- the switches ----
 

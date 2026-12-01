@@ -1,6 +1,6 @@
 // Checks the kit's sound card telemetry (SITE-122, SITE-123) in headless Chromium or Firefox, on the saved desktop and on a cold boot: the Audio row in
-// Diagnostics appears only while the panel is open and says "playing" within a second of Critical Stop starting, the kit runs no timer while the panel is
-// closed, the "Muted in the PC" badge follows the codec's mute bit, and nothing leaves the origin. Needs staged data/ and web-manifest.json (tools/stage-web.py)
+// debug view appears only while its panel is open and says "playing" within a second of Critical Stop starting, the kit runs no timer while the panel is
+// closed, the Sound panel's "The PC has muted its own sound." line follows the codec's mute bit, and nothing leaves the origin. Needs staged data/ and web-manifest.json (tools/stage-web.py)
 // and the server (bun serve.ts). The saved desktop's codec is unmuted, so its badge is tested by writing the mute bit through the model; on the cold boot the
 // power-on state is read as the card registers, and the same write is used once the driver has unmuted it.
 // Usage: BASE=http://127.0.0.1:8160 [BROWSER=firefox] [PARTS=saved|cold|both] bun check-kit-audio.ts OUTDIR     (unset WAYLAND_DISPLAY)
@@ -57,6 +57,7 @@ const badge = (page: any): Promise<{ hidden: boolean; text: string; title: strin
 		const b = document.querySelector("[data-sound-badge]") as HTMLElement;
 		return { hidden: b.hidden || getComputedStyle(b).display === "none", text: b.textContent ?? "", title: b.title };
 	});
+const BADGE = "The PC has muted its own sound. Open Volume Control in the PC to unmute it.";
 const setPanel = (page: any, open: boolean) => page.evaluate((o: boolean) => ((document.querySelector("[data-diag]") as HTMLDetailsElement).open = o), open);
 const desktop = "window.__m.taskbarScore() > 0.3";
 const codecNow = (page: any) => page.evaluate(() => (window as any).tryReactos.soundHandle.codec());
@@ -96,9 +97,9 @@ const sameOrigin = (requests: string[]) => requests.filter((u) => !u.startsWith(
 // ---------------------------------------------------------------------------------------------------------------------------------------------
 // The saved desktop.
 if (parts !== "cold") {
-	const { session, page, requests } = await openPage(pageUrl("", {}, { plain: true }));
+	const { session, page, requests } = await openPage(pageUrl("", { debug: "1" }, { plain: true }));
 	try {
-		// Before Start: the row and badge exist and say nothing, and the kit has no timer.
+		// The debug view is open from the start; "closed" below is the panel closed by hand. Before Start: the row and badge exist and say nothing, and the kit has no timer.
 		expect((await row(page)) === "off", `saved desktop, before Start: the Audio row reads "${await row(page)}"`);
 		expect((await badge(page)).hidden, "saved desktop, before Start: the badge is hidden");
 		expect((await kitTimers(page)).length === 0, "saved desktop, before Start: the kit has no timer");
@@ -111,6 +112,8 @@ if (parts !== "cold") {
 		expect(c !== null && !c.master.muted && !c.pcm.muted, `saved desktop: the guest's volume is master ${c?.master.left} percent and wave ${c?.pcm.left} percent, unmuted`);
 
 		// Panel closed: no kit timer, the row says nothing about the card, and no work was asked of the card for it.
+		await setPanel(page, false);
+		await sleep(700);
 		expect((await kitTimers(page)).length === 0, "panel closed: the kit has no timer running");
 		expect(!/Hz/.test(await row(page)), `panel closed: the Audio row reads "${await row(page)}"`);
 		expect((await badge(page)).hidden, "panel closed, idle: the badge is hidden");
@@ -127,6 +130,8 @@ if (parts !== "cold") {
 		await save(outDir, "kit-saved-panel-idle.png", await page.locator("[data-diag]").screenshot());
 
 		// Critical Stop with the panel open: the row says so within 1 s of the card starting, then holds the totals.
+		// The PC ignores the keyboard while the screen does not have the focus; the debug view's panel took it.
+		await page.click("[data-stage]");
 		await openSounds(page);
 		const first = await playAndWatch(page, "saved desktop, Critical Stop", "kit-saved-panel-playing.png");
 		const lag = first.latency ?? 99999;
@@ -150,7 +155,7 @@ if (parts !== "cold") {
 		expect(after.master.muted, "the test muted the master volume through the codec's register");
 		expect(await waitFor(page, `/master 100 percent[^.]*; master muted\\./.test(document.querySelector('[data-audio-readout] dd').textContent)`, 3000, 100) !== null, `panel open: the row says the master is muted ("${await row(page)}")`);
 		const muted = await playAndWatch(page, "muted master, panel open", "kit-saved-panel-muted.png");
-		expect(!muted.during.badge.hidden && muted.during.badge.text === "Muted in the PC", `muted master while the card plays: the badge reads "${muted.during.badge.text}"`);
+		expect(!muted.during.badge.hidden && muted.during.badge.text === BADGE, `muted master while the card plays: the badge reads "${muted.during.badge.text}"`);
 		expect(/Volume Control/.test(muted.during.badge.title), "the badge's title names the guest's Volume Control");
 		await save(outDir, "kit-saved-badge.png", await page.locator("[data-player]").screenshot());
 		await sleep(2300);
@@ -196,7 +201,7 @@ if (parts !== "cold") {
 // ---------------------------------------------------------------------------------------------------------------------------------------------
 // A cold boot: the machine boots the disk from its first byte and the page adds the card, so the codec starts in its power-on state (master and PCM out muted).
 if (parts !== "saved") {
-	const { session, page, requests } = await openPage(`${BASE}/try-reactos/?state=`);
+	const { session, page, requests } = await openPage(pageUrl("", { state: "", debug: "1" }, { plain: true }));
 	try {
 		await page.evaluate(() => {
 			const w = window as any;
@@ -209,8 +214,7 @@ if (parts !== "saved") {
 			};
 			setInterval(poll, 200);
 		});
-		// The panel is open before Start, so the row shows the codec as the card powers on.
-		await page.click("[data-diag] > summary");
+		// The panel is open before Start (the debug view opens it), so the row shows the codec as the card powers on.
 		await page.click("[data-start]");
 		await page.waitForFunction("window.tryReactos.soundHandle && window.tryReactos.soundHandle.stats().registered", null, { timeout: 60000 });
 		const first = await codecNow(page);
@@ -241,6 +245,8 @@ if (parts !== "saved") {
 		expect((await waitFor(page, `/Hz/.test(document.querySelector('[data-audio-readout] dd').textContent)`, 3000, 50)) !== null, "cold boot, panel open: the Audio row fills in");
 		await save(outDir, "kit-cold-panel.png", await page.locator("[data-diag]").screenshot());
 		report.coldRow = await row(page);
+		// The PC ignores the keyboard while the screen does not have the focus; the debug view's panel took it.
+		await page.click("[data-stage]");
 		await openSounds(page);
 		if (now.master.muted || now.pcm.muted) {
 			const muted = await playAndWatch(page, "cold boot, codec muted", "kit-cold-badge.png");
