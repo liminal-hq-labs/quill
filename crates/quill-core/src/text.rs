@@ -1031,6 +1031,104 @@ impl<const PC: usize, const BC: usize, const UC: usize> Text<PC, BC, UC> {
 		self.find(s, pos).map(|(_, p, _)| p.cfmt)
 	}
 
+	/// Replaces some characters of the story by others in one pass over its pieces, and forgets the history: how a reader that learns what
+	/// its characters are after it has read them (a `.QLD`'s `UNIC`, a text file read again as another code page) changes them without a
+	/// piece table edit for each. `next` gives the replacements in order of position, each a [`Patch`] over a whole character; the new
+	/// characters take the formats of the ones they replace. When `next` runs out the story is the new one; on an error it is as it was.
+	pub fn patch_chars<S: Store + ?Sized>(
+		&mut self,
+		s: &mut S,
+		mut next: impl FnMut(&mut S, &Self) -> Option<Patch>,
+	) -> Result<()> {
+		let mut fresh: FarVec<Piece, PC> = self.pieces.like();
+		let mut c = Walk {
+			idx: 0,
+			start: 0,
+			at: 0,
+		};
+		let mut len = self.len;
+		let r = (|| {
+			while let Some(p) = next(s, &*self) {
+				if p.at < c.at {
+					return Err(Error::Range);
+				}
+				let old = self
+					.copy_to(s, &mut fresh, &mut c, p.at)?
+					.ok_or(Error::Range)?;
+				let new = p.new.get(..usize::from(p.new_len)).unwrap_or(&[]);
+				len = (len + u32::from(p.new_len))
+					.checked_sub(u32::from(p.old_len))
+					.filter(|l| *l <= MAX_TEXT)
+					.ok_or(Error::TooLarge)?;
+				let start = self.orig.append(s, new)?;
+				push_merged(
+					s,
+					&mut fresh,
+					Piece {
+						source: SRC_ORIGINAL,
+						start,
+						len: u32::from(p.new_len),
+						..old
+					},
+				)?;
+				c.at = p.at + u32::from(p.old_len);
+			}
+			self.copy_to(s, &mut fresh, &mut c, self.len).map(|_| ())
+		})();
+		if let Err(e) = r {
+			fresh.clear(s);
+			return Err(e);
+		}
+		self.pieces.clear(s);
+		self.pieces = fresh;
+		self.touch();
+		self.note(0, self.len, len);
+		self.len = len;
+		self.cursor.set((0, 0));
+		self.forget_history(s);
+		Ok(())
+	}
+
+	/// Copies the old pieces from `c.at` up to `to` into `fresh`, and returns the old piece that holds `to` (none at the end).
+	fn copy_to<S: Store + ?Sized>(
+		&self,
+		s: &mut S,
+		fresh: &mut FarVec<Piece, PC>,
+		c: &mut Walk,
+		to: u32,
+	) -> Result<Option<Piece>> {
+		loop {
+			let Some(p) = self.piece(s, c.idx) else {
+				return Ok(None);
+			};
+			if c.start + p.len <= c.at {
+				c.start += p.len;
+				c.idx += 1;
+				continue;
+			}
+			if c.at >= to {
+				return Ok(Some(p));
+			}
+			let off = c.at - c.start;
+			let take = (p.len - off).min(to - c.at);
+			let from = if p.source == SRC_OBJECT {
+				p.start
+			} else {
+				p.start + off
+			};
+			push_merged(
+				s,
+				fresh,
+				Piece {
+					start: from,
+					len: take,
+					..p
+				},
+			)?;
+			c.at += take;
+		}
+	}
+
 	fn set_fmt<S: Store + ?Sized>(
 		&mut self,
 		s: &mut S,
@@ -1343,6 +1441,54 @@ impl<const PC: usize, const BC: usize, const UC: usize> Text<PC, BC, UC> {
 		self.cursor.set((0, 0));
 		Ok(())
 	}
+}
+
+/// One replacement for [`Text::patch_chars`]: the `old_len` bytes of the character at byte offset `at` become `new[..new_len]`.
+#[derive(Copy, Clone, Debug)]
+pub struct Patch {
+	/// Where the character starts.
+	pub at: u32,
+	/// How many bytes of UTF-8 it takes now.
+	pub old_len: u8,
+	/// How many bytes of UTF-8 the new characters take (at most 8).
+	pub new_len: u8,
+	/// The new characters.
+	pub new: [u8; 8],
+}
+
+/// Where [`Text::patch_chars`] has copied up to: the old piece, its first byte offset, and the offset copied.
+struct Walk {
+	idx: u32,
+	start: u32,
+	at: u32,
+}
+
+/// Appends `p` to `v`, joined to the piece before it when the two are one stretch of one format.
+fn push_merged<S: Store + ?Sized, const PC: usize>(
+	s: &mut S,
+	v: &mut FarVec<Piece, PC>,
+	p: Piece,
+) -> Result<()> {
+	if let Some(i) = v.len().checked_sub(1) {
+		if let Some(a) = v.get(s, i) {
+			if a.source == p.source
+				&& a.source != SRC_OBJECT
+				&& a.cfmt == p.cfmt
+				&& a.pfmt == p.pfmt
+				&& a.start + a.len == p.start
+			{
+				return v.set(
+					s,
+					i,
+					Piece {
+						len: a.len + p.len,
+						..a
+					},
+				);
+			}
+		}
+	}
+	v.push(s, p)
 }
 
 #[derive(Copy, Clone)]

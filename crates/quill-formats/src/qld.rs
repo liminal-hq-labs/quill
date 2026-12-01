@@ -8,13 +8,16 @@ use quill_core::doc::{
 	MAX_CFMTS, MAX_COLOURS, MAX_FONTS, MAX_LISTS, MAX_PFMTS, MAX_PICTURES, MAX_PICTURE_BYTES,
 	MAX_STOPS, MAX_TABSETS, PAGE_LIMIT,
 };
+use quill_core::store::MAX_CHUNK;
 use quill_core::store::{ReadStore, Store};
-use quill_core::text::{MAX_TEXT, SRC_OBJECT};
+use quill_core::text::{ByteBuf, Patch, MAX_TEXT, SRC_OBJECT};
+use quill_text::utf8::{first_1252, seq_len};
 
 use crate::io::{Sink, Source};
 use crate::{FormatError, Result};
 
-/// The format version this code writes.
+/// The format version this code writes when no story has a character Windows-1252 lacks; with one (and so a `UNIC` chunk) the file says
+/// 1.1. A reader that knows 1.0 reads a 1.1 file with `?` for those characters (CORE-219).
 pub const VERSION: (u16, u16) = (1, 0);
 
 const MAX_HF_TEXT: u32 = 4096;
@@ -44,6 +47,8 @@ struct Emit<'a, K: Sink> {
 	total: u32,
 	since: u32,
 	hook: Option<Progress<'a>>,
+	/// Some story has a `UNIC` chunk: the counting pass finds out, the second pass writes version 1.1.
+	unic: bool,
 }
 
 /// The checksum of the counting pass. That pass writes every chunk's size as 0, so each size is added afterwards: a byte `v` at offset
@@ -74,6 +79,7 @@ impl<'a, K: Sink> Emit<'a, K> {
 			total: 0,
 			since: 0,
 			hook: None,
+			unic: false,
 		}
 	}
 
@@ -222,7 +228,7 @@ fn body<S: ReadStore + ?Sized, K: Sink>(doc: &Doc, s: &S, e: &mut Emit<'_, K>, s
 	e.begin(b"RIFF", Some(b"QLD1"));
 	e.begin(b"HEAD", None);
 	e.u16(VERSION.0);
-	e.u16(VERSION.1);
+	e.u16(if e.unic { 1 } else { VERSION.1 });
 	e.u16(stories);
 	e.u16(0);
 	e.end();
@@ -425,9 +431,89 @@ fn body<S: ReadStore + ?Sized, K: Sink>(doc: &Doc, s: &S, e: &mut Emit<'_, K>, s
 			}
 		});
 		e.end();
+		unic(e, s, t);
 		e.end();
 	}
 	e.end();
+}
+
+/// The runs of characters Windows-1252 lacks, which the `TEXT` chunk holds as `?`: calls `f(position, characters, byte offset, bytes)` for
+/// each, in order, with the position in characters. A run ends when a character 1252 has comes, or at the longest a field holds.
+fn unic_runs<S: ReadStore + ?Sized>(
+	t: &quill_core::doc::StoryText,
+	s: &S,
+	mut f: impl FnMut(u32, u32, u32, u32),
+) {
+	let (mut at, mut cp) = (0u32, 0u32);
+	// The open run: its first character's position and offset, and what it holds so far.
+	let mut run: Option<(u32, u32, u32, u32)> = None;
+	let mut buf = [0u8; 64];
+	while at < t.len() {
+		let n = t.read(s, at, &mut buf);
+		if n == 0 {
+			break;
+		}
+		let mut i = 0usize;
+		while i < n {
+			let lead = buf.get(i).copied().unwrap_or(0);
+			let len = seq_len(lead);
+			if i + len > n && at + (n as u32) < t.len() {
+				break;
+			}
+			let (b, _) = first_1252(buf.get(i..n).unwrap_or(&[]));
+			if lead >= 0x80 && b == b'?' {
+				let (start, first, chars, bytes) = run.unwrap_or((cp, at + i as u32, 0, 0));
+				if chars == u32::from(u16::MAX) || bytes + len as u32 > u32::from(u16::MAX) {
+					f(start, chars, first, bytes);
+					run = Some((cp, at + i as u32, 1, len as u32));
+				} else {
+					run = Some((start, first, chars + 1, bytes + len as u32));
+				}
+			} else if let Some((start, first, chars, bytes)) = run.take() {
+				f(start, chars, first, bytes);
+			}
+			cp += 1;
+			i += len;
+		}
+		at += i as u32;
+	}
+	if let Some((start, first, chars, bytes)) = run {
+		f(start, chars, first, bytes);
+	}
+}
+
+/// Writes the story's `UNIC` chunk, when it has a character Windows-1252 lacks (CORE-219).
+fn unic<S: ReadStore + ?Sized, K: Sink>(
+	e: &mut Emit<'_, K>,
+	s: &S,
+	t: &quill_core::doc::StoryText,
+) {
+	let mut open = false;
+	unic_runs(t, s, |cp, chars, byte, bytes| {
+		if !open {
+			open = true;
+			e.unic = true;
+			e.begin(b"UNIC", None);
+		}
+		e.u32(cp);
+		e.u16(chars as u16);
+		e.u16(bytes as u16);
+		let (mut at, mut left) = (byte, bytes);
+		let mut buf = [0u8; 64];
+		while left > 0 {
+			let want = (left as usize).min(buf.len());
+			let n = buf.get_mut(..want).map_or(0, |b| t.read(s, at, b));
+			if n == 0 {
+				break;
+			}
+			e.put(buf.get(..n).unwrap_or(&[]));
+			at += n as u32;
+			left -= n as u32;
+		}
+	});
+	if open {
+		e.end();
+	}
 }
 
 /// Writes `doc` as a `.QLD` file. The same document always gives the same bytes.
@@ -805,9 +891,28 @@ fn pad<R: Source>(r: &mut R, size: u32) -> Result<()> {
 	Ok(())
 }
 
+/// What reading a `.QLD` file found wrong that did not stop it (CORE-219).
+#[derive(Copy, Clone, Debug, Default, PartialEq, Eq)]
+pub struct Report {
+	/// A story's `UNIC` chunk was damaged, so that story's characters beyond Windows-1252 show as `?`.
+	pub damaged: bool,
+	/// The characters of a `UNIC` run that were not valid UTF-8, each kept as U+FFFD.
+	pub replaced: u32,
+}
+
 /// Reads a `.QLD` file into `doc`, replacing its content. On error `doc` is left in an unspecified but memory-safe
 /// state: read into a fresh `Doc` and swap it in on success.
 pub fn read<S: Store + ?Sized, R: Source>(doc: &mut Doc, s: &mut S, r: &mut R) -> Result<()> {
+	read_report(doc, s, r).map(|_| ())
+}
+
+/// [`read`], and what was wrong with the file's `UNIC` chunks.
+pub fn read_report<S: Store + ?Sized, R: Source>(
+	doc: &mut Doc,
+	s: &mut S,
+	r: &mut R,
+) -> Result<Report> {
+	let mut report = Report::default();
 	doc.reset(s);
 	let (id, total) = chunk_header(r)?.ok_or(FormatError::BadFile)?;
 	if &id != b"RIFF" || total < 4 {
@@ -1027,7 +1132,7 @@ pub fn read<S: Store + ?Sized, R: Source>(doc: &mut Doc, s: &mut S, r: &mut R) -
 					if c.u16()? != u16::from_le_bytes(*b"RY") || !seen_head {
 						return Err(FormatError::BadFile);
 					}
-					read_story(doc, s, &mut c)?;
+					read_story(doc, s, &mut c, &mut report)?;
 					seen_body = true;
 				} else {
 					let n = u32::from(first);
@@ -1064,13 +1169,14 @@ pub fn read<S: Store + ?Sized, R: Source>(doc: &mut Doc, s: &mut S, r: &mut R) -
 	for k in StoryKind::ALL {
 		doc.story_mut(k).forget_history(s);
 	}
-	Ok(())
+	Ok(report)
 }
 
 fn read_story<S: Store + ?Sized, R: Source>(
 	doc: &mut Doc,
 	s: &mut S,
 	c: &mut Ck<'_, R>,
+	report: &mut Report,
 ) -> Result<()> {
 	let mut kind = None;
 	let mut count = 0u32;
@@ -1194,10 +1300,184 @@ fn read_story<S: Store + ?Sized, R: Source>(
 					return Err(FormatError::BadFile);
 				}
 			}
+			b"UNIC" => {
+				let kd = kind.ok_or(FormatError::BadFile)?;
+				if !read_unic(doc.story_mut(kd), s, &mut k, count, report)? {
+					report.damaged = true;
+				}
+			}
 			_ => {}
 		}
 		k.skip_rest()?;
 		pad(c.r, size)?;
 	}
 	c.skip_rest()
+}
+
+/// The text of a story from `at` on holds `n` characters that are all `?` (what `TEXT` has where a `UNIC` run goes).
+fn only_marks<S: Store + ?Sized>(t: &quill_core::doc::StoryText, s: &S, at: u32, n: u32) -> bool {
+	let (mut at, mut left) = (at, n);
+	let mut buf = [0u8; 64];
+	while left > 0 {
+		let want = (left as usize).min(buf.len());
+		let got = buf.get_mut(..want).map_or(0, |b| t.read(s, at, b));
+		if got != want || buf.iter().take(got).any(|b| *b != b'?') {
+			return false;
+		}
+		at += got as u32;
+		left -= got as u32;
+	}
+	true
+}
+
+/// A run's header in the buffer `read_unic` keeps: the byte offset of its first `?`, its characters and the bytes of UTF-8 after it.
+const RUN_HEAD: u32 = 8;
+
+/// Reads a `UNIC` chunk into `buf` in a normal form, one run after another, and says whether every run is usable: in order, inside the
+/// story, over `?` bytes, with as many characters as it says and none a control character. A byte that is not UTF-8 is U+FFFD (counted).
+fn collect_unic<S: Store + ?Sized, R: Source>(
+	t: &quill_core::doc::StoryText,
+	s: &mut S,
+	k: &mut Ck<'_, R>,
+	count: u32,
+	buf: &mut ByteBuf<128>,
+	replaced: &mut u32,
+) -> Result<bool> {
+	let (mut cp, mut byte) = (0u32, 0u32);
+	while k.left > 0 {
+		if k.left < 8 {
+			return Ok(false);
+		}
+		let (pos, chars, bytes) = (k.u32()?, u32::from(k.u16()?), u32::from(k.u16()?));
+		if pos < cp
+			|| chars == 0
+			|| bytes < chars
+			|| bytes > k.left
+			|| pos > count
+			|| chars > count - pos
+		{
+			return Ok(false);
+		}
+		byte = t.skip_chars(s, byte, pos - cp);
+		if !only_marks(t, s, byte, chars) {
+			return Ok(false);
+		}
+		let head = buf.append(s, &[0u8; RUN_HEAD as usize])?;
+		let (mut left, mut have, mut made, mut size) = (bytes, 0usize, 0u32, 0u32);
+		let mut win = [0u8; 68];
+		while left > 0 || have > 0 {
+			let want = (left as usize).min(win.len() - have);
+			if let Some(room) = win.get_mut(have..have + want) {
+				k.bytes(room)?;
+			}
+			left -= want as u32;
+			have += want;
+			// One character: a valid sequence, or one byte that is not (U+FFFD, counted).
+			let lead = win.first().copied().unwrap_or(0);
+			let len = seq_len(lead);
+			if len > have && left > 0 {
+				continue;
+			}
+			let c = win
+				.get(..len)
+				.filter(|_| len > 1 && len <= have)
+				.and_then(|b| core::str::from_utf8(b).ok())
+				.and_then(|u| u.chars().next())
+				.or_else(|| (lead < 0x80).then(|| char::from(lead)));
+			let (c, used) = match c {
+				Some(c) => (c, len),
+				None => {
+					*replaced += 1;
+					('\u{FFFD}', 1)
+				}
+			};
+			made += 1;
+			if made > chars || c < ' ' || c == '\u{7F}' {
+				return Ok(false);
+			}
+			let mut one = [0u8; 4];
+			let utf8 = c.encode_utf8(&mut one).as_bytes();
+			buf.append(s, utf8)?;
+			size += utf8.len() as u32;
+			win.copy_within(used..have, 0);
+			have -= used;
+		}
+		if made != chars {
+			return Ok(false);
+		}
+		let mut h = [0u8; RUN_HEAD as usize];
+		h[..4].copy_from_slice(&byte.to_le_bytes());
+		h[4..6].copy_from_slice(&(chars as u16).to_le_bytes());
+		h[6..].copy_from_slice(&(size as u16).to_le_bytes());
+		buf.patch(s, head, &h);
+		byte += chars;
+		cp = pos + chars;
+	}
+	Ok(true)
+}
+
+/// Applies a `UNIC` chunk to the story `TEXT` made: each run's characters replace the `?` bytes it stands over. False when the chunk is
+/// damaged (see `collect_unic`), in which case the story keeps its `?` and none of the chunk is used (CORE-219). A file that cannot be
+/// read is still `BadFile`. The chunk is checked whole before the story changes, and the story is then rebuilt in one pass, so a story
+/// of many runs costs no more than its pieces.
+fn read_unic<S: Store + ?Sized, R: Source>(
+	t: &mut quill_core::doc::StoryText,
+	s: &mut S,
+	k: &mut Ck<'_, R>,
+	count: u32,
+	report: &mut Report,
+) -> Result<bool> {
+	let mut buf: ByteBuf<128> = ByteBuf::new(MAX_CHUNK);
+	let mut replaced = 0u32;
+	let done = collect_unic(t, s, k, count, &mut buf, &mut replaced).and_then(|ok| {
+		if ok {
+			apply_unic(t, s, &buf)
+		} else {
+			Ok(false)
+		}
+	});
+	buf.clear(s);
+	let ok = done?;
+	if ok {
+		report.replaced += replaced;
+	}
+	Ok(ok)
+}
+
+/// Replaces the runs the buffer holds, one character at a time, in a single rebuild of the story.
+fn apply_unic<S: Store + ?Sized>(
+	t: &mut quill_core::doc::StoryText,
+	s: &mut S,
+	buf: &ByteBuf<128>,
+) -> Result<bool> {
+	// Where the next header is, the run's first offset, how many characters of it are left and how many have been done.
+	let (mut at, mut start, mut left, mut done) = (0u32, 0u32, 0u32, 0u32);
+	t.patch_chars(s, |s, _| {
+		if left == 0 {
+			if at >= buf.len() {
+				return None;
+			}
+			let mut h = [0u8; RUN_HEAD as usize];
+			buf.read(s, at, &mut h);
+			at += RUN_HEAD;
+			start = u32::from_le_bytes([h[0], h[1], h[2], h[3]]);
+			left = u32::from(u16::from_le_bytes([h[4], h[5]]));
+			done = 0;
+		}
+		let mut one = [0u8; 8];
+		buf.read(s, at, one.get_mut(..1)?);
+		let len = seq_len(one[0]);
+		buf.read(s, at, one.get_mut(..len)?);
+		at += len as u32;
+		let patch = Patch {
+			at: start + done,
+			old_len: 1,
+			new_len: len as u8,
+			new: one,
+		};
+		done += 1;
+		left -= 1;
+		Some(patch)
+	})?;
+	Ok(true)
 }

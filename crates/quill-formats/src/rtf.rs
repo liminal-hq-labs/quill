@@ -13,7 +13,7 @@ use quill_core::doc::{
 use quill_core::store::{DynRead, ReadStore, Store};
 use quill_core::text::MAX_TEXT;
 use quill_text::codepage::CodePage;
-use quill_text::utf8::{first_1252, seq_len, Refused};
+use quill_text::utf8::{seq_len, Refused};
 
 use crate::io::{Sink, Source};
 use crate::{FormatError, Result};
@@ -93,7 +93,7 @@ fn write_impl(doc: &Doc, s: &dyn ReadStore, k: &mut dyn Sink) -> Result<()> {
 		ok: true,
 		col: 0,
 	};
-	o.s("{\\rtf1\\ansi\\ansicpg1252\\deff0");
+	o.s("{\\rtf1\\ansi\\ansicpg1252\\uc1\\deff0");
 	o.nl();
 	o.s("{\\fonttbl");
 	for i in 0..doc.fonts.len() {
@@ -183,14 +183,27 @@ fn write_story<S: ReadStore + ?Sized, K: Sink + ?Sized>(
 		if n == 0 {
 			break;
 		}
-		// The story is UTF-8 and the file's text is Windows-1252 for now: a character is read as the byte of that code page.
+		// The story is UTF-8: a character Windows-1252 has is its byte, and any other is `\uN?` (CORE-220).
 		let mut i = 0usize;
 		while i < n {
 			let lead = buf.get(i).copied().unwrap_or(0);
-			if lead >= 0x80 && i + seq_len(lead) > n && at + (n as u32) < total {
+			let len = seq_len(lead);
+			if lead >= 0x80 && i + len > n && at + (n as u32) < total {
 				break;
 			}
-			let (b, len) = first_1252(buf.get(i..n).unwrap_or(&[]));
+			let c = buf
+				.get(i..(i + len).min(n))
+				.and_then(|p| core::str::from_utf8(p).ok())
+				.and_then(|t| t.chars().next())
+				.unwrap_or('?');
+			let (b, wide, len) = if lead < 0x80 {
+				(lead, false, 1)
+			} else {
+				match narrow(s, c) {
+					Some(b) => (b, false, len),
+					None => (b'?', true, len),
+				}
+			};
 			let pos = at + i as u32;
 			i += len;
 			if !para_open {
@@ -217,6 +230,14 @@ fn write_story<S: ReadStore + ?Sized, K: Sink + ?Sized>(
 				}
 				char_props(o, doc, s, cf);
 				cur_cfmt = Some(cf);
+			}
+			if wide {
+				let mut units = [0u16; 2];
+				for u in c.encode_utf16(&mut units) {
+					o.word("u", i64::from(*u as i16));
+					o.s("?");
+				}
+				continue;
 			}
 			match b {
 				b'\\' | b'{' | b'}' => {
@@ -616,6 +637,8 @@ struct State<'a, S: Store + ?Sized> {
 	font_enc: [Enc; MAX_FONTS as usize],
 	/// A high surrogate from `\uN` waiting for its low half (0 when none).
 	hi: u16,
+	/// Every character is kept; without it a character Windows-1252 lacks is `?`.
+	unicode: bool,
 	/// The second byte of a double-byte character is still to come, and is dropped.
 	trail: bool,
 	/// Characters the document cannot hold, each replaced by `?`.
@@ -800,7 +823,7 @@ impl<S: Store + ?Sized> State<'_, S> {
 			self.pending_len = 0;
 			let cf = self.pending_cf;
 			let kind = StoryKind::from_u8(self.pending_story).unwrap_or(StoryKind::Body);
-			self.doc.story_mut(kind).append_original_1252(
+			self.doc.story_mut(kind).append_original(
 				self.s,
 				self.pending.get(..n).unwrap_or(&[]),
 				cf,
@@ -814,21 +837,25 @@ impl<S: Store + ?Sized> State<'_, S> {
 	fn flush_hi(&mut self) -> Result<()> {
 		if self.hi != 0 {
 			self.hi = 0;
-			self.character('\u{FFFD}')?;
+			self.lost()?;
 		}
 		Ok(())
 	}
 
-	/// One character of text, as the document holds it today: a Windows-1252 byte, or `?` (counted) when there is none.
-	/// This is the one step CORE-63 replaces when the document holds the character itself.
+	/// One character of text, as the document holds it: itself (CORE-220). A control character cannot be, and is `?` (counted), and so
+	/// is a character that could not be read at all, which is U+FFFD (counted).
 	fn character(&mut self, c: char) -> Result<()> {
-		match narrow(self.s, c) {
-			Some(b) => self.text(b),
-			None => {
-				self.refused = self.refused.saturating_add(1);
-				self.text(b'?')
-			}
+		if c < ' ' || (!self.unicode && narrow(self.s, c).is_none()) {
+			self.refused = self.refused.saturating_add(1);
+			return self.text('?');
 		}
+		self.text(c)
+	}
+
+	/// A character that could not be read at all: U+FFFD, counted (`?` for the clipboard).
+	fn lost(&mut self) -> Result<()> {
+		self.refused = self.refused.saturating_add(1);
+		self.text(if self.unicode { '\u{FFFD}' } else { '?' })
 	}
 
 	/// A byte of the file's text (`\'hh`, or a byte of 8 bits written as it is), read in the font's code page.
@@ -842,7 +869,7 @@ impl<S: Store + ?Sized> State<'_, S> {
 			return Ok(());
 		}
 		if b < 0x80 {
-			return self.text(b);
+			return self.text(char::from(b));
 		}
 		match enc {
 			Enc::Single(cp) => {
@@ -851,7 +878,7 @@ impl<S: Store + ?Sized> State<'_, S> {
 			}
 			_ => {
 				self.refused = self.refused.saturating_add(1);
-				self.text(b'?')?;
+				self.text('?')?;
 				self.trail = true;
 				Ok(())
 			}
@@ -863,7 +890,8 @@ impl<S: Store + ?Sized> State<'_, S> {
 		let u = if (-0x8000..0x1_0000).contains(&v) {
 			(v & 0xFFFF) as u32
 		} else {
-			0xFFFD
+			// Not a value of 16 bits: no character, which `lost` counts below.
+			0x11_0000
 		};
 		match u {
 			0xD800..=0xDBFF => {
@@ -874,39 +902,49 @@ impl<S: Store + ?Sized> State<'_, S> {
 			0xDC00..=0xDFFF if self.hi != 0 => {
 				let high = u32::from(self.hi) - 0xD800;
 				self.hi = 0;
-				let c = char::from_u32(0x1_0000 + (high << 10) + (u - 0xDC00));
-				self.character(c.unwrap_or('\u{FFFD}'))
+				match char::from_u32(0x1_0000 + (high << 10) + (u - 0xDC00)) {
+					Some(c) => self.character(c),
+					None => self.lost(),
+				}
 			}
 			_ => {
 				self.flush_hi()?;
-				self.character(char::from_u32(u).unwrap_or('\u{FFFD}'))
+				match char::from_u32(u) {
+					Some(c) => self.character(c),
+					None => self.lost(),
+				}
 			}
 		}
 	}
 
-	fn text(&mut self, b: u8) -> Result<()> {
+	fn text(&mut self, c: char) -> Result<()> {
 		self.trail = false;
 		self.flush_hi()?;
-		self.text_total += 1;
+		let mut utf8 = [0u8; 4];
+		let utf8 = c.encode_utf8(&mut utf8).as_bytes();
+		self.text_total += utf8.len() as u32;
 		if self.text_total > MAX_TEXT {
 			return Err(FormatError::TooLarge);
 		}
 		let cf = self.cfmt()?;
 		if self.pending_len > 0
 			&& (cf != self.pending_cf
-				|| self.pending_len == self.pending.len()
+				|| self.pending_len + utf8.len() > self.pending.len()
 				|| self.pending_story != self.target)
 		{
 			self.flush()?;
 		}
 		self.pending_cf = cf;
 		self.pending_story = self.target;
-		if let Some(slot) = self.pending.get_mut(self.pending_len) {
-			*slot = b;
-			self.pending_len += 1;
+		if let Some(slot) = self
+			.pending
+			.get_mut(self.pending_len..self.pending_len + utf8.len())
+		{
+			slot.copy_from_slice(utf8);
+			self.pending_len += utf8.len();
 		}
 		if self.target == 0 {
-			self.last_mark = b == 0x0D;
+			self.last_mark = c == '\r';
 		}
 		Ok(())
 	}
@@ -967,15 +1005,15 @@ impl<S: Store + ?Sized> State<'_, S> {
 	}
 }
 
-fn ansi_for(word: &str) -> Option<u8> {
+fn ansi_for(word: &str) -> Option<char> {
 	Some(match word {
-		"emdash" => 0x97,
-		"endash" => 0x96,
-		"lquote" => 0x91,
-		"rquote" => 0x92,
-		"ldblquote" => 0x93,
-		"rdblquote" => 0x94,
-		"bullet" => 0x95,
+		"emdash" => '\u{2014}',
+		"endash" => '\u{2013}',
+		"lquote" => '\u{2018}',
+		"rquote" => '\u{2019}',
+		"ldblquote" => '\u{201C}',
+		"rdblquote" => '\u{201D}',
+		"bullet" => '\u{2022}',
 		_ => return None,
 	})
 }
@@ -997,28 +1035,39 @@ fn narrow<S: ReadStore + ?Sized>(s: &S, c: char) -> Option<u8> {
 
 /// Reads RTF into `doc` (replacing it). Unknown destinations and control words are skipped.
 ///
-/// `\'hh` and 8-bit text are read in the code page of the font (`\fcharset`) or else of the document (`\ansicpg`), then kept as
-/// Windows-1252. What 1252 lacks is `?`; use [`read_counted`] to learn how many.
+/// `\'hh` and 8-bit text are read in the code page of the font (`\fcharset`) or else of the document (`\ansicpg`), and `\uN` as the
+/// character it names; every character is kept (CORE-220). Use [`read_counted`] to learn how many could not be read at all.
 pub fn read<S: Store + ?Sized, R: Source>(doc: &mut Doc, s: &mut S, r: &mut R) -> Result<()> {
 	read_counted(doc, s, r).map(|_| ())
 }
 
-/// [`read`], and how many characters the document could not hold and replaced by `?` (CORE-61): those of a code page or `\uN`
-/// that Windows-1252 has no form for, and each character that could not be read at all (a lone surrogate, a double-byte pair).
+/// [`read`], and how many characters could not be read and were replaced (CORE-220): a lone surrogate is U+FFFD, and each character of a
+/// double-byte code page that has no `\uN` beside it, and each control character, is `?`.
 pub fn read_counted<S: Store + ?Sized, R: Source>(
 	doc: &mut Doc,
 	s: &mut S,
 	r: &mut R,
 ) -> Result<Refused> {
 	// One reader for every source type, so the editor's clipboard and a file share the code.
-	read_dyn(doc, s, r)
+	read_all(doc, s, r, true)
 }
 
-/// [`read_counted`] over a source that is not named.
+/// [`read_counted`] over a source that is not named, for the clipboard: a character Windows-1252 lacks is still `?` there until the
+/// clipboard holds Unicode (WP-UNI-6), so a paste cannot bring in what the editor's insert path refuses.
 pub fn read_dyn<S: Store + ?Sized>(
 	doc: &mut Doc,
 	s: &mut S,
 	r: &mut dyn Source,
+) -> Result<Refused> {
+	read_all(doc, s, r, false)
+}
+
+/// The one reader: `unicode` keeps every character, and without it one Windows-1252 lacks is `?`, counted.
+fn read_all<S: Store + ?Sized>(
+	doc: &mut Doc,
+	s: &mut S,
+	r: &mut dyn Source,
+	unicode: bool,
 ) -> Result<Refused> {
 	// The tables come from the file; only Automatic, colour 0, is ours.
 	doc.reset(s);
@@ -1045,6 +1094,7 @@ pub fn read_dyn<S: Store + ?Sized>(
 		font_enc: [Enc::Unset; MAX_FONTS as usize],
 		hi: 0,
 		trail: false,
+		unicode,
 		refused: 0,
 		colour_cur: (0, 0, 0, false),
 		pending: [0; 128],
@@ -1159,7 +1209,7 @@ pub fn read_dyn<S: Store + ?Sized>(
 							} else if depth > 0 {
 								st.chars = cur.chars;
 								st.target = cur.story;
-								st.text(c)?;
+								st.text(char::from(c))?;
 							}
 						}
 					}
@@ -1193,14 +1243,14 @@ pub fn read_dyn<S: Store + ?Sized>(
 						if cur.dest == Dest::Body {
 							st.chars = cur.chars;
 							st.target = cur.story;
-							st.text(0xA0)?;
+							st.text('\u{A0}')?;
 						}
 					}
 					b'_' => {
 						if cur.dest == Dest::Body {
 							st.chars = cur.chars;
 							st.target = cur.story;
-							st.text(b'-')?;
+							st.text('-')?;
 						}
 					}
 					b'-' | b'|' | b':' => {}
@@ -1208,7 +1258,7 @@ pub fn read_dyn<S: Store + ?Sized>(
 						if cur.dest == Dest::Body {
 							st.chars = cur.chars;
 							st.target = cur.story;
-							st.text(0x0D)?;
+							st.text('\r')?;
 							st.flush()?;
 						}
 					}
@@ -1434,6 +1484,19 @@ fn control<S: Store + ?Sized>(
 				"headerf" => 3,
 				_ => 4,
 			};
+			return Ok(());
+		}
+		"upr" => {
+			// Word 97's `\upr` holds the text in the document's code page and the `\ud` after it the same in Unicode: the Unicode copy is read.
+			if cur.dest == Dest::Body {
+				cur.dest = Dest::Skip;
+			}
+			return Ok(());
+		}
+		"ud" => {
+			if cur.dest == Dest::Skip {
+				cur.dest = Dest::Body;
+			}
 			return Ok(());
 		}
 		_ if cur.dest == Dest::Pict => {
@@ -1674,12 +1737,12 @@ fn control<S: Store + ?Sized>(
 		"line" => {
 			st.chars = cur.chars;
 			st.target = cur.story;
-			st.text(0x0B)?;
+			st.text('\u{B}')?;
 		}
 		"tab" => {
 			st.chars = cur.chars;
 			st.target = cur.story;
-			st.text(0x09)?;
+			st.text('\t')?;
 		}
 		"u" => {
 			st.chars = cur.chars;
