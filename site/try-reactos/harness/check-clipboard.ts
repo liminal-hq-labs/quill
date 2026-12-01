@@ -15,7 +15,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { chromium, firefox } from "playwright-core";
 import type { Browser, Page } from "playwright-core";
-import { CHROMIUM, grab, pageUrl, save, sleep, waitFor } from "./lib.ts";
+import { CHROMIUM, control, grab, pageUrl, save, sleep, waitFor } from "./lib.ts";
 
 const args = process.argv.slice(2);
 const outDir = args[0];
@@ -137,9 +137,23 @@ const waitWrites = async (count: number, timeoutMs: number) => {
 const clickUi = async (selector: string) => {
 	await page.evaluate(() => document.exitPointerLock && document.exitPointerLock());
 	await sleep(150);
-	await page.click(selector);
+	// A control in a panel is clicked through its button, which opens the panel (SITE-131).
+	await (await control(page, selector)).click();
 };
 const chip = () => page.textContent("[data-clip-chip]");
+// The dots and words the visitor sees: the state line's dot and the toolbar button's (`state`: ok, part or none), the button's name when it was changed, and the link line.
+const dots = () =>
+	page.evaluate(() => {
+		const tone = (el: Element | null) => (el as HTMLElement | null)?.dataset.tone ?? "none";
+		const line = document.querySelector("[data-link-line]") as HTMLElement | null;
+		const button = document.querySelector("[data-clip-menu]");
+		return {
+			state: tone(document.querySelector("[data-clip-chip]")!.parentElement!.querySelector(".qp-dot")) === tone(document.querySelector("[data-clip-dot]")) ? tone(document.querySelector("[data-clip-dot]")) : "mismatch",
+			label: button?.getAttribute("aria-label") ?? null,
+			link: line && !line.hidden ? line.textContent : null,
+			linkTone: line ? tone(line.querySelector(".qp-dot")) : null,
+		};
+	});
 const sha = (text: string) => page.evaluate(async (t: string) => Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(t)))).map((b) => b.toString(16).padStart(2, "0")).join(""), text);
 const big = (n: number) => {
 	const lines: string[] = [];
@@ -187,7 +201,7 @@ try {
 	await instrument();
 	const row = await ev<string>("document.querySelector('[data-clip-readout] dd').textContent");
 	const chip0 = await chip();
-	record("chip-and-row-before-the-first-click", /connected/.test(chip0 ?? "") && /Click the screen/.test(chip0 ?? "") && /connected/.test(row), { chip: chip0, row });
+	record("chip-and-row-before-the-first-click", chip0 === "Shared with the PC" && !/click the screen/i.test(chip0 ?? "") && /connected/.test(row), { chip: chip0, row });
 	await page.evaluate(() => ((document.querySelector("[data-diag]") as HTMLDetailsElement).open = true));
 	await shot("00-restored", true);
 
@@ -195,7 +209,7 @@ try {
 	await page.click("[data-stage]");
 	await sleep(300);
 	const chip1 = await chip();
-	record("first-click-starts-sharing", chip1 === "Clipboard: connected", { chip: chip1 });
+	record("first-click-starts-sharing", chip1 === "Shared with the PC" && (await dots()).state === "ok" && (await dots()).link === "PC connected", { chip: chip1 });
 	await runCommand("notepad");
 	await sleep(7000);
 	await shot("01-notepad-open");
@@ -298,7 +312,7 @@ try {
 		const unchanged = (await writes()).length === before;
 		const chipNote = await chip();
 		const disabled = await ev<boolean>("document.querySelector('[data-clip-copy]').disabled");
-		record("no-gesture-means-no-write-and-a-button", offered !== null && unchanged && !disabled && /Copy from ReactOS/.test(chipNote ?? ""), { written: !unchanged, chip: chipNote, held: st.held, skipped: st.counters.skipped });
+		record("no-gesture-means-no-write-and-a-button", offered !== null && unchanged && !disabled && /^The PC copied something\. Choose Copy from the PC to bring it here\.$/.test(chipNote ?? "") && (await dots()).state === "part" && (await dots()).label === "Clipboard: the PC copied something" && /Copy from the PC/.test(await ev<string>("document.querySelector('[data-status]').textContent")), { written: !unchanged, chip: chipNote, held: st.held, skipped: st.counters.skipped });
 		await shot("04-no-gesture-button", true);
 		await clickUi("[data-clip-copy]");
 		await waitWrites(before + 1, 5000);
@@ -326,7 +340,7 @@ try {
 		await waitFor(page, "window.tryReactos.clipboard.status().held && window.tryReactos.clipboard.status().held.sizes.dib > 3000000", 15000, 50);
 		await sleep(1000);
 		const noteBefore = await chip();
-		record("full-screen-picture-waits-for-the-button", (await writes()).length === before && /Copy from ReactOS/.test(noteBefore ?? ""), { chip: noteBefore, sizes: (await status()).held?.sizes });
+		record("full-screen-picture-waits-for-the-button", (await writes()).length === before && /Copy from the PC/.test(noteBefore ?? ""), { chip: noteBefore, sizes: (await status()).held?.sizes });
 		const clickedAt = await ev<number>("performance.now()");
 		await clickUi("[data-clip-copy]");
 		await sleep(2500);
@@ -416,7 +430,7 @@ try {
 		await page.keyboard.press("Control+v");
 		await sleep(1500);
 		const refusal = await chip();
-		record("over-the-limit-is-refused-with-the-size", /too large/.test(refusal ?? "") && /limit is 1 MB/.test(refusal ?? "") && (await ops()).set === sets0, { chip: refusal });
+		record("over-the-limit-is-refused-with-the-size", /too large/.test(refusal ?? "") && /limit (is )?1 MB/.test(refusal ?? "") && (await ops()).set === sets0, { chip: refusal });
 		await shot("09-over-limit", true);
 	}
 
@@ -449,7 +463,7 @@ try {
 		await sleep(1500);
 		const o1 = await ops();
 		const stored = await ev<string | null>("localStorage.getItem('quill.try-reactos.clipboard')");
-		record("toggle-off-stops-everything", o1.set === o0.set && o1.pause - o0.pause === 1 && stored === "off" && /off/.test((await chip()) ?? ""), { setsSent: o1.set - o0.set, pauses: o1.pause - o0.pause, stored, chip: await chip(), row: await ev("document.querySelector('[data-clip-readout] dd').textContent") });
+		record("toggle-off-stops-everything", o1.set === o0.set && o1.pause - o0.pause === 1 && stored === "off" && /^Off\. Nothing crosses\.$/.test((await chip()) ?? "") && (await dots()).state === "none", { setsSent: o1.set - o0.set, pauses: o1.pause - o0.pause, stored, chip: await chip(), row: await ev("document.querySelector('[data-clip-readout] dd').textContent") });
 		await clickUi("[data-clip-toggle]");
 		await sleep(500);
 		record("toggle-on-again", (await ops()).resume === o1.resume + 1 && (await ev<string | null>("localStorage.getItem('quill.try-reactos.clipboard')")) === "on", { chip: await chip() });
@@ -503,14 +517,14 @@ try {
 		await page.evaluate(() => window.tryReactos.stop());
 		await page.goto(pageUrl("clip-nh-" + Date.now().toString(36), { disk: diskUrl, boot: "hd", ram: "256", state: noHelperState }));
 		await clickUi("[data-start]");
-		const t = await waitFor(page, "window.tryReactos.clipboard && /guest helper not found/.test(document.querySelector('[data-clip-chip]').textContent)", 60000, 250);
+		const t = await waitFor(page, "window.tryReactos.clipboard && /Not on this desktop/.test(document.querySelector('[data-clip-chip]').textContent)", 60000, 250);
 		await sleep(1000);
 		const text = await chip();
 		const row = await ev<string>("document.querySelector('[data-clip-readout] dd').textContent");
 		await page.click("[data-stage]");
 		await page.keyboard.press("Control+v");
 		await sleep(1500);
-		record("no-helper-says-so-and-the-page-works-as-before", t !== null && /guest helper not found/.test(row), { afterMs: t, chip: text, row, pasteButtonDisabled: await ev("document.querySelector('[data-clip-paste]').disabled"), desktop: await ev("window.__m.taskbarScore() > 0.3") });
+		record("no-helper-says-so-and-the-page-works-as-before", t !== null && /guest helper not found/.test(row) && text === "Not on this desktop" && (await dots()).state === "none" && /newer desktop/.test((await dots()).link ?? ""), { afterMs: t, chip: text, row, pasteButtonDisabled: await ev("document.querySelector('[data-clip-paste]').disabled"), desktop: await ev("window.__m.taskbarScore() > 0.3") });
 		await shot("11-no-helper", true);
 	}
 

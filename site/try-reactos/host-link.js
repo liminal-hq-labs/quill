@@ -25,6 +25,17 @@ const progress = document.querySelector("[data-clip-progress]");
 const dialog = document.querySelector("[data-clip-dialog]");
 const dialogText = document.querySelector("[data-clip-dialog-text]");
 const dialogSend = document.querySelector("[data-clip-dialog-send]");
+const menuButton = document.querySelector("[data-clip-menu]");
+const menuDot = document.querySelector("[data-clip-dot]");
+const stateDot = chip ? chip.parentElement.querySelector(".qp-dot") : null;
+const copySmall = copyButton ? copyButton.querySelector("small") : null;
+const pasteSmall = pasteButton ? pasteButton.querySelector("small") : null;
+const linkLine = document.querySelector("[data-link-line]");
+const linkText = document.querySelector("[data-link-text]");
+const linkDot = linkLine ? linkLine.querySelector(".qp-dot") : null;
+const statusLine = document.querySelector("[data-status]");
+const copyReason = copySmall ? copySmall.textContent : "";
+const pasteReason = pasteSmall ? pasteSmall.textContent : "";
 
 let host = null;
 let sync = null;
@@ -102,33 +113,129 @@ function clipText(status) {
 	return text;
 }
 
-function chipLabel(status) {
-	if (!status.enabled) return { state: "off", text: "Clipboard: off" };
-	if (status.link === "no-helper") return { state: "absent", text: "Clipboard: guest helper not found" };
-	if (status.link !== "connected") return { state: "waiting", text: "Clipboard: guest not ready" };
-	if (status.busy === "sending") return { state: "busy", text: "Sending to ReactOS… " + Math.round(status.progress * 100) + " %" };
-	if (status.busy === "copying") return { state: "busy", text: "Copying from ReactOS… " + Math.round(status.progress * 100) + " %" };
-	if (status.note) return { state: "note", text: status.note };
-	if (flash) return { state: "note", text: flash };
-	if (!status.active) return { state: "connected", text: "Clipboard: connected. Click the screen to start sharing" };
-	return { state: "connected", text: "Clipboard: connected" };
+// The visitor's words for the library's notes. The library takes `labels` (v86-host-link PAGE-21) and says these itself once it is
+// vendored; until then this maps the two names it still hard-codes, and it does nothing to a note that already says them.
+const LABELS = { copy: "Copy from the PC", pc: "the PC" };
+function plain(text) {
+	return text.replace(/Copy from ReactOS/g, LABELS.copy).replace(/Copied in ReactOS/g, "Copied in " + LABELS.pc).replace(/^ReactOS is /, "The PC is ");
+}
+
+// Notes that report something done (shown green and echoed once); every other note is something the visitor can act on (amber).
+const DONE = /^(Copied to your computer|Pasted into the PC|Cancelled|Your (clipboard|text) is in the PC)/;
+
+// The library's two notes for a copy it held back because the browser would not take the write yet (no recent gesture on the page).
+const NEEDS_GESTURE = /^(Copied in |The PC clipboard changed)/;
+
+function holdsCopy(status) {
+	return !!(status.held && Object.keys(status.held.sizes).length > 0 && !status.held.written);
+}
+
+// The clipboard's state for the panel's line and the dots (SITE-136). `tone` is ok (green), part (amber) or none (grey); `copy` is set when
+// the PC copied something the browser would not let the page write, which is the call to action.
+function chipLabel(status, linkState) {
+	if (!status.enabled) return { state: "off", tone: "none", text: "Off. Nothing crosses." };
+	if (status.link === "no-helper" || linkState === "version") return { state: "absent", tone: "none", text: "Not on this desktop" };
+	if (status.link !== "connected") return { state: "waiting", tone: "part", text: "Waiting for the PC" };
+	if (status.busy === "sending") return { state: "busy", tone: "part", text: "Sending to the PC… " + Math.round(status.progress * 100) + " %" };
+	if (status.busy === "copying") return { state: "busy", tone: "part", text: "Copying from the PC… " + Math.round(status.progress * 100) + " %" };
+	if (holdsCopy(status) && NEEDS_GESTURE.test(status.note)) return { state: "note", tone: "part", copy: true, text: "The PC copied something. Choose " + LABELS.copy + " to bring it here." };
+	if (status.note) return { state: "note", tone: DONE.test(status.note) ? "ok" : "part", text: plain(status.note) };
+	if (flash) return { state: "note", tone: "ok", text: flash };
+	return { state: "connected", tone: "ok", text: "Shared with the PC" };
+}
+
+// The state line, with the button's name in bold when the line asks for it.
+let chipKey = "";
+function setChip(shown) {
+	const key = shown.state + "|" + shown.text;
+	if (chipKey === key) return;
+	chipKey = key;
+	chip.dataset.state = shown.state;
+	if (!shown.copy) {
+		chip.textContent = shown.text;
+		return;
+	}
+	const [before, after] = shown.text.split(LABELS.copy);
+	const name = document.createElement("strong");
+	name.textContent = LABELS.copy;
+	chip.replaceChildren(before, name, after);
+}
+
+function setTone(dot, tone) {
+	if (!dot) return;
+	if (tone === "none") dot.removeAttribute("data-tone");
+	else dot.dataset.tone = tone;
+}
+
+// The status line's own echo: what happened in the panel, said where a closed panel's live region would not be heard. The text it replaces
+// comes back unless the page has written something new in the meantime.
+let echoTimer = null;
+let echoText = "";
+let echoBase = "";
+function echo(text, ms = 5000) {
+	if (!statusLine) return;
+	if (echoTimer === null) echoBase = statusLine.textContent;
+	clearTimeout(echoTimer);
+	echoText = text;
+	statusLine.textContent = text;
+	echoTimer = setTimeout(() => {
+		if (statusLine.textContent === echoText) statusLine.textContent = echoBase;
+		echoTimer = null;
+	}, ms);
+}
+
+let echoed = "";
+function echoOnce(key, text) {
+	if (key === echoed) return;
+	echoed = key;
+	if (text) echo(text, 6000);
+}
+
+// The link, as the visitor sees it (SITE-137): three plain states; the protocol, modules, credit and codes are in the debug view's Link row.
+function linkWords(stats, status) {
+	if (!stats || stats.state === "closed") return null;
+	if (stats.state === "version" || (status && status.link === "no-helper")) return { tone: "none", text: "Copy, paste and shut down need a newer desktop" };
+	if (stats.state === "ready" && stats.peer) return { tone: "ok", text: "PC connected" };
+	return { tone: "part", text: "Connecting to the PC…" };
 }
 
 function render() {
-	if (readout) row(readout, "Link", host ? describe(host.stats()) : "off");
+	const stats = host ? host.stats() : null;
+	if (readout) row(readout, "Link", stats ? describe(stats) : "off");
 	const status = sync ? sync.status() : null;
 	row(clipReadout, "Clipboard", status ? clipText(status) : "off");
+	const words = linkWords(stats, status);
+	if (linkLine) {
+		linkLine.hidden = !words;
+		if (words) {
+			if (linkText.textContent !== words.text) linkText.textContent = words.text;
+			setTone(linkDot, words.tone);
+		}
+	}
 	if (!bar) return;
 	bar.hidden = !host;
 	if (!status) return;
-	const shown = chipLabel(status);
+	const shown = chipLabel(status, stats && stats.state);
 	if (chip) {
-		chip.dataset.state = shown.state;
-		if (chip.textContent !== shown.text) chip.textContent = shown.text;
+		setChip(shown);
+		setTone(stateDot, shown.tone);
+		setTone(menuDot, shown.tone);
 	}
+	if (menuButton) {
+		if (shown.copy) menuButton.setAttribute("aria-label", "Clipboard: the PC copied something");
+		else menuButton.removeAttribute("aria-label");
+	}
+	if (shown.copy) echoOnce("copy" + status.counters.offers, "The PC copied something. Choose " + LABELS.copy + " in the Clipboard panel to bring it here.");
+	else if (shown.state === "note" && shown.tone === "ok") echoOnce("done|" + shown.text, /[.!]$/.test(shown.text) ? shown.text : shown.text + ".");
+	else if (shown.state === "note") echoOnce("note|" + shown.text, shown.text);
+	else if (echoed.startsWith("done|") || echoed.startsWith("note|")) echoed = "";
 	const ready = status.enabled && status.link === "connected";
-	if (copyButton) copyButton.disabled = !(status.enabled && status.held && Object.keys(status.held.sizes).length > 0 && status.busy !== "sending");
+	const canCopy = status.enabled && status.held && Object.keys(status.held.sizes).length > 0 && status.busy !== "sending";
+	if (copyButton) copyButton.disabled = !canCopy;
 	if (pasteButton) pasteButton.disabled = !ready || status.busy === "copying";
+	// A greyed item says why in its own small line; the state line above says the rest.
+	if (copySmall) copySmall.textContent = canCopy ? copyReason : ready ? "Nothing copied in the PC yet." : copyReason;
+	if (pasteSmall) pasteSmall.textContent = ready ? pasteReason : "Available when the PC is connected.";
 	if (cancelButton) cancelButton.hidden = status.busy !== "sending";
 	if (progress) {
 		progress.hidden = status.busy === "idle";
@@ -258,7 +365,7 @@ pasteBox.addEventListener("paste", (e) => {
 	finishPaste(contentFromPaste(e));
 });
 
-// The Paste into ReactOS button: the browser may ask once (Chromium) or show its own Paste button (Firefox, Safari). If reading is not
+// The Paste into the PC item: the browser may ask once (Chromium) or show its own Paste button (Firefox, Safari). If reading is not
 // possible the visitor pastes into a box, which works on a phone too.
 async function pasteFromButton() {
 	if (!sync) return;
@@ -270,7 +377,7 @@ async function pasteFromButton() {
 		return;
 	}
 	const result = await sync.push(content);
-	if (result.ok) say("Your clipboard is in ReactOS: paste there (Ctrl+V, or Edit then Paste).");
+	if (result.ok) say("Your clipboard is in the PC. Paste there.");
 }
 
 function openDialog() {
@@ -288,7 +395,7 @@ if (dialogSend) {
 		dialog.hidden = true;
 		if (sync && text) {
 			const result = await sync.push({ text });
-			if (result.ok) say("Your text is in ReactOS: paste there.");
+			if (result.ok) say("Your text is in the PC. Paste there.");
 		}
 	});
 }
@@ -354,7 +461,7 @@ export function attach(emulator, options = {}) {
 	detach();
 	emulatorRef = emulator;
 	host = attachLink(emulator, { mode: options.restored ? "restored" : "cold" });
-	sync = new ClipboardSync(host, port, { restored: !!options.restored, onChange: render });
+	sync = new ClipboardSync(host, port, { restored: !!options.restored, onChange: render, labels: LABELS });
 	sync.setEnabled(enabled);
 	// A click on the screen before the machine started counts: the visitor pressed Start, which is a click, but sharing waits for the screen.
 	sync.setActive(false);
@@ -388,6 +495,7 @@ export function detach() {
 	host = null;
 	emulatorRef = null;
 	flash = "";
+	echoed = "";
 	if (dialog) dialog.hidden = true;
 	render();
 }
