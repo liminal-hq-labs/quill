@@ -566,7 +566,8 @@ impl<const PC: usize, const BC: usize, const UC: usize> Text<PC, BC, UC> {
 			.map(|(_, p, _)| p.start)
 	}
 
-	/// The character at `pos`. Hidden: callers outside the core move to `Pos` and `char_at` with the freeze (WP-ED-10).
+	/// The byte at `pos`. Hidden, and forbidden outside `quill-core` and `quill-formats` by `clippy.toml` (CORE-100): everywhere else
+	/// reads a character with [`Text::char_at`] or [`Text::char_at_raw`], which is right when the story holds UTF-8.
 	#[doc(hidden)]
 	pub fn read_byte<S: ReadStore + ?Sized>(&self, s: &S, pos: u32) -> Option<u8> {
 		let mut b = [0u8; 1];

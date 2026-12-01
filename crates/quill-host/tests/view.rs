@@ -36,7 +36,7 @@ fn app_with(text: &str) -> (App<Fixed>, HostStore, MemFiles) {
 	app.reset(&mut s).unwrap();
 	app.set_native_dialogs(true);
 	for b in text.bytes() {
-		let k = if b == b'\n' { Key::Enter } else { Key::Char(b) };
+		let k = if b == b'\n' { Key::Enter } else { Key::ansi(b) };
 		app.key(&mut s, &mut f, k);
 	}
 	(app, s, f)
@@ -248,7 +248,7 @@ fn the_status_text_is_the_text_screens_bottom_row_in_ansi() {
 fn the_signature_changes_with_what_the_toolbar_shows_and_not_with_typing() {
 	let (mut app, mut s, mut f) = app_with("abc");
 	let a = view::signature(&app, &s);
-	app.key(&mut s, &mut f, Key::Char(b'd'));
+	app.key(&mut s, &mut f, Key::Char('d'));
 	assert_eq!(view::signature(&app, &s), a);
 	app.command(&mut s, &mut f, Command::Bold);
 	assert_ne!(view::signature(&app, &s), a);
@@ -288,7 +288,7 @@ fn typing_past_the_bottom_of_a_page_scrolls_by_pixels_and_gaps() {
 	app.set_view_height(300);
 	app.set_rows(40);
 	for b in text.bytes() {
-		let k = if b == b'\n' { Key::Enter } else { Key::Char(b) };
+		let k = if b == b'\n' { Key::Enter } else { Key::ansi(b) };
 		app.key(&mut s, &mut f, k);
 	}
 	let (idx, l, _) = app.caret_xy(&s).unwrap();

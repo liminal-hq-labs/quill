@@ -8,7 +8,7 @@
 //! old reader: the story's length, runs, paragraph marks and objects are right, and each character of the `UNIC` chunk shows as `?`.
 
 #[rustfmt::skip]
-#[allow(dead_code)]
+#[allow(dead_code, clippy::disallowed_methods)]
 mod qld_1_0;
 
 use std::path::{Path, PathBuf};

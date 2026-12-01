@@ -22,8 +22,9 @@ pub mod script;
 /// A key, as the platform decodes it.
 #[derive(Copy, Clone, Debug, PartialEq, Eq)]
 pub enum Key {
-	/// A printable character (ANSI).
-	Char(u8),
+	/// A printable character. A shell hands the character it has (`Key::ansi` for a Windows-1252 byte); the editor narrows it to
+	/// Windows-1252 where it types it and refuses what that lacks.
+	Char(char),
 	/// Enter.
 	Enter,
 	/// Backspace.
@@ -67,6 +68,20 @@ pub enum Key {
 	/// Alt with a letter or digit (the lower-case letter), or with Backspace (8). A shell without native menus passes it so Alt+letter
 	/// opens the menu with that mnemonic.
 	Alt(u8),
+}
+
+impl Key {
+	/// The key for a Windows-1252 byte, as the BIOS and the Windows message loops deliver it.
+	#[inline(never)]
+	pub fn ansi(b: u8) -> Key {
+		Key::Char(quill_text::cp1252::to_char(b))
+	}
+
+	/// The Windows-1252 byte a character types, or `None` when the code page has no form for it.
+	#[inline(never)]
+	pub fn narrow(c: char) -> Option<u8> {
+		quill_text::cp1252::from_char(c)
+	}
 }
 
 /// A direction for the movement keys.

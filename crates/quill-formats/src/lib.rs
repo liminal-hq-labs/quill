@@ -6,6 +6,8 @@
 //! Only this crate reads or writes documents, and every build saves the same bytes for the same document.
 
 #![no_std]
+// The core and the formats read storage bytes; every other crate reads characters (clippy.toml, CORE-100).
+#![allow(clippy::disallowed_methods)]
 #![deny(
 	clippy::unwrap_used,
 	clippy::expect_used,

@@ -3,6 +3,9 @@
 // (c) Copyright 2026 Liminal HQ, Scott Morris
 // SPDX-License-Identifier: Apache-2.0 OR MIT
 
+// The core's own tests read storage bytes (clippy.toml allows that only here).
+#![allow(clippy::disallowed_methods)]
+
 use proptest::prelude::*;
 use quill_core::doc::{Doc, PageSetup, StoryKind};
 use quill_host::HostStore;

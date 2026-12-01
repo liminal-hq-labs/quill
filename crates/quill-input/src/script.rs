@@ -24,9 +24,9 @@ pub fn parse_token(t: &str) -> Option<Key> {
 		"end" => Key::End,
 		"pageup" => Key::PageUp,
 		"pagedown" => Key::PageDown,
-		"space" => Key::Char(b' '),
-		"period" => Key::Char(b'.'),
-		"minus" => Key::Char(b'-'),
+		"space" => Key::Char(' '),
+		"period" => Key::Char('.'),
+		"minus" => Key::Char('-'),
 		"insert" => Key::Insert,
 		// The DOS zoom keys: Alt with the minus key (scan code 82h) or the keypad's minus (4Ah), and with the keypad's plus (4Eh).
 		"altminus" => Key::Alt(b'-'),
@@ -35,13 +35,13 @@ pub fn parse_token(t: &str) -> Option<Key> {
 		"ctrlpageup" => Key::Ctrl(0x18),
 		"ctrlpagedown" => Key::Ctrl(0x19),
 		#[cfg(feature = "text-file-dialog")]
-		"backslash" => Key::Char(b'\\'),
+		"backslash" => Key::Char('\\'),
 		#[cfg(feature = "text-file-dialog")]
-		"colon" => Key::Char(b':'),
+		"colon" => Key::Char(':'),
 		#[cfg(feature = "text-file-dialog")]
-		"star" => Key::Char(b'*'),
+		"star" => Key::Char('*'),
 		#[cfg(feature = "text-file-dialog")]
-		"pipe" => Key::Char(b'|'),
+		"pipe" => Key::Char('|'),
 		_ => {
 			let b = t.as_bytes();
 			// `ctrl-i`: Ctrl with a letter. AUTOTYPE has no such token, so only a host play (or a real keyboard) makes it.
@@ -58,7 +58,7 @@ pub fn parse_token(t: &str) -> Option<Key> {
 				}
 			}
 			if b.len() == 1 && b.first().is_some_and(u8::is_ascii_alphanumeric) {
-				return b.first().map(|c| Key::Char(*c));
+				return b.first().map(|c| Key::Char(char::from(*c)));
 			}
 			let n = t.strip_prefix('f')?.parse::<u8>().ok()?;
 			Key::F(n)

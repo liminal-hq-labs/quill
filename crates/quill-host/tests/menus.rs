@@ -77,7 +77,7 @@ fn alt_and_a_letter_opens_that_menu_and_a_letter_runs_its_item() {
 	}
 	// Alt+h, then the letter of an item: Character > Italic, as Alt+C then I.
 	app.key(&mut s, &mut f, Key::Alt(b'c'));
-	app.key(&mut s, &mut f, Key::Char(b'I'));
+	app.key(&mut s, &mut f, Key::Char('I'));
 	assert_eq!(app.menu_open(), None);
 	assert!(italic(&app, &s), "Character > Italic took effect");
 }
@@ -140,7 +140,7 @@ fn ctrl_i_toggles_italic_and_tab_still_tabs_through_the_bios_decoder() {
 	app.key(&mut s, &mut f, tab);
 	let ital = bios::decode(0x09, 0x17).unwrap();
 	app.key(&mut s, &mut f, ital);
-	app.key(&mut s, &mut f, Key::Char(b'x'));
+	app.key(&mut s, &mut f, Key::Char('x'));
 	assert_eq!(
 		app.doc().body.len(),
 		3,
@@ -367,8 +367,8 @@ fn the_dos_zoom_keys_come_from_the_bios_scan_codes() {
 	// Alt+= (83h) is the same plus without the keypad, which DOSBox's BIOS gives and the keypad's keys it does not.
 	assert_eq!(bios::decode(0, 0x83), Some(Key::Alt(b'+')));
 	// The plain keys still type their characters.
-	assert_eq!(bios::decode(b'-', 0x0C), Some(Key::Char(b'-')));
-	assert_eq!(bios::decode(b'+', 0x4E), Some(Key::Char(b'+')));
+	assert_eq!(bios::decode(b'-', 0x0C), Some(Key::Char('-')));
+	assert_eq!(bios::decode(b'+', 0x4E), Some(Key::Char('+')));
 	// Ctrl+Insert, which is Ctrl+keypad 0 with Num Lock off, is not a key here.
 	assert_eq!(bios::decode(0, 0x92), None);
 	let (mut app, mut s, mut f) = setup();

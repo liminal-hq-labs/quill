@@ -235,7 +235,7 @@ impl<M: Measure + Clone> App<M> {
 						(c.is_ascii_digit() || c == b'.').then_some(c)
 					})
 				}) => {}
-			Key::Char(b' ') | Key::Down | Key::Up if row.kind == 1 || row.kind == 2 => {
+			Key::Char(' ') | Key::Down | Key::Up if row.kind == 1 || row.kind == 2 => {
 				if let Some(r) = f.rows.get_mut(f.focus) {
 					let m = if r.kind == 1 { r.names.len() as u8 } else { 2 };
 					r.val = if k == Key::Up {

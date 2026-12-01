@@ -538,7 +538,7 @@ impl<M: Measure + Clone> App<M> {
 					fm.focus = i;
 					self.mode = Mode::Form(fm);
 					match kind {
-						1 | 2 => self.key(s, f, Key::Char(b' ')),
+						1 | 2 => self.key(s, f, Key::Char(' ')),
 						3 => self.key(s, f, Key::Enter),
 						_ => {}
 					}

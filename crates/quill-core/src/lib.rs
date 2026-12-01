@@ -7,6 +7,8 @@
 //! 32 KB, and nothing here allocates, uses floating point or panics.
 
 #![no_std]
+// The core and the formats read storage bytes; every other crate reads characters (clippy.toml, CORE-100).
+#![allow(clippy::disallowed_methods)]
 #![deny(
 	clippy::unwrap_used,
 	clippy::expect_used,

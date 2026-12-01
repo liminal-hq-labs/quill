@@ -13,7 +13,7 @@ fn app_with(text: &str) -> (App, HostStore, MemFiles) {
 	let mut app = App::new();
 	app.reset(&mut s).unwrap();
 	for b in text.bytes() {
-		app.key(&mut s, &mut f, Key::Char(b));
+		app.key(&mut s, &mut f, Key::ansi(b));
 	}
 	(app, s, f)
 }
@@ -70,7 +70,7 @@ fn a_style_preset_is_one_undo_step_and_the_box_reads_it_back() {
 	let (mut app, mut s, mut f) = app_with("Chapter one");
 	app.key(&mut s, &mut f, Key::Enter);
 	for b in b"Some text." {
-		app.key(&mut s, &mut f, Key::Char(*b));
+		app.key(&mut s, &mut f, Key::ansi(*b));
 	}
 	app.key(&mut s, &mut f, Key::CtrlHome);
 	assert_eq!(app.style_of(&s), Some(0), "plain text is Normal");

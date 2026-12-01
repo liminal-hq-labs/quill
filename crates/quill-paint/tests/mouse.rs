@@ -67,7 +67,10 @@ fn clicking_where_the_caret_is_painted_gives_the_position_back() {
 		}
 		let (_, line, _) = app.caret_xy(&s).unwrap();
 		let wrapped_end = pos == line.start + line.len
-			&& !matches!(app.doc().body.read_byte(&s, pos), Some(0x0D | 0x0B) | None);
+			&& !matches!(
+				app.doc().body.char_at_raw(&s, pos),
+				Some('\r' | '\u{b}') | None
+			);
 		let mut zero_before = false;
 		app.walk_chars(&s, &line, |p, _, _, w, _, _| {
 			zero_before |= p + 1 == pos && w == 0

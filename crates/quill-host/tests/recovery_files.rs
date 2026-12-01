@@ -244,7 +244,7 @@ impl Rig {
 
 	fn type_(&mut self, t: &str) {
 		for b in t.bytes() {
-			self.app.key(&mut self.s, &mut self.f, Key::Char(b));
+			self.app.key(&mut self.s, &mut self.f, Key::ansi(b));
 		}
 	}
 

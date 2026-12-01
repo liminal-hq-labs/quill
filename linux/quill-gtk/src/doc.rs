@@ -406,12 +406,12 @@ impl Document {
 			let hi = hi.min(app.doc().body.len().saturating_sub(1));
 			let mut text = String::new();
 			let mut cursor = 0;
-			for p in lo..hi {
-				let b = app.doc().body.read_byte(s, p).unwrap_or(b' ');
-				if p == app.caret() {
+			let t = &app.doc().body;
+			for (pos, c) in t.chars(s, t.snap(s, lo)..t.snap(s, hi)) {
+				if pos.raw() == app.caret() {
 					cursor = text.len();
 				}
-				text.push(quill_tty::cp1252::decode(b));
+				text.push(c);
 			}
 			if app.caret() >= hi {
 				cursor = text.len();

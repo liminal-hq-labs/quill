@@ -231,6 +231,15 @@ impl<M: Measure + Clone> App<M> {
 		})
 	}
 
+	/// The Windows-1252 byte of the character at `p`, which is what the dictionary and the word rules work in until the Find and spelling
+	/// package (WP-UNI-7) moves them to characters; a character the code page lacks reads as `?`.
+	pub(crate) fn latin_at<S: ReadStore + ?Sized>(&self, s: &S, p: u32) -> Option<u8> {
+		self.doc
+			.body
+			.char_at_raw(s, p)
+			.map(|c| Key::narrow(c).unwrap_or(b'?'))
+	}
+
 	/// The next word from `from` before `limit`: its start and length, with the letters, apostrophes and digits it is made of.
 	pub(crate) fn scan_word<S: ReadStore + ?Sized>(
 		&self,
@@ -238,10 +247,9 @@ impl<M: Measure + Clone> App<M> {
 		mut p: u32,
 		limit: u32,
 	) -> Option<(u32, u32)> {
-		let t = &self.doc.body;
 		let wordish = |b: u8| is_letter(b) || b.is_ascii_digit();
 		while p < limit {
-			let b = t.read_byte(s, p)?;
+			let b = self.latin_at(s, p)?;
 			if !wordish(b) {
 				p += 1;
 				continue;
@@ -249,10 +257,10 @@ impl<M: Measure + Clone> App<M> {
 			let start = p;
 			let mut end = p;
 			while end < limit {
-				let c = t.read_byte(s, end)?;
+				let c = self.latin_at(s, end)?;
 				let inner = (c == b'\'' || c == 0x92)
 					&& end + 1 < limit
-					&& t.read_byte(s, end + 1).is_some_and(wordish);
+					&& self.latin_at(s, end + 1).is_some_and(wordish);
 				if wordish(c) || inner {
 					end += 1;
 				} else {
@@ -275,11 +283,10 @@ impl<M: Measure + Clone> App<M> {
 		if len as usize > MAX_WORD - 1 {
 			return None;
 		}
-		let t = &self.doc.body;
 		let mut letters = 0;
 		let mut capitals = 0;
 		for i in 0..len as usize {
-			let b = t.read_byte(s, start + i as u32)?;
+			let b = self.latin_at(s, start + i as u32)?;
 			if b.is_ascii_digit() {
 				return None;
 			}
@@ -368,7 +375,7 @@ impl<M: Measure + Clone> App<M> {
 		let to = (hi + 30).min(t.len().saturating_sub(1));
 		let mut n = 0;
 		for p in from..to {
-			let b = t.read_byte(s, p).unwrap_or(b' ');
+			let b = self.latin_at(s, p).unwrap_or(b' ');
 			if let Some(d) = out.get_mut(n) {
 				*d = if b < 0x20 { b' ' } else { b };
 				n += 1;

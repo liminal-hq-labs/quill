@@ -132,9 +132,9 @@ impl<M: Measure + Clone> App<M> {
 		let t = &self.doc.body;
 		let end = t.len().saturating_sub(1);
 		let pos = pos.min(end);
-		let kind = |p: u32| match t.read_byte(s, p) {
-			None | Some(0x0D) => 2u8,
-			Some(b' ' | 0x09) => 1,
+		let kind = |p: u32| match t.char_at_raw(s, p) {
+			None | Some('\r') => 2u8,
+			Some(' ' | '\t') => 1,
 			_ => 0,
 		};
 		if pos >= end {
@@ -172,7 +172,7 @@ impl<M: Measure + Clone> App<M> {
 		match self.line_for(s, pos) {
 			Some((_, l)) => {
 				let hi = l.start + l.len;
-				let at_mark = self.doc.body.read_byte(s, hi) == Some(0x0D);
+				let at_mark = self.doc.body.char_at_raw(s, hi) == Some('\r');
 				(l.start, if at_mark { hi + 1 } else { hi })
 			}
 			None => (pos, pos),
@@ -217,12 +217,27 @@ impl<M: Measure + Clone> App<M> {
 			return (1, 1, 1);
 		};
 		let ln = self.line_in_page(s, index, line.page);
-		let col = if self.measure.resolution().0 > 10 {
-			self.caret - line.start + 1
+		(line.page, ln, self.column_in(s, &line))
+	}
+
+	/// The caret's column, counted from 1: characters from the start of its line on a device with finer units than the text screen
+	/// (not bytes, so it stays right when a character takes more than one), cells on the text screens. The status line and
+	/// [`App::status_position`] show it.
+	pub fn caret_column<S: ReadStore + ?Sized>(&self, s: &S) -> u32 {
+		self.caret_line(s)
+			.map_or(1, |(_, line)| self.column_in(s, &line))
+	}
+
+	/// [`App::caret_column`] when the caret's line is already known.
+	pub(crate) fn column_in<S: ReadStore + ?Sized>(&self, s: &S, line: &Line) -> u32 {
+		if self.measure.resolution().0 > 10 {
+			let t = &self.doc.body;
+			let from = t.snap(s, line.start);
+			let to = t.snap(s, self.caret);
+			t.chars(s, from..to).count() as u32 + 1
 		} else {
-			self.x_of(s, &line, self.caret) as u32 + 1
-		};
-		(line.page, ln, col)
+			self.x_of(s, line, self.caret) as u32 + 1
+		}
 	}
 
 	/// How many lines a screenful holds, for the keys that page.

@@ -45,7 +45,7 @@ impl TryFrom<quill_input::Key> for DlgKey {
 	fn try_from(k: quill_input::Key) -> Result<Self, ()> {
 		use quill_input::{Dir, Key};
 		Ok(match k {
-			Key::Char(c) => DlgKey::Char(c),
+			Key::Char(c) => DlgKey::Char(Key::narrow(c).ok_or(())?),
 			Key::Alt(c) => DlgKey::Alt(c),
 			Key::Enter => DlgKey::Enter,
 			Key::Esc => DlgKey::Esc,

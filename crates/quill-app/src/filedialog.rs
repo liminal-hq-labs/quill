@@ -518,8 +518,8 @@ impl<M: Measure + Clone> App<M> {
 	/// Keys of a Yes or No box: `Some(true)` for Yes, `Some(false)` for No, `None` to stay.
 	fn ask_key(&mut self, k: Key, focus: u8, l1: Line, l2: Line) -> Option<bool> {
 		match k {
-			Key::Char(b'y' | b'Y') => Some(true),
-			Key::Char(b'n' | b'N') | Key::Esc => Some(false),
+			Key::Char('y' | 'Y') => Some(true),
+			Key::Char('n' | 'N') | Key::Esc => Some(false),
 			Key::Enter => Some(focus == 0),
 			Key::Tab | Key::BackTab | Key::Left | Key::Right => {
 				self.fd.boxed = FileBox::Ask(1 - focus.min(1), l1, l2);
@@ -540,10 +540,10 @@ impl<M: Measure + Clone> App<M> {
 	) -> Option<bool> {
 		match (k, retry) {
 			(Key::Esc, _) => Some(false),
-			(Key::Char(b'r' | b'R'), Some(_)) => Some(true),
-			(Key::Char(b'c' | b'C'), Some(_)) => Some(false),
-			(Key::Enter | Key::Char(b' '), Some(_)) => Some(focus == 0),
-			(Key::Enter | Key::Char(b' '), None) => Some(false),
+			(Key::Char('r' | 'R'), Some(_)) => Some(true),
+			(Key::Char('c' | 'C'), Some(_)) => Some(false),
+			(Key::Enter | Key::Char(' '), Some(_)) => Some(focus == 0),
+			(Key::Enter | Key::Char(' '), None) => Some(false),
 			(Key::Tab | Key::BackTab | Key::Left | Key::Right, Some(_)) => {
 				self.fd.boxed = FileBox::Say(retry, 1 - focus.min(1), l1, l2);
 				None

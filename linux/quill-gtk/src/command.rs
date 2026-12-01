@@ -47,7 +47,7 @@ pub fn type_text<M: Measure + Clone, S: Store + ?Sized, F: Files>(
 			'\t' => Key::Tab,
 			c if c.is_control() => continue,
 			c => match quill_tty::cp1252::encode(c) {
-				Some(b) => Key::Char(b),
+				Some(_) => Key::Char(c),
 				None => {
 					out.refused.push(c);
 					continue;
@@ -70,9 +70,9 @@ pub fn move_by_word<M: Measure + Clone, S: Store + ?Sized>(
 ) {
 	let at = app.caret();
 	let t = &app.doc().body;
-	let kind = |p: u32| match t.read_byte(s, p) {
-		None | Some(0x0D) => 2u8,
-		Some(b' ' | 0x09) => 1,
+	let kind = |p: u32| match t.char_at_raw(s, p) {
+		None | Some('\r') => 2u8,
+		Some(' ' | '\t') => 1,
 		_ => 0,
 	};
 	let to = if left {

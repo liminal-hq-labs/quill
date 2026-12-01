@@ -1255,7 +1255,7 @@ fn zoom_entry<M: Measure + Clone>(app: &App<M>, k: Key) -> bool {
 					.label
 					.split_once('&')
 					.and_then(|(_, rest)| rest.bytes().next())
-					.is_some_and(|m| m.eq_ignore_ascii_case(&c))
+					.is_some_and(|m| Key::narrow(c).is_some_and(|c| m.eq_ignore_ascii_case(&c)))
 		}),
 		_ => false,
 	}

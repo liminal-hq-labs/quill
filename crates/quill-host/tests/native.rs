@@ -18,7 +18,7 @@ fn setup(text: &str) -> (App, HostStore, MemFiles) {
 	app.reset(&mut s).unwrap();
 	app.set_native_dialogs(true);
 	for b in text.bytes() {
-		app.key(&mut s, &mut f, Key::Char(b));
+		app.key(&mut s, &mut f, Key::ansi(b));
 	}
 	(app, s, f)
 }
@@ -83,7 +83,7 @@ fn unsaved_changes_ask_before_new_open_and_exit_and_then_go_on() {
 		1,
 		"the new document is empty"
 	);
-	app.key(&mut s, &mut f, Key::Char(b'x'));
+	app.key(&mut s, &mut f, Key::Char('x'));
 	app.command(&mut s, &mut f, Command::Exit);
 	assert_eq!(app.take_dialog(), Some(Dialog::ConfirmSave(Command::Exit)));
 	assert!(!app.quit());
@@ -206,7 +206,7 @@ fn every_question_has_the_windows_words_and_yes_as_the_default() {
 		"Save the changes to (Untitled) before another document opens?"
 	);
 	assert!(app.save_as(&mut s, &mut f, b"letter.qld"));
-	app.key(&mut s, &mut f, Key::Char(b'y'));
+	app.key(&mut s, &mut f, Key::Char('y'));
 	assert_eq!(
 		ask(&app, Command::New),
 		"Save the changes to LETTER.QLD before a new document starts?"
@@ -245,9 +245,9 @@ fn yes_saves_and_goes_on_and_no_discards_and_goes_on() {
 	assert_eq!(body(&app, &s), "", "then the new document");
 	assert_eq!(app.name(), b"");
 	// A named document saves without asking for a name.
-	app.key(&mut s, &mut f, Key::Char(b'b'));
+	app.key(&mut s, &mut f, Key::Char('b'));
 	app.save_as(&mut s, &mut f, b"B.QLD");
-	app.key(&mut s, &mut f, Key::Char(b'c'));
+	app.key(&mut s, &mut f, Key::Char('c'));
 	app.command(&mut s, &mut f, Command::Exit);
 	assert_eq!(app.take_dialog(), Some(Dialog::ConfirmSave(Command::Exit)));
 	app.confirm_answered(&mut s, &mut f, Command::Exit, Answer::Cancel);
@@ -269,9 +269,9 @@ fn a_failed_save_as_keeps_the_old_name() {
 	let mut app = App::new();
 	app.reset(&mut s).unwrap();
 	app.set_native_dialogs(true);
-	app.key(&mut s, &mut f, Key::Char(b'a'));
+	app.key(&mut s, &mut f, Key::Char('a'));
 	assert!(app.save_as(&mut s, &mut f, b"OLD.QLD"));
-	app.key(&mut s, &mut f, Key::Char(b'b'));
+	app.key(&mut s, &mut f, Key::Char('b'));
 	f.no_close = true;
 	let r = app.save_as_chosen(&mut s, &mut f, b"NEW.RTF");
 	assert_eq!(
@@ -296,7 +296,7 @@ fn a_failed_save_as_keeps_the_old_name() {
 	f.no_close = true;
 	app.command(&mut s, &mut f, Command::SaveAs);
 	for b in b"OTHER.QLD" {
-		app.key(&mut s, &mut f, Key::Char(*b));
+		app.key(&mut s, &mut f, Key::ansi(*b));
 	}
 	app.key(&mut s, &mut f, Key::Enter);
 	assert_eq!(app.name(), b"KEEP.QLD");
@@ -432,7 +432,7 @@ fn spelling_notices_and_steps() {
 	// Cancel closes with no box.
 	app.key(&mut s, &mut f, Key::CtrlEnd);
 	for c in b" zzq" {
-		app.key(&mut s, &mut f, Key::Char(*c));
+		app.key(&mut s, &mut f, Key::ansi(*c));
 	}
 	app.key(&mut s, &mut f, Key::CtrlHome);
 	assert_eq!(app.spell_started(&mut s, &mut f), SpellStep::Next);
@@ -550,7 +550,7 @@ fn no_drops_the_changes_only_when_the_command_completes() {
 	app.open_chosen(&mut s, &mut f, b"IN.TXT").unwrap();
 	assert!(!app.modified());
 	// A file that cannot be read completes nothing.
-	app.key(&mut s, &mut f, Key::Char(b'!'));
+	app.key(&mut s, &mut f, Key::Char('!'));
 	app.confirm_answered(&mut s, &mut f, Command::Open, Answer::No);
 	app.take_dialog();
 	assert!(app.open_chosen(&mut s, &mut f, b"GONE.TXT").is_err());
@@ -565,9 +565,9 @@ fn no_drops_the_changes_only_when_the_command_completes() {
 	let mut s = HostStore::new();
 	let mut app = App::new();
 	app.reset(&mut s).unwrap();
-	app.key(&mut s, &mut f, Key::Char(b'x'));
+	app.key(&mut s, &mut f, Key::Char('x'));
 	app.command(&mut s, &mut f, Command::Open);
-	app.key(&mut s, &mut f, Key::Char(b'n'));
+	app.key(&mut s, &mut f, Key::Char('n'));
 	app.key(&mut s, &mut f, Key::Esc);
 	assert!(app.modified());
 }

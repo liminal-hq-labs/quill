@@ -53,6 +53,7 @@ pub mod widgets;
 
 use quill_core::doc::{cflag, CFmt, Doc, ListDef, ListLevel, PFmt, StoryKind};
 use quill_core::layout::{Line, Measure};
+use quill_core::pos::Pos;
 use quill_core::store::{ReadStore, Store};
 use quill_core::Error;
 use quill_dlg::widgets::Caret;
@@ -1216,6 +1217,18 @@ impl<M: Measure + Clone> App<M> {
 		(lo != hi).then_some((lo, hi.min(self.doc.body.len().saturating_sub(1))))
 	}
 
+	/// The positions of the bytes `[lo, hi)`: the stored offsets of the caret, a selection or a paragraph, made into `Pos` by the core.
+	fn span<S: ReadStore + ?Sized>(&self, s: &S, lo: u32, hi: u32) -> core::ops::Range<Pos> {
+		let t = &self.doc.body;
+		t.snap(s, lo)..t.snap(s, hi)
+	}
+
+	/// Deletes the bytes `[lo, hi)` as one edit; true when it was made.
+	fn delete_span<S: Store + ?Sized>(&mut self, s: &mut S, lo: u32, hi: u32, label: u8) -> bool {
+		let range = self.span(s, lo, hi);
+		self.doc.body.delete_range(s, range, label).is_ok()
+	}
+
 	/// Removes the selection (never the final paragraph mark) and puts the caret where it was. Returns true when it did.
 	fn delete_selection<S: Store + ?Sized>(&mut self, s: &mut S) -> bool {
 		let Some((lo, hi)) = self.selection() else {
@@ -1223,7 +1236,7 @@ impl<M: Measure + Clone> App<M> {
 			return false;
 		};
 		self.anchor = None;
-		if hi > lo && self.doc.body.delete(s, lo, hi - lo, label::DELETE).is_ok() {
+		if hi > lo && self.delete_span(s, lo, hi, label::DELETE) {
 			self.spell_note_edit(s, lo, hi - lo, 0);
 			self.caret = lo;
 			self.modified = true;
@@ -1233,13 +1246,13 @@ impl<M: Measure + Clone> App<M> {
 		}
 	}
 
-	fn insert<S: Store + ?Sized>(&mut self, s: &mut S, c: u8) {
+	fn insert<S: Store + ?Sized>(&mut self, s: &mut S, c: char) {
 		self.insert_next(s, c, None);
 	}
 
 	/// Inserts `c` at the caret. After a paragraph mark, `next` is the preset the new paragraph (the one the caret is in) takes, in the
 	/// same undo step as the mark.
-	fn insert_next<S: Store + ?Sized>(&mut self, s: &mut S, c: u8, next: Option<usize>) {
+	fn insert_next<S: Store + ?Sized>(&mut self, s: &mut S, c: char, next: Option<usize>) {
 		if self.selection().is_some() {
 			self.end_typing();
 			self.doc.body.begin_group(label::TYPING);
@@ -1264,21 +1277,19 @@ impl<M: Measure + Clone> App<M> {
 		self.want_x = -1;
 		// Overtype replaces the character after the caret, except a paragraph mark.
 		if self.overtype
-			&& c != 0x0D
+			&& c != '\r'
 			&& self.caret + 1 < self.doc.body.len()
-			&& self.doc.body.read_byte(s, self.caret) != Some(0x0D)
-			&& self
-				.doc
-				.body
-				.delete(s, self.caret, 1, label::TYPING)
-				.is_ok()
+			&& self.doc.body.char_at_raw(s, self.caret) != Some('\r')
+			&& self.delete_span(s, self.caret, self.caret + 1, label::TYPING)
 		{
 			self.spell_note_edit(s, self.caret, 1, 0);
 		}
+		let at = self.doc.body.snap(s, self.caret);
+		let mut one = [0u8; 4];
 		match self
 			.doc
 			.body
-			.insert(s, self.caret, &[c], cfmt, pfmt, label::TYPING)
+			.insert_str(s, at, c.encode_utf8(&mut one), cfmt, pfmt, label::TYPING)
 		{
 			Ok(()) => {
 				self.spell_note_edit(s, self.caret, 0, 1);
@@ -1290,7 +1301,7 @@ impl<M: Measure + Clone> App<M> {
 				.set("There is not enough memory to complete this operation."),
 			Err(_) => self.msg.set("The document is too large for Quill."),
 		}
-		if c == 0x0D {
+		if c == '\r' {
 			self.clear_start_flags(s, para_start, caret_before);
 			if let Some(n) = next {
 				let at = self.caret;
@@ -1340,7 +1351,7 @@ impl<M: Measure + Clone> App<M> {
 	/// where it is the format of the character at the caret (the paragraph's own mark when it is empty), never the previous paragraph's.
 	pub(crate) fn typing_cfmt_at<S: ReadStore + ?Sized>(&self, s: &S, pos: u32) -> u16 {
 		let t = &self.doc.body;
-		let at_start = pos == 0 || t.read_byte(s, pos - 1) == Some(0x0D);
+		let at_start = pos == 0 || t.char_at_raw(s, pos - 1) == Some('\r');
 		let from = if at_start { pos } else { pos - 1 };
 		t.cfmt_at(s, from)
 			.or_else(|| t.cfmt_at(s, pos.saturating_sub(1)))
@@ -1354,7 +1365,7 @@ impl<M: Measure + Clone> App<M> {
 			self.delete_selection(s);
 			return;
 		}
-		if self.doc.body.delete(s, pos, 1, label::DELETE).is_ok() {
+		if self.delete_span(s, pos, pos + 1, label::DELETE) {
 			self.spell_note_edit(s, pos, 1, 0);
 			self.caret = pos;
 			self.modified = true;
@@ -1390,7 +1401,7 @@ impl<M: Measure + Clone> App<M> {
 
 	/// Delete: at the end of a paragraph it joins the next one to it; elsewhere it removes the character after the caret.
 	fn delete_forward<S: Store + ?Sized>(&mut self, s: &mut S) {
-		if self.doc.body.read_byte(s, self.caret) == Some(0x0D) {
+		if self.doc.body.char_at_raw(s, self.caret) == Some('\r') {
 			self.join_paragraphs(s, self.caret);
 		} else {
 			self.delete(s, self.caret);
@@ -1408,16 +1419,20 @@ impl<M: Measure + Clone> App<M> {
 			.then(|| self.doc.body.pfmt_at(s, mark))
 			.flatten();
 		// An empty paragraph joined to the one above leaves the upper paragraph's mark as it was, so Enter then Backspace is a round trip.
-		let mark_cf = (first < mark && self.doc.body.read_byte(s, mark + 1) == Some(0x0D))
+		let mark_cf = (first < mark && self.doc.body.char_at_raw(s, mark + 1) == Some('\r'))
 			.then(|| self.doc.body.cfmt_at(s, mark))
 			.flatten();
 		self.doc.body.begin_group(label::DELETE);
-		if self.doc.body.delete(s, mark, 1, label::DELETE).is_ok() {
+		if self.delete_span(s, mark, mark + 1, label::DELETE) {
 			self.spell_note_edit(s, mark, 1, 0);
 			self.caret = mark;
 			self.modified = true;
 			if let Some(cf) = mark_cf {
-				let _ = self.doc.body.set_cfmt(s, mark, 1, cf, label::PARA_FORMAT);
+				let range = self.span(s, mark, mark + 1);
+				let _ = self
+					.doc
+					.body
+					.set_cfmt_range(s, range, cf, label::PARA_FORMAT);
 			}
 			if let (Some(pf), Some(end)) = (keep, self.para_mark(s, first)) {
 				let _ = self
@@ -1470,7 +1485,7 @@ impl<M: Measure + Clone> App<M> {
 		let cur = StoryKind::from_u8(self.view).unwrap_or(StoryKind::Body);
 		if self.view != 0 {
 			// Back to the body: a story holding only its paragraph mark is empty.
-			if self.doc.body.len() == 1 && self.doc.body.read_byte(s, 0) == Some(0x0D) {
+			if self.doc.body.len() == 1 && self.doc.body.char_at_raw(s, 0) == Some('\r') {
 				self.doc.body.clear(s);
 			}
 			self.swap_view(s, cur);
@@ -1838,7 +1853,11 @@ impl<M: Measure + Clone> App<M> {
 					new.flags = if all { c.flags & !bit } else { c.flags | bit };
 				}
 				if let Ok(idx) = self.doc.cfmts.intern(s, new) {
-					let _ = self.doc.body.set_cfmt(s, pos, len, idx, label::CHAR_FORMAT);
+					let range = self.span(s, pos, pos + len);
+					let _ = self
+						.doc
+						.body
+						.set_cfmt_range(s, range, idx, label::CHAR_FORMAT);
 				}
 				at = pos + len;
 			}
@@ -1943,7 +1962,7 @@ impl<M: Measure + Clone> App<M> {
 				caret,
 			} => self.key_prompt(s, f, k, kind, (buf, len, caret)),
 			Mode::About => {
-				if matches!(k, Key::Enter | Key::Esc | Key::Char(b' ')) {
+				if matches!(k, Key::Enter | Key::Esc | Key::Char(' ')) {
 					self.mode = Mode::Edit;
 				}
 			}
@@ -1956,8 +1975,8 @@ impl<M: Measure + Clone> App<M> {
 			Mode::Recover(ask, focus) => self.key_recover(s, f, k, ask, focus),
 			Mode::Confirm(c, focus) => {
 				let answer = match k {
-					Key::Char(b'y' | b'Y') => Some(0),
-					Key::Char(b'n' | b'N') => Some(1),
+					Key::Char('y' | 'Y') => Some(0),
+					Key::Char('n' | 'N') => Some(1),
 					Key::Esc => Some(2),
 					Key::Enter => Some(focus),
 					Key::Tab | Key::Right => {
@@ -2078,20 +2097,25 @@ impl<M: Measure + Clone> App<M> {
 		}
 		self.eol_at = NO_EOL;
 		match k {
-			Key::Char(c) => self.insert(s, c),
+			Key::Char(c) => {
+				// The character is typed when Windows-1252 has a form for it, and refused otherwise (LNX-14).
+				if Key::narrow(c).is_some() {
+					self.insert(s, c);
+				}
+			}
 			Key::Tab | Key::BackTab if self.selected_picture(s).is_some() => {
 				if let Some(p) = self.neighbour_picture(s, k == Key::Tab) {
 					self.select_picture(s, p);
 				}
 			}
 			Key::BackTab => {}
-			Key::Tab => self.insert(s, 0x09),
+			Key::Tab => self.insert(s, '\t'),
 			Key::Enter => {
 				let pf = self.para_pfmt(s, self.caret);
-				let at_end = self.doc.body.read_byte(s, self.caret) == Some(0x0D);
+				let at_end = self.doc.body.char_at_raw(s, self.caret) == Some('\r');
 				let empty = at_end
 					&& (self.caret == 0
-						|| self.doc.body.read_byte(s, self.caret - 1) == Some(0x0D));
+						|| self.doc.body.char_at_raw(s, self.caret - 1) == Some('\r'));
 				if pf.flags & 5 != 0 && empty && self.selection().is_none() {
 					self.end_list(s);
 				} else {
@@ -2104,7 +2128,7 @@ impl<M: Measure + Clone> App<M> {
 					} else {
 						None
 					};
-					self.insert_next(s, 0x0D, next);
+					self.insert_next(s, '\r', next);
 				}
 			}
 			Key::Backspace if self.selection().is_some() => self.delete(s, self.caret),
@@ -2256,8 +2280,10 @@ impl<M: Measure + Clone> App<M> {
 				}
 			}
 			Key::Char(c) => {
-				let c = c.to_ascii_lowercase();
-				if let Some(i) = paint::item_for_mnemonic(menu, c, recents as usize, !self.native) {
+				let c = Key::narrow(c).map(|b| b.to_ascii_lowercase());
+				if let Some(i) = c
+					.and_then(|c| paint::item_for_mnemonic(menu, c, recents as usize, !self.native))
+				{
 					self.mode = Mode::Edit;
 					self.run_slot(s, f, items, recents as usize, i);
 				}

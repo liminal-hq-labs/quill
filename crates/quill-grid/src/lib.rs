@@ -190,14 +190,25 @@ impl<const ROWS: usize> Grid<ROWS> {
 	}
 }
 
-const HIGH: [char; 128] = [
-	'Ç', 'ü', 'é', 'â', 'ä', 'à', 'å', 'ç', 'ê', 'ë', 'è', 'ï', 'î', 'ì', 'Ä', 'Å', 'É', 'æ', 'Æ',
-	'ô', 'ö', 'ò', 'û', 'ù', 'ÿ', 'Ö', 'Ü', '¢', '£', '¥', '₧', 'ƒ', 'á', 'í', 'ó', 'ú', 'ñ', 'Ñ',
-	'ª', 'º', '¿', '⌐', '¬', '½', '¼', '¡', '«', '»', '░', '▒', '▓', '│', '┤', '╡', '╢', '╖', '╕',
-	'╣', '║', '╗', '╝', '╜', '╛', '┐', '└', '┴', '┬', '├', '─', '┼', '╞', '╟', '╚', '╔', '╩', '╦',
-	'╠', '═', '╬', '╧', '╨', '╤', '╥', '╙', '╘', '╒', '╓', '╫', '╪', '┘', '┌', '█', '▄', '▌', '▐',
-	'▀', 'α', 'ß', 'Γ', 'π', 'Σ', 'σ', 'µ', 'τ', 'Φ', 'Θ', 'Ω', 'δ', '∞', 'φ', 'ε', '∩', '≡', '±',
-	'≥', '≤', '⌠', '⌡', '÷', '≈', '°', '∙', '·', '√', 'ⁿ', '²', '■', '\u{a0}',
+/// The characters of CP437 0x80 to 0xFF, two bytes each (all are in the Basic Multilingual Plane): a Windows 3.x data segment counts them.
+#[rustfmt::skip]
+const HIGH: [u16; 128] = [
+	'Ç' as u16, 'ü' as u16, 'é' as u16, 'â' as u16, 'ä' as u16, 'à' as u16, 'å' as u16, 'ç' as u16,
+	'ê' as u16, 'ë' as u16, 'è' as u16, 'ï' as u16, 'î' as u16, 'ì' as u16, 'Ä' as u16, 'Å' as u16,
+	'É' as u16, 'æ' as u16, 'Æ' as u16, 'ô' as u16, 'ö' as u16, 'ò' as u16, 'û' as u16, 'ù' as u16,
+	'ÿ' as u16, 'Ö' as u16, 'Ü' as u16, '¢' as u16, '£' as u16, '¥' as u16, '₧' as u16, 'ƒ' as u16,
+	'á' as u16, 'í' as u16, 'ó' as u16, 'ú' as u16, 'ñ' as u16, 'Ñ' as u16, 'ª' as u16, 'º' as u16,
+	'¿' as u16, '⌐' as u16, '¬' as u16, '½' as u16, '¼' as u16, '¡' as u16, '«' as u16, '»' as u16,
+	'░' as u16, '▒' as u16, '▓' as u16, '│' as u16, '┤' as u16, '╡' as u16, '╢' as u16, '╖' as u16,
+	'╕' as u16, '╣' as u16, '║' as u16, '╗' as u16, '╝' as u16, '╜' as u16, '╛' as u16, '┐' as u16,
+	'└' as u16, '┴' as u16, '┬' as u16, '├' as u16, '─' as u16, '┼' as u16, '╞' as u16, '╟' as u16,
+	'╚' as u16, '╔' as u16, '╩' as u16, '╦' as u16, '╠' as u16, '═' as u16, '╬' as u16, '╧' as u16,
+	'╨' as u16, '╤' as u16, '╥' as u16, '╙' as u16, '╘' as u16, '╒' as u16, '╓' as u16, '╫' as u16,
+	'╪' as u16, '┘' as u16, '┌' as u16, '█' as u16, '▄' as u16, '▌' as u16, '▐' as u16, '▀' as u16,
+	'α' as u16, 'ß' as u16, 'Γ' as u16, 'π' as u16, 'Σ' as u16, 'σ' as u16, 'µ' as u16, 'τ' as u16,
+	'Φ' as u16, 'Θ' as u16, 'Ω' as u16, 'δ' as u16, '∞' as u16, 'φ' as u16, 'ε' as u16, '∩' as u16,
+	'≡' as u16, '±' as u16, '≥' as u16, '≤' as u16, '⌠' as u16, '⌡' as u16, '÷' as u16, '≈' as u16,
+	'°' as u16, '∙' as u16, '·' as u16, '√' as u16, 'ⁿ' as u16, '²' as u16, '■' as u16, '\u{a0}' as u16,
 ];
 
 /// The character a golden dump shows for a CP437 code: [`cp437`], and for the glyphs a dialog draws its file types and scroll bars with
@@ -220,7 +231,10 @@ pub fn cp437(b: u8) -> char {
 	match b {
 		0x07 => '•',
 		0x20..=0x7E => char::from(b),
-		0x80..=0xFF => HIGH.get(usize::from(b - 0x80)).copied().unwrap_or('?'),
+		0x80..=0xFF => HIGH
+			.get(usize::from(b - 0x80))
+			.and_then(|u| char::from_u32(u32::from(*u)))
+			.unwrap_or('?'),
 		_ => ' ',
 	}
 }

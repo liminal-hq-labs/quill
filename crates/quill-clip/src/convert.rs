@@ -306,7 +306,7 @@ fn read_text<S: Store + ?Sized>(
 /// The readers add a final paragraph mark when the source had none. A fragment copied from inside a paragraph must not have one.
 fn finish<S: Store + ?Sized>(s: &mut S, out: &mut Doc, ended: bool) -> Result<(), ClipError> {
 	let len = out.body.len();
-	if !ended && len > 0 && out.body.read_byte(s, len - 1) == Some(0x0D) {
+	if !ended && len > 0 && out.body.char_at_raw(s, len - 1) == Some('\r') {
 		out.body.delete(s, len - 1, 1, 0)?;
 		out.body.forget_history(s);
 	}

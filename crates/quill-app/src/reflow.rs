@@ -498,7 +498,7 @@ impl<M: Measure + Clone> App<M> {
 		let mut k = r.last_where(&*s, |c| c.pos <= d.lo);
 		// A boundary that is not after a paragraph mark is only the end of a text that had none.
 		let at_edge = r.rec(&*s, k).pos == d.lo;
-		if at_edge && d.lo > 0 && self.doc.body.read_byte(&*s, d.lo - 1) != Some(0x0D) {
+		if at_edge && d.lo > 0 && self.doc.body.char_at_raw(&*s, d.lo - 1) != Some('\r') {
 			k = k.saturating_sub(1);
 		}
 		let start = r.rec(&*s, k);

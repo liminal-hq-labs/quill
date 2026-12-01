@@ -590,11 +590,12 @@ pub struct Env {
 /// The document's text, paragraphs separated by a line feed: what a test compares.
 pub fn document_text(doc: &Document) -> String {
 	doc.read(|app, s| {
-		let end = app.doc().body.len().saturating_sub(1);
-		(0..end)
-			.map(|p| match app.doc().body.read_byte(s, p).unwrap_or(b' ') {
-				b'\r' | b'\n' => '\n',
-				b => quill_tty::cp1252::decode(b),
+		let t = &app.doc().body;
+		let end = t.snap(s, t.len().saturating_sub(1));
+		t.chars(s, t.start()..end)
+			.map(|(_, c)| match c {
+				'\r' | '\n' => '\n',
+				c => c,
 			})
 			.collect()
 	})

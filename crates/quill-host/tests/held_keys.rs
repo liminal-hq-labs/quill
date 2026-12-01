@@ -43,7 +43,7 @@ fn a_held_toggle_acts_once() {
 		(b'u', Command::Underline),
 	] {
 		let mut e = editor();
-		press(&mut e, &[Key::Char(b'a'), Key::Char(b'b'), Key::Ctrl(b'a')]);
+		press(&mut e, &[Key::Char('a'), Key::Char('b'), Key::Ctrl(b'a')]);
 		// An even number of repeats after the press: the old behaviour would end with it off again.
 		hold(&mut e, Key::Ctrl(key), 30);
 		assert!(on(&e, command), "{command:?} is on after one press held");
@@ -59,7 +59,7 @@ fn a_held_toggle_acts_once() {
 #[test]
 fn a_held_alignment_or_insert_acts_once() {
 	let mut e = editor();
-	press(&mut e, &[Key::Char(b'a')]);
+	press(&mut e, &[Key::Char('a')]);
 	hold(&mut e, Key::Ctrl(b'e'), 10);
 	assert!(on(&e, Command::Align(1)));
 	assert!(!e.0.key_repeats(Key::Insert));
@@ -70,7 +70,7 @@ fn a_held_alignment_or_insert_acts_once() {
 #[test]
 fn a_held_text_key_types_repeatedly() {
 	let mut e = editor();
-	hold(&mut e, Key::Char(b'a'), 29);
+	hold(&mut e, Key::Char('a'), 29);
 	assert_eq!(e.0.caret(), 30);
 }
 
@@ -80,10 +80,10 @@ fn held_arrows_and_backspace_repeat() {
 	press(
 		&mut e,
 		&[
-			Key::Char(b'a'),
-			Key::Char(b'b'),
-			Key::Char(b'c'),
-			Key::Char(b'd'),
+			Key::Char('a'),
+			Key::Char('b'),
+			Key::Char('c'),
+			Key::Char('d'),
 		],
 	);
 	hold(&mut e, Key::Left, 2);
@@ -114,6 +114,6 @@ fn a_held_key_in_a_menu_moves_but_does_not_choose() {
 	press(&mut e, &[Key::F(10)]);
 	assert!(e.0.key_repeats(Key::Down));
 	assert!(!e.0.key_repeats(Key::Enter));
-	assert!(!e.0.key_repeats(Key::Char(b'o')));
+	assert!(!e.0.key_repeats(Key::Char('o')));
 	assert!(!e.0.key_repeats(Key::Esc));
 }

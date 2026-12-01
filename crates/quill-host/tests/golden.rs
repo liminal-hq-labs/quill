@@ -465,7 +465,7 @@ proptest! {
 		let mut g = quill_grid::Grid::<25>::new(0);
 		for c in codes {
 			let k = match c {
-				0..=7 => Key::Char(b'a' + c),
+				0..=7 => Key::ansi(b'a' + c),
 				8 => Key::Enter,
 				9 => Key::Backspace,
 				10 => Key::Delete,
@@ -487,7 +487,7 @@ proptest! {
 			quill_app::draw(&app, &s, &mut g);
 			let body = &app.doc().body;
 			prop_assert!(!body.is_empty());
-			prop_assert_eq!(body.read_byte(&s, body.len() - 1), Some(0x0D));
+			prop_assert_eq!(body.char_at_raw(&s, body.len() - 1), Some('\r'));
 		}
 	}
 }

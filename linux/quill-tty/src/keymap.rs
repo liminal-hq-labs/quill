@@ -48,7 +48,7 @@ pub fn map_key(ev: &KeyEvent) -> Option<Key> {
 			.then(|| Key::Ctrl(c.to_ascii_lowercase() as u8)),
 		KeyCode::Char(c) => cp1252::encode(c)
 			.filter(|b| *b >= 0x20 && *b != 0x7F)
-			.map(Key::Char),
+			.map(|_| Key::Char(c)),
 		KeyCode::Enter => Some(Key::Enter),
 		KeyCode::Tab if !ctrl => Some(Key::Tab),
 		KeyCode::BackTab => Some(Key::BackTab),
@@ -88,7 +88,7 @@ pub fn paste_keys(text: &str) -> Vec<Key> {
 			c => out.extend(
 				cp1252::encode(c)
 					.filter(|b| *b >= 0x20 && *b != 0x7F)
-					.map(Key::Char),
+					.map(|_| Key::Char(c)),
 			),
 		}
 	}
@@ -110,7 +110,7 @@ mod tests {
 		}
 		assert_eq!(
 			map_key(&ev(KeyCode::Char('0'), KeyModifiers::NONE)),
-			Some(Key::Char(b'0'))
+			Some(Key::Char('0'))
 		);
 		assert_eq!(map_key(&ev(KeyCode::Char('1'), KeyModifiers::ALT)), None);
 	}
@@ -118,13 +118,13 @@ mod tests {
 	#[test]
 	fn plain_and_shifted_keys() {
 		let n = KeyModifiers::NONE;
-		assert_eq!(map_key(&ev(KeyCode::Char('a'), n)), Some(Key::Char(b'a')));
+		assert_eq!(map_key(&ev(KeyCode::Char('a'), n)), Some(Key::Char('a')));
 		assert_eq!(
 			map_key(&ev(KeyCode::Char('A'), KeyModifiers::SHIFT)),
-			Some(Key::Char(b'A'))
+			Some(Key::Char('A'))
 		);
-		assert_eq!(map_key(&ev(KeyCode::Char('é'), n)), Some(Key::Char(0xE9)));
-		assert_eq!(map_key(&ev(KeyCode::Char('€'), n)), Some(Key::Char(0x80)));
+		assert_eq!(map_key(&ev(KeyCode::Char('é'), n)), Some(Key::Char('é')));
+		assert_eq!(map_key(&ev(KeyCode::Char('€'), n)), Some(Key::Char('€')));
 		assert_eq!(map_key(&ev(KeyCode::Char('Ω'), n)), None);
 		assert_eq!(
 			map_key(&ev(KeyCode::Left, KeyModifiers::SHIFT)),
@@ -164,14 +164,14 @@ mod tests {
 		k.kind = KeyEventKind::Release;
 		assert_eq!(map_key(&k), None);
 		k.kind = KeyEventKind::Repeat;
-		assert_eq!(map_key(&k), Some(Key::Char(b'a')));
+		assert_eq!(map_key(&k), Some(Key::Char('a')));
 	}
 
 	#[test]
 	fn pasted_text_becomes_keys() {
 		assert_eq!(
 			paste_keys("a\r\nb\tΩ"),
-			vec![Key::Char(b'a'), Key::Enter, Key::Char(b'b'), Key::Tab]
+			vec![Key::Char('a'), Key::Enter, Key::Char('b'), Key::Tab]
 		);
 	}
 }

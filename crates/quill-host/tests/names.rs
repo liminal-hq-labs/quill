@@ -17,7 +17,7 @@ fn a_saved_name_keeps_its_case_everywhere() {
 	let mut f = MemFiles::default();
 	let mut app = App::new();
 	app.reset(&mut s).unwrap();
-	app.key(&mut s, &mut f, Key::Char(b'x'));
+	app.key(&mut s, &mut f, Key::Char('x'));
 	assert!(app.save_as(&mut s, &mut f, b"D:\\Scott Sample.qld"));
 	assert_eq!(
 		app.name(),

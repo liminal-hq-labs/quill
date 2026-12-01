@@ -28,7 +28,7 @@ fn setup(udc: Option<&[u8]>) -> (App, HostStore, MemFiles) {
 
 fn type_text(app: &mut App, s: &mut HostStore, f: &mut MemFiles, text: &str) {
 	for b in text.bytes() {
-		app.key(s, f, Key::Char(b));
+		app.key(s, f, Key::ansi(b));
 	}
 }
 

@@ -72,7 +72,7 @@ impl Rig {
 	fn type_(&mut self, text: &str) {
 		self.quiet = 0;
 		for b in text.bytes() {
-			self.app.key(&mut self.s, &mut self.f, Key::Char(b));
+			self.app.key(&mut self.s, &mut self.f, Key::ansi(b));
 		}
 		// A shell's idle loop looks at least twice a second, so the interval starts at the first key.
 		self.pass(&mut || false);

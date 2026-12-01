@@ -90,7 +90,7 @@ pub extern "C" fn w16_main(_hinst: u32, _hprev: u32, show: u32) -> u32 {
 	let mut f = NoFiles;
 	let mut app = App::new();
 	let _ = app.reset(&mut s);
-	app.key(&mut s, &mut f, Key::Char(show as u8));
+	app.key(&mut s, &mut f, Key::ansi(show as u8));
 	let mut g = Grid::<25>::new(0);
 	quill_app::draw(&app, &s, &mut g);
 	g.get(1, 1).map_or(0, |c| u32::from(c.ch))

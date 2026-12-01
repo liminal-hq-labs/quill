@@ -25,7 +25,7 @@ fn type_text(app: &mut App, s: &mut HostStore, f: &mut MemFiles, text: &str) {
 	for b in text.bytes() {
 		match b {
 			b'\n' => app.key(s, f, Key::Enter),
-			_ => app.key(s, f, Key::Char(b)),
+			_ => app.key(s, f, Key::ansi(b)),
 		}
 	}
 }
@@ -110,7 +110,7 @@ fn the_word_being_typed_waits_for_the_caret_to_leave_it() {
 	// Typing a letter into a marked word drops its mark at once.
 	app.key(&mut s, &mut f, Key::Left);
 	app.key(&mut s, &mut f, Key::Left);
-	app.key(&mut s, &mut f, Key::Char(b'x'));
+	app.key(&mut s, &mut f, Key::Char('x'));
 	assert!(marks(&app, &s).is_empty());
 	// Moving away from the word that is still misspelt marks it again.
 	app.key(&mut s, &mut f, Key::CtrlEnd);
@@ -146,8 +146,8 @@ fn the_f7_rules_hold_capitals_digits_the_user_dictionary_and_ignore_all() {
 	assert!(app.spell_ignore_at(&mut s, at));
 	settle(&mut app, &mut s, &mut f);
 	assert!(marks(&app, &s).is_empty());
-	app.key(&mut s, &mut f, Key::Char(b'w'));
-	app.key(&mut s, &mut f, Key::Char(b' '));
+	app.key(&mut s, &mut f, Key::Char('w'));
+	app.key(&mut s, &mut f, Key::Char(' '));
 	type_text(&mut app, &mut s, &mut f, "blorb ");
 	settle(&mut app, &mut s, &mut f);
 	assert_eq!(words_of(&app, &s), ["blorb"]);
@@ -317,7 +317,7 @@ proptest! {
 		}
 		// The caret goes to the end after a boundary so no word is being typed, and the scanner finishes.
 		app.key(&mut s, &mut f, Key::CtrlEnd);
-		app.key(&mut s, &mut f, Key::Char(b' '));
+		app.key(&mut s, &mut f, Key::Char(' '));
 		settle(&mut app, &mut s, &mut f);
 		let live = marks(&app, &s);
 		let want = f7_words(&mut app, &mut s, &mut f);

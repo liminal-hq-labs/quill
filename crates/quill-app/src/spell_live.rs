@@ -448,7 +448,7 @@ impl<M: Measure + Clone> App<M> {
 		let mut buf = [0u8; MAX_WORD];
 		let len = usize::from(m.len);
 		let ok = len <= MAX_WORD
-			&& (0..len).all(|k| match self.doc.body.read_byte(s, m.start + k as u32) {
+			&& (0..len).all(|k| match self.latin_at(s, m.start + k as u32) {
 				Some(b) => {
 					if let Some(d) = buf.get_mut(k) {
 						*d = if b == 0x92 { b'\'' } else { b };
@@ -473,10 +473,10 @@ impl<M: Measure + Clone> App<M> {
 			let Some(q) = p.checked_sub(1) else {
 				break;
 			};
-			let b = self.doc.body.read_byte(s, q);
+			let b = self.latin_at(s, q);
 			let inner = matches!(b, Some(b'\'' | 0x92))
 				&& q.checked_sub(1)
-					.and_then(|r| self.doc.body.read_byte(s, r))
+					.and_then(|r| self.latin_at(s, r))
 					.is_some_and(wordish);
 			if b.is_some_and(wordish) || inner {
 				p = q;
@@ -493,9 +493,9 @@ impl<M: Measure + Clone> App<M> {
 			if p >= total {
 				break;
 			}
-			let b = self.doc.body.read_byte(s, p);
-			let inner = matches!(b, Some(b'\'' | 0x92))
-				&& self.doc.body.read_byte(s, p + 1).is_some_and(wordish);
+			let b = self.latin_at(s, p);
+			let inner =
+				matches!(b, Some(b'\'' | 0x92)) && self.latin_at(s, p + 1).is_some_and(wordish);
 			if b.is_some_and(wordish) || inner {
 				p += 1;
 			} else {
@@ -528,7 +528,7 @@ impl<M: Measure + Clone> App<M> {
 			let dh = dh.min(total);
 			let in_word = dh
 				.checked_sub(1)
-				.and_then(|q| self.doc.body.read_byte(s, q))
+				.and_then(|q| self.latin_at(s, q))
 				.is_some_and(wordish);
 			// The edit's own end takes in the word that starts there; the edge of the screen only the word it is in the middle of.
 			let hi = if in_word || dh == l.dirty.1.min(total) {
@@ -694,7 +694,7 @@ impl<M: Measure + Clone> App<M> {
 			return 0;
 		}
 		for (k, d) in out.iter_mut().take(n).enumerate() {
-			*d = self.doc.body.read_byte(s, st + k as u32).unwrap_or(b' ');
+			*d = self.latin_at(s, st + k as u32).unwrap_or(b' ');
 		}
 		n
 	}

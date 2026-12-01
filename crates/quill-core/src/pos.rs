@@ -98,7 +98,18 @@ impl<const PC: usize, const BC: usize, const UC: usize> Text<PC, BC, UC> {
 
 	/// The character at `pos`; `None` at the end. An inline object reads as U+0001.
 	pub fn char_at<S: ReadStore + ?Sized>(&self, s: &S, pos: Pos) -> Option<char> {
-		self.char_in(s, pos, UTF8)
+		if UTF8 {
+			self.char_in(s, pos, true)
+		} else {
+			self.read_byte(s, pos.0).map(cp1252::to_char)
+		}
+	}
+
+	/// The character at the byte offset `raw`, for the callers that keep offsets as numbers (the caret, a line's start, a stored range):
+	/// the character `raw` falls in, `None` at or past the end. It is [`Text::snap`] then [`Text::char_at`], so it never reads half a character.
+	#[inline(never)]
+	pub fn char_at_raw<S: ReadStore + ?Sized>(&self, s: &S, raw: u32) -> Option<char> {
+		self.char_at(s, self.snap(s, raw))
 	}
 
 	/// The characters in `range`, each with its position.
@@ -256,23 +267,21 @@ impl<const PC: usize, const BC: usize, const UC: usize> Text<PC, BC, UC> {
 
 	/// [`Text::char_at`] for a story holding UTF-8 when `utf8`.
 	#[doc(hidden)]
+	#[inline(never)]
 	pub fn char_in<S: ReadStore + ?Sized>(&self, s: &S, pos: Pos, utf8: bool) -> Option<char> {
-		let mut buf = [0u8; 4];
-		let got = self.read(s, pos.0, &mut buf);
-		let first = *buf.first()?;
-		if got == 0 {
-			return None;
-		}
+		let first = self.read_byte(s, pos.0)?;
 		if !utf8 {
 			return Some(cp1252::to_char(first));
 		}
 		let want = match first {
-			0x00..=0x7F => 1,
+			0x00..=0x7F => return Some(char::from(first)),
 			0xC0..=0xDF => 2,
 			0xE0..=0xEF => 3,
 			0xF0..=0xF7 => 4,
 			_ => return Some('\u{FFFD}'),
 		};
+		let mut buf = [0u8; 4];
+		let got = self.read(s, pos.0, &mut buf);
 		Some(
 			buf.get(..want.min(got))
 				.and_then(|b| core::str::from_utf8(b).ok())

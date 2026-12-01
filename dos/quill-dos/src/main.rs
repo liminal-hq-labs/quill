@@ -689,7 +689,7 @@ fn run_gfx(want: Graphics, kept: &Kept) -> Result<i32, &'static str> {
 					Some(match b {
 						b'|' => Key::Enter,
 						b'<' => Key::Backspace,
-						c => Key::Char(*c),
+						c => Key::ansi(*c),
 					})
 				}
 				None => break,

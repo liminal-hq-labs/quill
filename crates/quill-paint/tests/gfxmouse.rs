@@ -441,7 +441,7 @@ fn clicking_a_field_gives_it_the_focus_and_the_keys_then_type_there() {
 	r.click(second);
 	let o = r.overlay();
 	assert!(o.widgets()[edits[1]].focus && !o.widgets()[edits[0]].focus);
-	r.key(Key::Char(b'z'));
+	r.key(Key::Char('z'));
 	let o = r.overlay();
 	assert_eq!(o.widgets()[edits[1]].bytes(), b"z");
 	// The caret stays at the end of what the field holds, wherever it was clicked.
@@ -469,7 +469,7 @@ fn check_boxes_toggle_on_release_and_buttons_find_the_text() {
 			.unwrap(),
 	);
 	for c in b"Dear" {
-		r.key(Key::Char(*c));
+		r.key(Key::ansi(*c));
 	}
 	r.click(r.widget(b"Find Next").1);
 	assert!(r.app.selection().is_some(), "Find Next ran");
@@ -505,7 +505,7 @@ fn radio_buttons_and_check_boxes_in_the_fonts_dialog() {
 #[test]
 fn the_save_changes_question_answers_to_its_buttons() {
 	let mut r = Rig::doc("plain.qld");
-	r.key(Key::Char(b'x'));
+	r.key(Key::Char('x'));
 	r.app.command(&mut r.s, &mut r.f, Command::Exit);
 	r.click(r.widget(b"Cancel").1);
 	assert!(
@@ -538,7 +538,7 @@ fn a_suggestion_is_selected_by_a_click_and_taken_by_a_double_click() {
 	] {
 		let (mut app, mut s, mut f) = new_app();
 		for c in format!("The {word} fox").bytes() {
-			app.key(&mut s, &mut f, Key::Char(c));
+			app.key(&mut s, &mut f, Key::ansi(c));
 		}
 		f.files.insert("EN_CA.DIC".to_string(), dic.clone());
 		app.key(&mut s, &mut f, Key::CtrlHome);
@@ -577,13 +577,11 @@ fn a_suggestion_is_selected_by_a_click_and_taken_by_a_double_click() {
 	r.tick += 2;
 	r.down(first.0, first.1);
 	r.up(first.0, first.1);
-	let mut text = Vec::new();
-	for i in 0..r.app.doc().body.len() {
-		if let Some(b) = r.app.doc().body.read_byte(&r.s, i) {
-			text.push(b);
-		}
-	}
-	let text = String::from_utf8_lossy(&text).to_string();
+	let body = &r.app.doc().body;
+	let text: String = body
+		.chars(&r.s, body.start()..body.end())
+		.map(|(_, c)| c)
+		.collect();
 	assert!(
 		!text.contains(word) && text.contains(&*String::from_utf8_lossy(&chosen)),
 		"{word} became {}: {text}",
@@ -1245,7 +1243,7 @@ fn caret_of(r: &Rig, which: usize) -> (usize, usize) {
 
 fn type_into(r: &mut Rig, text: &[u8]) {
 	for c in text {
-		r.key(Key::Char(*c));
+		r.key(Key::ansi(*c));
 	}
 }
 
@@ -1272,7 +1270,7 @@ fn a_click_in_a_field_puts_the_caret_between_the_characters_and_the_keys_edit_th
 	r.click((rect.left + 1, y));
 	assert_eq!(caret_of(&r, 0).0, 0);
 	// The keys act at the caret.
-	r.key(Key::Char(b'>'));
+	r.key(Key::Char('>'));
 	r.key(Key::Right);
 	r.key(Key::Right);
 	r.key(Key::Delete);
@@ -1304,7 +1302,7 @@ fn a_drag_selects_text_and_typing_replaces_it_and_a_double_click_selects_a_word(
 		(8, 2),
 		"caret where the drag ended, anchor where it began"
 	);
-	r.key(Key::Char(b'-'));
+	r.key(Key::Char('-'));
 	assert_eq!(
 		r.overlay().widgets()[edit_of(&r, 0).0].bytes(),
 		b"al-ta gamma"
@@ -1368,7 +1366,7 @@ fn the_form_and_file_name_fields_take_the_caret_too() {
 	type_into(&mut r, b"letter.rtf");
 	r.click((gap_x(&r, 0, 6), y));
 	assert_eq!(caret_of(&r, 0), (6, 6));
-	r.key(Key::Char(b'X'));
+	r.key(Key::Char('X'));
 	assert_eq!(
 		r.overlay().widgets()[edit_of(&r, 0).0].bytes(),
 		b"LETTERX.RTF"
@@ -1384,8 +1382,8 @@ fn the_form_and_file_name_fields_take_the_caret_too() {
 	}
 	type_into(&mut r, b"1234");
 	r.click((gap_x(&r, 0, 2), y));
-	r.key(Key::Char(b'.'));
-	r.key(Key::Char(b'x'));
+	r.key(Key::Char('.'));
+	r.key(Key::Char('x'));
 	assert_eq!(
 		r.overlay().widgets()[edit_of(&r, 0).0].bytes(),
 		b"12.34",
@@ -1398,7 +1396,7 @@ fn the_form_and_file_name_fields_take_the_caret_too() {
 fn long_doc() -> Rig {
 	let (mut app, mut s, mut f) = new_app();
 	for i in 0..220 {
-		app.key(&mut s, &mut f, Key::Char(b'a' + (i % 26) as u8));
+		app.key(&mut s, &mut f, Key::ansi(b'a' + (i % 26) as u8));
 		app.key(&mut s, &mut f, Key::Enter);
 	}
 	app.key(&mut s, &mut f, Key::CtrlHome);
@@ -2070,7 +2068,7 @@ fn the_file_dialogs_drop_down_arrows_open_their_lists_and_the_choices_and_save_w
 	// Save is greyed until there is a name; a click on the name's field and a letter wake it, and the click then saves.
 	let name = r.find(Point::Name(0));
 	r.click(name);
-	r.key(Key::Char(b'n'));
+	r.key(Key::Char('n'));
 	let save = r.find(Point::Button(OK));
 	r.click(save);
 	assert!(

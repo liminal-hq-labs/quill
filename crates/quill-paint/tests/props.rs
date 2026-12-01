@@ -291,12 +291,12 @@ proptest! {
 		let y = top + (l.ascent + l.descent) / 2;
 		// At the end of a wrapped line the caret sits after the last character, but a click there stops short of the start of the next
 		// line, because the end of one line is the start of the other (`pos_at_point` says so); every other position round trips.
-		let wrapped_end = pos == l.start + l.len && !matches!(app.doc().body.read_byte(&s, pos), Some(0x0D | 0x0B) | None);
+		let wrapped_end = pos == l.start + l.len && !matches!(app.doc().body.char_at_raw(&s, pos), Some('\r' | '\u{b}') | None);
 		// Where the character before has no width, two positions share the edge and a click belongs to the first.
 		let mut zero_before = false;
 		app.walk_chars(&s, &l, |p, _, _, w, _, _| zero_before |= p + 1 == pos && w == 0);
 		if !wrapped_end && !zero_before {
-			prop_assert_eq!(app.pos_at_point(&s, px, y, st), pos, "pos_at_point of the caret's point; line {:?} x {} byte {:?}", l, x, app.doc().body.read_byte(&s, pos));
+			prop_assert_eq!(app.pos_at_point(&s, px, y, st), pos, "pos_at_point of the caret's point; line {:?} x {} byte {:?}", l, x, app.doc().body.char_at_raw(&s, pos));
 		}
 		prop_assert_eq!(app.point_of(&s, pos, st).map(|p| p.0).is_some(), true);
 		let (rec, x0) = paint_big(&app, &s);
