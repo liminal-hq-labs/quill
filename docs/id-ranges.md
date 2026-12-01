@@ -15,7 +15,7 @@ Status: **reserved** (no rows in `decisions.md` yet), **in use** (some rows are 
 | CORE-41 to CORE-47 | Editing review | in use | [work-packages.md](work-packages.md#decision-ids) |
 | CORE-55 | Editing review | reserved | [work-packages.md](work-packages.md#decision-ids) |
 | CORE-90 to CORE-99 | Optional modules (WP-MOD) | in use | [plans/modules.md](plans/modules.md) |
-| CORE-100 to CORE-139 | Editor track (WP-ED) | reserved | [work-packages.md](work-packages.md#decision-ids) |
+| CORE-100 to CORE-139 | Editor track (WP-ED) | in use | [work-packages.md](work-packages.md#decision-ids) |
 | CORE-140 to CORE-144 | Zoom review | in use | [plans/zoom-review.md](plans/zoom-review.md) |
 | CORE-150 to CORE-169 | Preferences (WP-PREF) | in use | [plans/preferences.md](plans/preferences.md) |
 | CORE-180 to CORE-199 | Reveal Codes (WP-CODES) | reserved | [plans/reveal-codes.md](plans/reveal-codes.md) |
@@ -46,7 +46,7 @@ Status: **reserved** (no rows in `decisions.md` yet), **in use** (some rows are 
 | DOS-80 to DOS-89 | Preferences (WP-PREF) | reserved | [plans/preferences.md](plans/preferences.md) |
 | DOS-90 to DOS-99 | Reveal Codes (WP-CODES) | reserved | [plans/reveal-codes.md](plans/reveal-codes.md) |
 | DOS-100 to DOS-109 | Status bar (WP-BAR) | in use | [PR #182](https://github.com/liminal-hq-labs/quill/pull/182) |
-| DOS-110 to DOS-114 | Unicode (WP-UNI) | reserved | [plans/unicode.md](plans/unicode.md) |
+| DOS-110 to DOS-114 | Unicode (WP-UNI) | in use | [plans/unicode.md](plans/unicode.md) |
 | DOS-115 | WP-ED-5 rich clipboard | in use | [decisions.md](decisions.md) |
 | DOS-116 | Zoom keys (WP-BAR-1K) | in use | [decisions.md](decisions.md) |
 | DOS-120 to DOS-123 | DOS page bridge (WP-DOSWEB) | reserved | [plans/dos-page-bridge.md](plans/dos-page-bridge.md) |
@@ -84,7 +84,7 @@ Status: **reserved** (no rows in `decisions.md` yet), **in use** (some rows are 
 | W9X-100 to W9X-101 | Host integration (WP-HOST) | reserved | [plans/host-integration.md](plans/host-integration.md) |
 | W9X-110 to W9X-119 | Preferences (WP-PREF) | reserved | [plans/preferences.md](plans/preferences.md) |
 | W9X-120 to W9X-124 | Status bar (WP-BAR) | in use | [PR #182](https://github.com/liminal-hq-labs/quill/pull/182) |
-| W9X-125 to W9X-129 | Unicode (WP-UNI) | reserved | [plans/unicode.md](plans/unicode.md) |
+| W9X-125 to W9X-129 | Unicode (WP-UNI) | in use | [plans/unicode.md](plans/unicode.md) |
 | W9X-130 to W9X-139 | Optional modules on Windows 95 (WP-MOD) | in use | [plans/modules.md](plans/modules.md) |
 | W9X-140 to W9X-143 | Clipboard (WP-ED-6) | in use | [work-packages.md](work-packages.md) |
 | W9X-144 to W9X-145 | Zoom keys (WP-BAR-1K) | in use | [decisions.md](decisions.md) |
