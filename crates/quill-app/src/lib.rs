@@ -441,6 +441,9 @@ pub enum Command {
 	ZoomOut,
 }
 
+/// `App.eol_at` when End has not put the caret at the end of a wrapped line.
+pub(crate) const NO_EOL: u32 = u32::MAX;
+
 /// The longest file name the editor keeps, with room for the terminating NUL: a DOS path (79 bytes: `C:\` and 63 of folders and a
 /// name), or a Windows path on the build that asks for long names.
 pub(crate) const NAME_MAX: usize = if cfg!(feature = "long-names") {
@@ -583,6 +586,9 @@ pub struct App<M: Measure + Clone = GridMeasure> {
 	/// True when a key scrolled the view and the caret could not move, so the scroll that follows must not bring the caret back.
 	pub(crate) view_hold: bool,
 	want_x: i32,
+	/// The caret position End last put at the end of a soft-wrapped line, where the caret stays on that line instead of showing at
+	/// the start of the next (CORE-42); `NO_EOL` when End has not. Keyed by position, so a caret that has moved away ignores it.
+	eol_at: u32,
 	pub(crate) name: [u8; NAME_MAX],
 	pub(crate) name_len: usize,
 	pub(crate) modified: bool,
@@ -679,6 +685,7 @@ impl<M: Measure + Clone> App<M> {
 			vsub: 0,
 			view_hold: false,
 			want_x: 0,
+			eol_at: NO_EOL,
 			name: [0; NAME_MAX],
 			name_len: 0,
 			modified: false,
@@ -1267,7 +1274,16 @@ impl<M: Measure + Clone> App<M> {
 
 	/// The index and line holding the caret.
 	pub(crate) fn caret_line<S: ReadStore + ?Sized>(&self, s: &S) -> Option<(u32, Line)> {
-		self.line_for(s, self.caret)
+		let (i, l) = self.line_for(s, self.caret)?;
+		// After End at a soft wrap the caret is the end of the line above rather than the start of this one (CORE-42).
+		if self.eol_at == self.caret && i > 0 && l.start == self.caret {
+			if let Some(p) = self.line_at(s, i - 1) {
+				if p.start + p.len == self.caret {
+					return Some((i - 1, p));
+				}
+			}
+		}
+		Some((i, l))
 	}
 
 	/// The x of each character of a line, calling `f(position, character, x, width, leader)`. The leader is 0 except for a tab
@@ -1586,6 +1602,12 @@ impl<M: Measure + Clone> App<M> {
 		let target = (idx as i32 + delta).clamp(0, last as i32) as u32;
 		if let Some(l) = self.line_at(s, target) {
 			self.caret = self.pos_at_x(s, &l, self.want_x);
+			// Landing past the last character of a wrapped line leaves the caret on that line (CORE-42).
+			self.eol_at = if self.caret == l.start + l.len {
+				self.caret
+			} else {
+				NO_EOL
+			};
 		}
 	}
 
@@ -2145,10 +2167,12 @@ impl<M: Measure + Clone> App<M> {
 			Dir::Left => {
 				self.caret = self.caret.saturating_sub(1);
 				self.want_x = -1;
+				self.eol_at = NO_EOL;
 			}
 			Dir::Right => {
 				self.caret = (self.caret + 1).min(len.saturating_sub(1));
 				self.want_x = -1;
+				self.eol_at = NO_EOL;
 			}
 			Dir::Up | Dir::Down | Dir::PageUp | Dir::PageDown => {
 				let page = self.rows as i32 - 1;
@@ -2179,6 +2203,7 @@ impl<M: Measure + Clone> App<M> {
 					} else {
 						l.start + l.len
 					};
+					self.eol_at = if d == Dir::End { self.caret } else { NO_EOL };
 				}
 				self.want_x = -1;
 			}
@@ -2213,6 +2238,7 @@ impl<M: Measure + Clone> App<M> {
 			self.move_caret(s, d);
 			return;
 		}
+		self.eol_at = NO_EOL;
 		match k {
 			Key::Char(c) => self.insert(s, c),
 			Key::Tab | Key::BackTab if self.selected_picture(s).is_some() => {

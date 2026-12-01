@@ -99,10 +99,10 @@ One line per package of [work-packages.md](work-packages.md), in its order; a pa
 | WP-ARCH-7 `quill-flow` | Waits for WP-ARCH-6 |
 | WP-ARCH-8 `quill-a11y` | Waits for WP-ARCH-1, WP-ED-11 and WP-GTK-5; lands before or with WP-WINUI-9 |
 | WP-ARCH-9 Win16 hints from string resources | Waits for WP-ARCH-5 |
-| WP-ED-1 Enter flags (review PR 2) | Ready |
+| WP-ED-1 Enter flags (review PR 2) | Done: CORE-41 |
 | WP-ED-2 Paste undo and the cut guard (review PR 4) | Done: CORE-43, CORE-44 |
-| WP-ED-3 End affinity (review PR 3) | Waits for WP-ED-1, WP-ARCH-1 and the DOS autosave branch |
-| WP-ED-4 Unicode U1a | Waits for WP-ED-1 to WP-ED-3 |
+| WP-ED-3 End affinity (review PR 3) | Done: CORE-42 |
+| WP-ED-4 Unicode U1a | Ready |
 | WP-ED-5 Rich clipboard in the editor | Done on the host (pull request open); WP-ED-6 and GTK G5 are unblocked |
 | WP-ED-6 Rich clipboard on Windows | Win32 half done under Wine (pull request open); the Windows 3.x half can start |
 | WP-ED-7 Word keys (review PR 5) | Waits for WP-ARCH-4 and WP-ED-3 |
@@ -420,6 +420,15 @@ The paragraph Enter creates no longer carries "page break before" or "restart nu
 - **Behaviour.** `App::clear_start_flags` clears both flags on the half Enter creates (the empty paragraph above, at the start of a paragraph), inside the Enter's undo group. Enter then Backspace gives every flag back.
 - **Tests.** Five tests in `quill-host/tests/editing.rs` (end, middle, start, and two properties) and the `m14-pagebreak-enter` scenario with `tests/docs/pgbreak.rtf`; its golden is new and no existing golden moved.
 - **Not done.** A test of the restart flag, which nothing can set yet.
+
+### End at a soft wrap stays on its line (CORE-42)
+
+End on a wrapped line leaves the caret at the end of that line, and End again does not move it down the document.
+
+- **Behaviour.** `App.eol_at` holds the position End put at the end of a wrapped line; `caret_line` (so `caret_xy`, Home, End, Up, Down, scrolling and every painter) puts the caret on the line above while it is still there. Up and Down that land past a wrapped line's last character set it; Left, Right, a click, a selection and any other key clear it.
+- **Tests.** One unit test and one property in `quill-host/tests/editing.rs` (both fail without the change: End twice is End once, and Home and End keep the caret line) and the `m14-end-wrapped` scenario with `tests/docs/wrapped.rtf`, added to the DOS and Win32 scenario lists. No existing golden changed.
+- **Sizes.** `QUILLDOS.EXE` 456,192 to 456,704 bytes (budget 458,752); Win16 `QUILL.EXE` 449,936 to 450,448 with the data segment 29,156 to 29,204 (2,540 free); `QUILL32.EXE` 455,168 to 455,680. One golden moved: one status line in `m2-dialogs` (the End on a wrapped line).
+- **Not done.** The scenario was not played on Windows 3.11. Right at the end of a wrapped line moves one character on rather than to the start of the next line; the GTK client was not run (it asks the page painter's `caret_xy`, which needed no change).
 
 ### Paste is one undo step; an oversized Copy or Cut is refused (CORE-43, CORE-44)
 

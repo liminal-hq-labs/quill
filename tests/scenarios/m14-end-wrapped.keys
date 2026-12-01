@@ -1,0 +1,15 @@
+# M14: End on a wrapped line keeps the caret on that line (CORE-42, the editing rules review's R16). End again stays where it is; Home goes
+# to the line's start; Down from the end of a line goes to the end of the next one; typing starts a word that wraps with the caret after it, and
+# Left clears the affinity.
+@copy wrapped.rtf
+@open WRAPPED.RTF
+end                             # the end of the first line: the caret stays on it
+end                             # and End again does not walk down the document
+home end                        # Home and End on the same line
+down end end                    # the second line, the same
+up end                          # and back to the first
+x                               # typed after the last space: the new word wraps to the next line, and the caret follows it
+left right end                  # Left and Right clear it; End sets it again
+down down end down              # the last line, then the next paragraph
+f10 end enter                   # File > Exit
+n                               # without saving

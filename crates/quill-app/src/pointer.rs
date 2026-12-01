@@ -10,7 +10,7 @@
 use quill_core::layout::{to_units, Line, Measure};
 use quill_core::store::ReadStore;
 
-use crate::{App, Dir};
+use crate::{App, Dir, NO_EOL};
 
 /// How a drag grows the selection from where the button went down.
 #[derive(Copy, Clone, Debug, PartialEq, Eq)]
@@ -110,6 +110,7 @@ impl<M: Measure + Clone> App<M> {
 		}
 		self.caret = pos;
 		self.want_x = -1;
+		self.eol_at = NO_EOL;
 		self.scroll(s);
 	}
 
@@ -121,6 +122,7 @@ impl<M: Measure + Clone> App<M> {
 		self.anchor = Some(lo.min(end));
 		self.caret = hi.min(end);
 		self.want_x = -1;
+		self.eol_at = NO_EOL;
 		self.scroll(s);
 	}
 
