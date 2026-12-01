@@ -29,7 +29,7 @@ folder: "C:\\LETTERS\\"
 font: "Times New Roman" size=24 flags=0
 tabs: []
 quit: false
-file C:\LETTERS\DEAR.RTF: 215 bytes "{\\rtf1\\ansi\\ansicpg1252\\deff0\n{\\fonttbl{\\f0\\froman Times New Roman;}}\n{\\colortbl;}\n\\paperw12240\\paperh15840\\margl1800\\margr1800\\margt1440\\margb1440\\headery720\\footery720\n\\pard\\ql \\plain\\f0\\fs24 Dear Sir\\par\n}\n"
+file C:\LETTERS\DEAR.RTF: 219 bytes "{\\rtf1\\ansi\\ansicpg1252\\uc1\\deff0\n{\\fonttbl{\\f0\\froman Times New Roman;}}\n{\\colortbl;}\n\\paperw12240\\paperh15840\\margl1800\\margr1800\\margt1440\\margb1440\\headery720\\footery720\n\\pard\\ql \\plain\\f0\\fs24 Dear Sir\\par\n}\n"
 > type " or Madam"
 > cmd Save
 > dump
@@ -44,7 +44,7 @@ folder: "C:\\LETTERS\\"
 font: "Times New Roman" size=24 flags=0
 tabs: []
 quit: false
-file C:\LETTERS\DEAR.RTF: 224 bytes "{\\rtf1\\ansi\\ansicpg1252\\deff0\n{\\fonttbl{\\f0\\froman Times New Roman;}}\n{\\colortbl;}\n\\paperw12240\\paperh15840\\margl1800\\margr1800\\margt1440\\margb1440\\headery720\\footery720\n\\pard\\ql \\plain\\f0\\fs24 Dear Sir or Madam\\par\n}\n"
+file C:\LETTERS\DEAR.RTF: 228 bytes "{\\rtf1\\ansi\\ansicpg1252\\uc1\\deff0\n{\\fonttbl{\\f0\\froman Times New Roman;}}\n{\\colortbl;}\n\\paperw12240\\paperh15840\\margl1800\\margr1800\\margt1440\\margb1440\\headery720\\footery720\n\\pard\\ql \\plain\\f0\\fs24 Dear Sir or Madam\\par\n}\n"
 > cmd New
 > dump
 = state
@@ -58,4 +58,4 @@ folder: "C:\\LETTERS\\"
 font: "Times New Roman" size=24 flags=0
 tabs: []
 quit: false
-file C:\LETTERS\DEAR.RTF: 224 bytes "{\\rtf1\\ansi\\ansicpg1252\\deff0\n{\\fonttbl{\\f0\\froman Times New Roman;}}\n{\\colortbl;}\n\\paperw12240\\paperh15840\\margl1800\\margr1800\\margt1440\\margb1440\\headery720\\footery720\n\\pard\\ql \\plain\\f0\\fs24 Dear Sir or Madam\\par\n}\n"
+file C:\LETTERS\DEAR.RTF: 228 bytes "{\\rtf1\\ansi\\ansicpg1252\\uc1\\deff0\n{\\fonttbl{\\f0\\froman Times New Roman;}}\n{\\colortbl;}\n\\paperw12240\\paperh15840\\margl1800\\margr1800\\margt1440\\margb1440\\headery720\\footery720\n\\pard\\ql \\plain\\f0\\fs24 Dear Sir or Madam\\par\n}\n"

@@ -16,7 +16,7 @@ f10 down down down enter      # File > Save As...
 @click 611 369                # the Save as type arrow: its list opens
 @click 611 369                # the arrow again: it shuts
 @click 611 369
-@click 500 334                # Rich Text Format
+@click 500 312                # Rich Text Format
 @click 150 369                # the name field
 end bspace bspace bspace bspace bspace bspace bspace bspace bspace bspace
 n e w
