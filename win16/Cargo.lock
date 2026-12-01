@@ -94,6 +94,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "quill-session"
+version = "0.0.0"
+dependencies = [
+ "quill-app",
+]
+
+[[package]]
 name = "quill-spell"
 version = "0.0.0"
 dependencies = [
@@ -117,5 +124,6 @@ dependencies = [
  "quill-image",
  "quill-inflate",
  "quill-picture",
+ "quill-session",
  "quill-text",
 ]

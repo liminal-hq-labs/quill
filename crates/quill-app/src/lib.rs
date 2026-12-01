@@ -47,7 +47,6 @@ pub mod safe;
 pub mod savename;
 pub mod script;
 pub mod scroll;
-pub mod session;
 mod spell_live;
 mod spelling;
 pub mod widgets;
@@ -900,6 +899,12 @@ impl<M: Measure + Clone> App<M> {
 
 	/// True when there are unsaved changes.
 	pub fn modified(&self) -> bool {
+		self.modified
+	}
+
+	/// True when the document holds changes that are not on disk: what a shell blocks a shutdown for, and the one dirty signal its
+	/// shutdown block follows (`quill_session::end` is the verdict).
+	pub fn unsaved_work(&self) -> bool {
 		self.modified
 	}
 

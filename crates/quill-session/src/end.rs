@@ -1,15 +1,11 @@
-// What the shells ask of the editor when the operating system ends the session: whether there is unsaved work, whether the
-// shutdown may go on, and a copy of the document written aside when it does.
+// What the shells ask when the operating system ends the session: whether the shutdown may go on.
 //
 // (c) Copyright 2026 Liminal HQ, Scott Morris
 // SPDX-License-Identifier: Apache-2.0 OR MIT
 //
 // Windows sends `WM_QUERYENDSESSION` before it logs off or shuts down, and `WM_ENDSESSION` after. Both Windows shells answer the first
 // with the same Save, Don't Save, Cancel question as File > Exit, and the verdict is `end_session_allowed`, here, so the two agree
-// (CORE-7). `unsaved_work` is the one dirty signal: the shells' shutdown block follows it, and they act only when it changes.
-use quill_core::layout::Measure;
-
-use crate::App;
+// (CORE-7). The dirty signal itself is `App::unsaved_work`: the shells' shutdown block follows it, and they act only when it changes.
 
 /// The answer a Save / Don't Save / Cancel question returns: the Windows `IDYES` and `IDNO`. Anything else is a cancel.
 pub const ANSWER_SAVE: u32 = 6;
@@ -26,13 +22,6 @@ pub fn end_session_allowed(unsaved: bool, answer: u32, saved: bool) -> bool {
 		ANSWER_SAVE => saved,
 		ANSWER_DISCARD => true,
 		_ => false,
-	}
-}
-
-impl<M: Measure + Clone> App<M> {
-	/// True when the document holds changes that are not on disk: what a shell blocks a shutdown for.
-	pub fn unsaved_work(&self) -> bool {
-		self.modified
 	}
 }
 
