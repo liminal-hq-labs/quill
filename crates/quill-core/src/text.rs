@@ -1450,10 +1450,10 @@ pub struct Patch {
 	pub at: u32,
 	/// How many bytes of UTF-8 it takes now.
 	pub old_len: u8,
-	/// How many bytes of UTF-8 the new characters take (at most 8).
+	/// How many bytes of UTF-8 the new characters take (at most 12: four bytes of a code page, each up to three bytes of UTF-8).
 	pub new_len: u8,
 	/// The new characters.
-	pub new: [u8; 8],
+	pub new: [u8; 12],
 }
 
 /// Where [`Text::patch_chars`] has copied up to: the old piece, its first byte offset, and the offset copied.

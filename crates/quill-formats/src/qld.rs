@@ -1465,7 +1465,7 @@ fn apply_unic<S: Store + ?Sized>(
 			left = u32::from(u16::from_le_bytes([h[4], h[5]]));
 			done = 0;
 		}
-		let mut one = [0u8; 8];
+		let mut one = [0u8; 12];
 		buf.read(s, at, one.get_mut(..1)?);
 		let len = seq_len(one[0]);
 		buf.read(s, at, one.get_mut(..len)?);

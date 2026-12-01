@@ -167,7 +167,7 @@ impl<S: Store + ?Sized> Load<'_, S> {
 					pos += j as u32;
 					continue;
 				}
-				let mut new = [0u8; 8];
+				let mut new = [0u8; 12];
 				let mut m = 0;
 				for k in 0..len {
 					let c = page_char(page, buf.get(j + k).copied().unwrap_or(b'?'));
