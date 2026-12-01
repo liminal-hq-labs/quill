@@ -28,6 +28,7 @@ import { chromium, firefox } from "playwright-core";
 import type { Browser, Page } from "playwright-core";
 // @ts-ignore: plain JavaScript modules shared with the Node tests
 import { startServer } from "../../../scripts/pointer/serve.mjs";
+import { pickMode } from "./dos-controls.ts";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const args = process.argv.slice(2);
@@ -123,11 +124,11 @@ function check(browser: string, mode: string, name: string, pass: boolean, detai
 const median = (values: number[]) => [...values].sort((a, b) => a - b)[Math.floor(values.length / 2)];
 
 async function open(base: string, browser: Browser, name: string, key: string, query: string) {
-	const page: Page = await browser.newPage({ viewport: { width: 1100, height: 1000 }, deviceScaleFactor: 1.5 });
+	const page: Page = await browser.newPage({ viewport: { width: 1360, height: 1000 }, deviceScaleFactor: 1.5 });
 	await page.addInitScript(INIT);
 	await page.addInitScript({ path: path.join(here, "jsdos-inpage.js") });
 	await page.goto(base + (query ? "?" + query : ""));
-	await page.check(`input[name=mode][value=${key}]`);
+	await pickMode(page, key);
 	await page.click("[data-start]");
 	await page.waitForFunction(() => (window as any).__ci, null, { timeout: 90000 });
 	await sleep(14000);
@@ -290,6 +291,8 @@ async function run(browserName: string, base: string) {
 			await page.evaluate(() => ((window as any).__calls.length = 0));
 			await moveTo(cx(0.3), cy(0.45));
 			await sleep(200);
+			// The real mouse goes there too: with dispatched moves it has not moved, and the toolbar above the screen may be under it.
+			await page.mouse.move(cx(0.3), cy(0.45));
 			await page.mouse.down();
 			await stroke(cx(0.3), cy(0.45), cx(0.5), cy(0.6), 10, 8);
 			await stroke(cx(0.5), cy(0.6), stage.x + stage.width + 150, cy(0.6), 20, 8);

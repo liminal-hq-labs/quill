@@ -23,6 +23,7 @@ import { chromium, firefox } from "playwright-core";
 import type { Page } from "playwright-core";
 // @ts-ignore: plain JavaScript module shared with the Node tests
 import { startServer } from "../../../scripts/pointer/serve.mjs";
+import { pickMode } from "./dos-controls.ts";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const args = process.argv.slice(2);
@@ -116,7 +117,7 @@ async function openQuill(base: string, key: string, launched: any) {
 	await page.addInitScript(INIT);
 	await page.addInitScript({ path: path.join(here, "jsdos-inpage.js") });
 	await page.goto(base);
-	await page.check(`input[name=mode][value=${key}]`);
+	await pickMode(page, key);
 	await page.click("[data-start]");
 	await page.waitForFunction(() => (window as any).__ci, null, { timeout: 90000 });
 	return page;

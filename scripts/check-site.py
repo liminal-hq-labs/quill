@@ -30,10 +30,19 @@ PUBLISHED = "http://labs.liminalhq.ca/quill/"
 VENDORED = ("try/js-dos/",)
 
 
+def sprite_ids():
+	"""The ids of the icons js/player.js injects into a page (<use href="#i-name">); they are not in the page's own markup."""
+	with open(os.path.join(ROOT, "js", "player.js"), encoding="utf-8") as f:
+		text = f.read()
+	block = text[text.index("const SYMBOLS = {") : text.index("const STROKE")]
+	return {"i-" + (m.group(1) or m.group(2)) for m in re.finditer(r"^\t\t(?:\"([\w-]+)\"|(\w+)): ", block, re.M)}
+
+
 class Page(html.parser.HTMLParser):
 	def __init__(self):
 		super().__init__(convert_charrefs=True)
 		self.refs = []  # (attribute, value, line)
+		self.icons = []  # (id, line) of each <use href="#i-name"> the player's sprite has to supply
 		self.ids = set()
 		self.imgs_without_alt = []
 		self.headings = []
@@ -57,6 +66,9 @@ class Page(html.parser.HTMLParser):
 			self.imgs_without_alt.append(line)
 		if re.fullmatch(r"h[1-6]", tag):
 			self.headings.append((int(tag[1]), line))
+		if tag == "use" and a.get("href", "").startswith("#i-"):
+			self.icons.append((a["href"][1:], line))
+			return
 		if tag == "link" and a.get("rel") == "canonical" and a.get("href"):
 			# The canonical address is the published one; it is checked like og:url.
 			self.refs.append(("og:canonical", a["href"], line))
@@ -143,6 +155,7 @@ def main():
 		return os.path.relpath(path, ROOT)
 
 	externals = set()
+	icons = sprite_ids()
 	for page, p in parsed.items():
 		where = rel(page)
 		if not p.lang:
@@ -161,6 +174,9 @@ def main():
 		for (prev, _), (lvl, line) in zip(p.headings, p.headings[1:]):
 			if lvl > prev + 1:
 				problems.append(f"{where}:{line}: heading jumps from h{prev} to h{lvl}")
+		for icon, line in p.icons:
+			if icon not in icons:
+				problems.append(f"{where}:{line}: #{icon} is not an icon in js/player.js")
 		for key, url, line in p.refs:
 			if url.startswith(("mailto:", "tel:", "data:")):
 				continue

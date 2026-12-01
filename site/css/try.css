@@ -5,14 +5,14 @@
 	SPDX-License-Identifier: Apache-2.0 OR MIT
 */
 
-.breadcrumb {
-	margin: 0 0 1rem;
-}
-
 .try-intro h1 {
-	font-size: clamp(2.4rem, 1.8rem + 3vw, 3.8rem);
+	font-size: clamp(2rem, 1.5rem + 2.4vw, 3rem);
 	margin: 0 0 0.5rem;
 	letter-spacing: -0.01em;
+}
+
+.try-intro.section {
+	padding-bottom: 0.25rem;
 }
 
 .try-intro .lede {
@@ -49,41 +49,6 @@
 	margin-bottom: 1rem;
 }
 
-.modes {
-	margin: 0 0 1rem;
-	padding: 0.6rem 1rem 0.8rem;
-	border: 1px solid var(--rule);
-	border-radius: 0.5rem;
-	background: var(--surface);
-	max-width: 60rem;
-}
-
-.modes legend {
-	font-weight: 700;
-	color: var(--heading);
-	padding: 0 0.4rem;
-}
-
-.modes label {
-	display: flex;
-	align-items: flex-start;
-	gap: 0.6rem;
-	padding: 0.45rem 0;
-	min-height: 2.75rem;
-	cursor: pointer;
-}
-
-.modes input {
-	margin-top: 0.3rem;
-	width: 1.2rem;
-	height: 1.2rem;
-	flex: none;
-}
-
-.modes input:disabled + span {
-	opacity: 0.6;
-}
-
 .player-controls .button[hidden] {
 	display: none;
 }
@@ -113,33 +78,6 @@
 	outline-offset: 3px;
 }
 
-.stage-idle,
-.stage-dos {
-	position: absolute;
-	inset: 0;
-}
-
-.stage-idle img {
-	display: block;
-	width: 100%;
-	height: 100%;
-	object-fit: contain;
-	opacity: 0.55;
-	image-rendering: pixelated;
-}
-
-.stage-dos {
-	visibility: hidden;
-}
-
-.player[data-state="running"] .stage-dos {
-	visibility: visible;
-}
-
-.player[data-state="running"] .stage-idle {
-	display: none;
-}
-
 /* js-dos draws its own chrome inside the stage; the page keeps only the screen. */
 .stage-dos .jsdos-rso {
 	height: 100%;
@@ -152,93 +90,6 @@
 .stage-dos.jsdos-rso .bg-black\/70,
 .stage-dos.jsdos-rso .w-2.flex-shrink-0 {
 	display: none;
-}
-
-.mouse-hint {
-	margin: 0.5rem 0 0;
-	color: var(--text-muted);
-	min-height: 1.5em;
-}
-
-/* The mouse's mode (Follow or Capture), the speed slider that Capture needs, and the trace button that ?pointer=debug adds. */
-.mouse-controls {
-	display: flex;
-	flex-wrap: wrap;
-	align-items: center;
-	gap: 0.75rem 1.5rem;
-	margin: 0.75rem 0 0;
-}
-
-.mouse-controls[hidden],
-.mouse-controls .speed[hidden],
-.mouse-controls .button[hidden],
-.mouse-hint[hidden] {
-	display: none;
-}
-
-.mouse-mode {
-	display: flex;
-	flex-wrap: wrap;
-	align-items: center;
-	gap: 0.25rem 1rem;
-	margin: 0;
-	padding: 0 0.75rem;
-	border: 1px solid var(--rule);
-	border-radius: 0.5rem;
-	background: var(--surface);
-}
-
-.mouse-mode legend {
-	font-weight: 700;
-	color: var(--heading);
-	padding: 0 0.4rem;
-}
-
-.mouse-mode label {
-	display: flex;
-	align-items: center;
-	gap: 0.5rem;
-	min-height: 2.75rem;
-	cursor: pointer;
-}
-
-.mouse-mode input {
-	width: 1.2rem;
-	height: 1.2rem;
-}
-
-.speed {
-	display: flex;
-	align-items: center;
-	gap: 0.75rem;
-	margin: 0;
-}
-
-.speed input {
-	flex: 1 1 8rem;
-	max-width: 16rem;
-	min-height: 2.75rem;
-}
-
-/* A phone has no keyboard for the emulated PC: a row of the keys Quill's menus and dialogs need. */
-.keybar {
-	display: flex;
-	flex-wrap: wrap;
-	gap: 0.5rem;
-	margin: 0.75rem 0 0;
-	max-width: 60rem;
-}
-
-.keybar[hidden] {
-	display: none;
-}
-
-.keybar .button {
-	flex: 1 1 4rem;
-	min-height: 2.75rem;
-	padding-left: 0.5rem;
-	padding-right: 0.5rem;
-	touch-action: manipulation;
 }
 
 .stage {
@@ -351,4 +202,97 @@ kbd {
 	margin-top: 0.4rem;
 	color: var(--text-muted);
 	font-size: 0.95rem;
+}
+
+
+/* The DOS page on the player shell (site/css/player.css). js-dos draws into .stage-dos, over the still, until the PC runs. */
+.stage-dos {
+	position: absolute;
+	inset: 0;
+	visibility: hidden;
+}
+
+.qp[data-power="running"] .stage-dos {
+	visibility: visible;
+}
+
+.qp[data-power="running"] .qp-still {
+	visibility: hidden;
+}
+
+.qp-still {
+	image-rendering: pixelated;
+}
+
+.qp-stage:focus-within {
+	outline: 3px solid var(--focus);
+	outline-offset: 3px;
+}
+
+.qp-stage:fullscreen {
+	max-width: none;
+	width: 100vw;
+	height: 100vh;
+	aspect-ratio: auto;
+	border: 0;
+	border-radius: 0;
+}
+
+/* The mouse hint is the status strip's second line. */
+.qp-status .mouse-hint {
+	flex-basis: 100%;
+	margin: 0;
+	min-height: 0;
+}
+
+.qp-status .mouse-hint:empty {
+	display: none;
+}
+
+.section[hidden] {
+	display: none;
+}
+
+.section--diag,
+.about.section {
+	padding: 1.5rem 0 2rem;
+}
+
+.about details {
+	max-width: var(--measure);
+	border-bottom: 1px solid var(--rule);
+	padding: 0.6rem 0;
+}
+
+.about summary {
+	cursor: pointer;
+	font-weight: 650;
+	color: var(--heading);
+}
+
+.about details > :not(summary) {
+	margin: 0.6rem 0 0;
+}
+
+.about .displays {
+	max-width: var(--measure);
+}
+
+.qp-drawer fieldset > legend + div,
+.qp-drawer .qp-volume {
+	margin-top: 0.25rem;
+}
+
+@media (max-width: 40rem) {
+	.try-intro h1 {
+		font-size: 1.6rem;
+	}
+
+	.try-intro .lede {
+		font-size: 1rem;
+	}
+
+	.try-intro.section {
+		padding-top: 1.25rem;
+	}
 }
