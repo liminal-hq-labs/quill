@@ -382,6 +382,9 @@ export function attach(host, emulator) {
 	diag.addEventListener("toggle", onToggle);
 	if (slider()) slider().addEventListener("input", onSlider);
 	host.on("message", onMessage);
+	// The panel can be open before the helper has said hello (the visitor opened Diagnostics, then pressed Start or Reset): the first look at it
+	// found no `sys` to ask, so the System row and the log are started when the link comes up, and stopped when it goes back to waiting.
+	k.undo.push(host.on("state", (state) => (state === "ready" || state === "waiting") && onToggle()));
 	emulator.add_listener("emulator-stopped", () => k && k.host === host && ((k.off = true), setNote("power", T.off), draw()));
 	k.undo.push(() => diag.removeEventListener("toggle", onToggle));
 	k.undo.push(() => slider() && slider().removeEventListener("input", onSlider));
