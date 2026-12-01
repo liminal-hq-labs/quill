@@ -77,6 +77,9 @@ pub use pointer::Grain;
 pub use quill_spell::{Candidate, Suggestions};
 
 pub use quill_input::{Dir, Key};
+pub use quill_menu::{
+	command_for_id, command_id, commands, label, numbered, Command, COMMAND_BASE,
+};
 
 /// The attribute scheme of text mode.
 #[derive(Copy, Clone, Debug, PartialEq, Eq)]
@@ -277,101 +280,6 @@ pub enum SaveError {
 	Kept,
 }
 
-/// A command from a menu or a key.
-#[derive(Copy, Clone, Debug, PartialEq, Eq)]
-pub enum Command {
-	/// File > New.
-	New,
-	/// File > Open.
-	Open,
-	/// File > Save.
-	Save,
-	/// File > Save As.
-	SaveAs,
-	/// File > Exit.
-	Exit,
-	/// Edit > Undo.
-	Undo,
-	/// Edit > Redo.
-	Redo,
-	/// Paragraph > Bullets.
-	Bullets,
-	/// Paragraph > Numbering.
-	Numbering,
-	/// Paragraph > Increase Level.
-	LevelUp,
-	/// Paragraph > Decrease Level.
-	LevelDown,
-	/// Document > Header, Footer, First Page Header or First Page Footer (1 to 4), or back to the body (0).
-	View(u8),
-	/// Insert > Page Number, Page Count, Date or File Name (1 to 4).
-	Field(u8),
-	/// Document > Different First Page.
-	FirstPage,
-	/// Edit > Cut.
-	Cut,
-	/// Edit > Copy.
-	Copy,
-	/// Edit > Paste.
-	Paste,
-	/// Edit > Select All.
-	SelectAll,
-	/// Character > Fonts.
-	Fonts,
-	/// Paragraph > Tabs.
-	Tabs,
-	/// Help > About Quill.
-	About,
-	/// Help > Contents (F1): the Windows builds open QUILL.HLP in WinHelp.
-	Help,
-	/// Insert > Picture.
-	Picture,
-	/// File > Print.
-	Print,
-	/// View > Toolbar (1), Ruler (2), Status Bar (4) or Formatting Bar (8).
-	Chrome(u8),
-	/// Find > Spelling (F7).
-	Spelling,
-	/// Find > Check Spelling as You Type.
-	SpellAsYouType,
-	/// File > Print Preview (Windows builds only).
-	Preview,
-	/// File > Print Setup (Windows builds only).
-	PrintSetup,
-	/// File > one of the recent files (0 to 3).
-	Recent(u8),
-	/// Find > Find.
-	Find,
-	/// Find > Find Next.
-	FindNext,
-	/// Find > Replace.
-	Replace,
-	/// Character > Regular.
-	Regular,
-	/// Character > Bold.
-	Bold,
-	/// Character > Italic.
-	Italic,
-	/// Character > Underline.
-	Underline,
-	/// Character > Strikethrough.
-	Strike,
-	/// Character > Superscript.
-	Super,
-	/// Character > Subscript.
-	Sub,
-	/// Paragraph > Left, Centred, Right or Justified (0 to 3).
-	Align(u8),
-	/// Paragraph > Single, 1½ or Double Space (0 to 2).
-	Spacing(u8),
-	/// View > Zoom: a percentage from 25 to 200, or 0 for the page's width. It changes only the view, so a build with no zoom ignores it.
-	Zoom(u16),
-	/// View > Zoom In: the next level above the zoom the page is drawn at now ([`scroll::zoom_step`], the rule the zoom box's plus button follows). Nothing happens at the top.
-	ZoomIn,
-	/// View > Zoom Out: the next level below the zoom the page is drawn at now, as the minus button does. Nothing happens at the bottom.
-	ZoomOut,
-}
-
 /// `App.eol_at` when End has not put the caret at the end of a wrapped line.
 pub(crate) const NO_EOL: u32 = u32::MAX;
 
@@ -442,20 +350,6 @@ impl Msg {
 	pub(crate) fn bytes(&self) -> &[u8] {
 		self.buf.get(..self.len).unwrap_or(&[])
 	}
-}
-
-/// Undo step labels.
-pub mod label {
-	/// Typing.
-	pub const TYPING: u8 = 1;
-	/// Deleting.
-	pub const DELETE: u8 = 2;
-	/// Character formatting.
-	pub const CHAR_FORMAT: u8 = 3;
-	/// Paragraph formatting.
-	pub const PARA_FORMAT: u8 = 4;
-	/// Sizing a picture.
-	pub const SIZE_PICTURE: u8 = 5;
 }
 
 #[derive(Copy, Clone, PartialEq, Eq)]

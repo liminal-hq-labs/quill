@@ -9,12 +9,15 @@ use quill_grid::{ansi_to_cp437, attr, Grid, COLS};
 
 use quill_core::doc::cflag;
 
-use crate::{App, Command, Mode, Prompt, Scheme};
+use crate::{App, Mode, Prompt, Scheme};
+pub use quill_menu::{
+	combo_hint, combo_tip, command_hint, command_tip, item_for_mnemonic, menu_for_mnemonic,
+	menu_items, menu_items_for, menu_title, mnemonic, slot, Item, Slot, COLOUR_HINT, COLOUR_TIP,
+	MENU_COUNT,
+};
 
 /// Rows of text between the menu bar and the status line on an 80 by 25 screen.
 pub const TEXT_ROWS: usize = 23;
-/// Menus on the bar.
-pub const MENU_COUNT: u8 = 9;
 
 #[cfg(feature = "text-file-dialog")]
 #[path = "filepaint.rs"]
@@ -26,233 +29,7 @@ pub(crate) const MENU_COLS: [usize; 9] = [1, 7, 13, 21, 27, 38, 49, 59, 65];
 const HOT: u8 = 0x74;
 const HOT_SELECTED: u8 = 0x0E;
 
-/// The mnemonic of a label written with an `&` before the letter, as the lower-case letter or digit.
-pub fn mnemonic(label: &str) -> Option<u8> {
-	let mut it = label.bytes();
-	while let Some(b) = it.next() {
-		if b == b'&' {
-			return it.next().map(|c| c.to_ascii_lowercase());
-		}
-	}
-	None
-}
-
-/// The menu whose title has the mnemonic `c` (a lower-case letter).
-pub fn menu_for_mnemonic(c: u8) -> Option<u8> {
-	(0..MENU_COUNT).find(|m| {
-		mnemonic(core::str::from_utf8(menu_title(*m)).unwrap_or("")) == Some(c)
-			&& !menu_items(*m).is_empty()
-	})
-}
-
-/// The item of menu `menu` whose mnemonic is `c`, counting the recent files of File (1 to 4) after its own items.
-pub fn item_for_mnemonic(menu: u8, c: u8, recents: usize, text: bool) -> Option<usize> {
-	let items = menu_items_for(menu, text);
-	if let Some(i) = items.iter().position(|it| mnemonic(it.label) == Some(c)) {
-		return Some(i);
-	}
-	let n = usize::from(c.wrapping_sub(b'1'));
-	(menu == 0 && n < recents).then(|| items.len().saturating_sub(1) + n)
-}
-
-/// The title of menu `menu`, with `&` before its mnemonic.
-pub fn menu_title(menu: u8) -> &'static [u8] {
-	MENU_TITLES.get(usize::from(menu)).copied().unwrap_or(b"")
-}
-
-const MENU_TITLES: [&[u8]; 9] = [
-	b"&File",
-	b"&Edit",
-	b"&Insert",
-	b"Fi&nd",
-	b"&Character",
-	b"&Paragraph",
-	b"&Document",
-	b"&View",
-	b"&Help",
-];
 const SELECTED: u8 = 0x07;
-
-/// A pull-down item.
-pub struct Item {
-	/// The text, with its ellipsis.
-	pub label: &'static str,
-	/// The accelerator shown at the right.
-	pub accel: &'static str,
-	/// The command it runs; for an item with a submenu, the command its first entry runs, so a menu that cannot open submenus (the
-	/// DOS text menu) still has something sensible to do.
-	pub command: Command,
-	/// True when a separator rule is drawn above this item, which starts a new group.
-	pub rule: bool,
-	/// The entries of a submenu that opens from this item; empty for an ordinary item.
-	pub sub: &'static [Item],
-}
-
-impl Item {
-	/// The accelerator as the DOS screens name it: their keys are read from the BIOS, which gives Alt with a digit, minus or the keypad's plus and no Ctrl with those (DOS-105).
-	pub const fn dos_accel(&self) -> &'static str {
-		match self.command {
-			Command::Zoom(0) if !self.accel.is_empty() => "Alt+0",
-			Command::ZoomIn => "Alt+Num +",
-			Command::ZoomOut => "Alt+-",
-			_ => self.accel,
-		}
-	}
-}
-
-const fn item(label: &'static str, accel: &'static str, command: Command) -> Item {
-	Item {
-		label,
-		accel,
-		command,
-		rule: false,
-		sub: &[],
-	}
-}
-
-/// The same item, with a separator rule above it.
-const fn rule(i: Item) -> Item {
-	Item { rule: true, ..i }
-}
-
-/// An item that opens a submenu.
-const fn submenu(label: &'static str, command: Command, sub: &'static [Item]) -> Item {
-	Item {
-		label,
-		accel: "",
-		command,
-		rule: false,
-		sub,
-	}
-}
-
-const ZOOM: [Item; 5] = [
-	item("&Page Width", "Ctrl+0", Command::Zoom(0)),
-	item("&150%", "", Command::Zoom(150)),
-	item("1&00%", "", Command::Zoom(100)),
-	item("&75%", "", Command::Zoom(75)),
-	item("&50%", "", Command::Zoom(50)),
-];
-const FIND: [Item; 5] = [
-	item("&Find...", "Ctrl+F", Command::Find),
-	item("Find &Next", "F3", Command::FindNext),
-	item("&Replace...", "Ctrl+H", Command::Replace),
-	rule(item("&Spelling...", "F7", Command::Spelling)),
-	item("&Check Spelling as You Type", "", Command::SpellAsYouType),
-];
-const INSERT: [Item; 6] = [
-	item("&Picture...", "", Command::Picture),
-	rule(item("Page &Number", "", Command::Field(1))),
-	item("Page &Count", "", Command::Field(2)),
-	item("&Date", "", Command::Field(3)),
-	item("&File Name", "", Command::Field(4)),
-	item("&Time", "", Command::Field(5)),
-];
-const DOCUMENT: [Item; 6] = [
-	item("&Header", "", Command::View(1)),
-	item("&Footer", "", Command::View(2)),
-	item("Fir&st Page Header", "", Command::View(3)),
-	item("First &Page Footer", "", Command::View(4)),
-	item("&Different First Page", "", Command::FirstPage),
-	rule(item("&Return to Document", "", Command::View(0))),
-];
-const VIEW: [Item; 7] = [
-	item("&Toolbar", "", Command::Chrome(1)),
-	item("&Formatting Bar", "", Command::Chrome(8)),
-	item("&Ruler", "", Command::Chrome(2)),
-	item("&Status Bar", "", Command::Chrome(4)),
-	rule(item("Zoom &In", "Ctrl+Num +", Command::ZoomIn)),
-	item("Zoom &Out", "Ctrl+-", Command::ZoomOut),
-	submenu("&Zoom", Command::Zoom(0), &ZOOM),
-];
-const HELP: [Item; 2] = [
-	item("&Contents", "F1", Command::Help),
-	item("&About Quill...", "", Command::About),
-];
-const FILE: [Item; 8] = [
-	item("&New", "Ctrl+N", Command::New),
-	item("&Open...", "Ctrl+O", Command::Open),
-	rule(item("&Save", "Ctrl+S", Command::Save)),
-	item("Save &As...", "", Command::SaveAs),
-	rule(item("&Print...", "Ctrl+P", Command::Print)),
-	item("Print Pre&view", "", Command::Preview),
-	item("Print Set&up...", "", Command::PrintSetup),
-	rule(item("E&xit", "Ctrl+Q", Command::Exit)),
-];
-const EDIT: [Item; 6] = [
-	item("&Undo", "Ctrl+Z", Command::Undo),
-	item("&Redo", "Ctrl+Y", Command::Redo),
-	rule(item("Cu&t", "Ctrl+X", Command::Cut)),
-	item("&Copy", "Ctrl+C", Command::Copy),
-	item("&Paste", "Ctrl+V", Command::Paste),
-	rule(item("Select A&ll", "Ctrl+A", Command::SelectAll)),
-];
-const CHARACTER: [Item; 8] = [
-	item("&Regular", "F5", Command::Regular),
-	rule(item("&Bold", "Ctrl+B", Command::Bold)),
-	item("&Italic", "Ctrl+I", Command::Italic),
-	item("&Underline", "Ctrl+U", Command::Underline),
-	item("Stri&kethrough", "", Command::Strike),
-	rule(item("Su&perscript", "Ctrl+Shift+=", Command::Super)),
-	item("Subs&cript", "Ctrl+=", Command::Sub),
-	rule(item("&Fonts...", "", Command::Fonts)),
-];
-const PARAGRAPH: [Item; 12] = [
-	item("&Left", "Ctrl+L", Command::Align(0)),
-	item("&Centred", "Ctrl+E", Command::Align(1)),
-	item("&Right", "Ctrl+R", Command::Align(2)),
-	item("&Justified", "Ctrl+J", Command::Align(3)),
-	rule(item("&Single Space", "Ctrl+1", Command::Spacing(0))),
-	item("&1\u{bd} Space", "Ctrl+5", Command::Spacing(1)),
-	item("&Double Space", "Ctrl+2", Command::Spacing(2)),
-	rule(item("&Bullets", "", Command::Bullets)),
-	item("&Numbering", "", Command::Numbering),
-	item("&Increase Level", "", Command::LevelUp),
-	item("Decrease Le&vel", "", Command::LevelDown),
-	rule(item("&Tabs...", "", Command::Tabs)),
-];
-
-/// File as the DOS text menu has it: the SPEC leaves out Print Preview and Print Setup there.
-const FILE_TEXT: [Item; 6] = [
-	item("&New", "Ctrl+N", Command::New),
-	item("&Open...", "Ctrl+O", Command::Open),
-	rule(item("&Save", "Ctrl+S", Command::Save)),
-	item("Save &As...", "", Command::SaveAs),
-	rule(item("&Print...", "Ctrl+P", Command::Print)),
-	rule(item("E&xit", "Ctrl+Q", Command::Exit)),
-];
-
-/// What a place in an open menu holds: one of its own items, or one of the recent files.
-#[derive(Copy, Clone, Debug, PartialEq, Eq)]
-pub enum Slot {
-	/// The item at this index of the menu's items.
-	Item(usize),
-	/// The recent file at this index.
-	Recent(usize),
-}
-
-/// What place `at` of the File menu holds when `recents` recent files are listed: the recent files go between the last group and the
-/// last item (Exit), as on Windows. Other menus have no recent files; pass 0.
-pub fn slot(items: usize, recents: usize, at: usize) -> Slot {
-	let before = items.saturating_sub(1);
-	if recents == 0 || at < before {
-		Slot::Item(at)
-	} else if at < before + recents {
-		Slot::Recent(at - before)
-	} else {
-		Slot::Item(at - recents)
-	}
-}
-
-/// The items menu `menu` shows in a shell: `text` is true for the text menu bar (DOS), which has fewer items in File than the
-/// Windows menus have; everywhere else it is [`menu_items`].
-pub fn menu_items_for(menu: u8, text: bool) -> &'static [Item] {
-	if text && menu == 0 {
-		&FILE_TEXT
-	} else {
-		menu_items(menu)
-	}
-}
 
 /// Where the drop-down of `menu` goes on the text screen: its column, its width and its height with the frame, the menu's own items
 /// and `recents` recent files below them. It starts under its title, moved left when it would run past the right edge, and the two
@@ -277,22 +54,6 @@ pub fn menu_box(menu: u8, text: bool, recents: usize) -> (usize, usize, usize) {
 		.unwrap_or(1)
 		.saturating_sub(1);
 	(col.min(COLS.saturating_sub(w + 2)), w, rows)
-}
-
-/// The items of menu `menu` (0 File to 7 Help); empty for a menu that has none yet.
-pub fn menu_items(menu: u8) -> &'static [Item] {
-	match menu {
-		0 => &FILE,
-		1 => &EDIT,
-		2 => &INSERT,
-		3 => &FIND,
-		4 => &CHARACTER,
-		5 => &PARAGRAPH,
-		6 => &DOCUMENT,
-		7 => &VIEW,
-		8 => &HELP,
-		_ => &[],
-	}
 }
 
 /// The attribute of a character with these flags in a scheme (the colour scheme of the SPEC's DOS table, or the mono one).
@@ -699,7 +460,7 @@ pub fn draw_rows<M: Measure + Clone, S: ReadStore + ?Sized, const ROWS: usize>(
 
 	// The menu bar.
 	g.fill(0, 0, COLS, 1, b' ', attr::CHROME);
-	for (m, title) in MENU_TITLES.iter().enumerate() {
+	for (m, title) in (0..MENU_COUNT).map(menu_title).enumerate() {
 		let col = MENU_COLS.get(m).copied().unwrap_or(1);
 		let on = matches!(app.mode, Mode::Menu { menu, .. } if usize::from(menu) == m);
 		let (a, h) = if on {
@@ -1181,146 +942,4 @@ pub fn line_label<M: Measure + Clone, S: ReadStore + ?Sized>(
 	}
 	let first = quill_core::layout::to_units(pf.left + pf.first, rx).max(0) as usize;
 	Some((label, n, first))
-}
-
-/// The short name of a command, as a tooltip on its toolbar button shows it.
-pub fn command_tip(c: Command) -> &'static str {
-	match c {
-		Command::New => "New",
-		Command::Open => "Open",
-		Command::Save => "Save",
-		Command::SaveAs => "Save As",
-		Command::Print => "Print",
-		Command::Preview => "Print Preview",
-		Command::PrintSetup => "Print Setup",
-		Command::Exit => "Exit",
-		Command::Cut => "Cut",
-		Command::Copy => "Copy",
-		Command::Paste => "Paste",
-		Command::Undo => "Undo",
-		Command::Redo => "Redo",
-		Command::SelectAll => "Select All",
-		Command::Spelling => "Spelling",
-		Command::SpellAsYouType => "Check Spelling as You Type",
-		Command::Find => "Find",
-		Command::FindNext => "Find Next",
-		Command::Replace => "Replace",
-		Command::Bold => "Bold",
-		Command::Italic => "Italic",
-		Command::Underline => "Underline",
-		Command::Strike => "Strikethrough",
-		Command::Super => "Superscript",
-		Command::Sub => "Subscript",
-		Command::Regular => "Regular",
-		Command::Fonts => "Fonts",
-		Command::Align(0) => "Align Left",
-		Command::Align(1) => "Centre",
-		Command::Align(2) => "Align Right",
-		Command::Align(_) => "Justify",
-		Command::Spacing(0) => "Single Space",
-		Command::Spacing(1) => "1\u{bd} Space",
-		Command::Spacing(_) => "Double Space",
-		Command::Bullets => "Bullets",
-		Command::Numbering => "Numbering",
-		Command::LevelUp => "Increase Level",
-		Command::LevelDown => "Decrease Level",
-		Command::Tabs => "Tabs",
-		Command::Picture => "Picture",
-		Command::Field(1) => "Page Number",
-		Command::Field(2) => "Page Count",
-		Command::Field(3) => "Date",
-		Command::Field(4) => "File Name",
-		Command::Field(_) => "Time",
-		Command::Help => "Help Contents",
-		Command::About => "About Quill",
-		_ => "",
-	}
-}
-
-/// The tooltip of the drop-down boxes on the formatting bar: 0 the style box, 1 the font box, anything else the size box.
-pub fn combo_tip(i: u8) -> &'static str {
-	match i {
-		0 => "Style",
-		1 => "Font",
-		_ => "Font Size",
-	}
-}
-
-/// The status-line sentence for the drop-down boxes, by the same numbers as [`combo_tip`].
-pub fn combo_hint(i: u8) -> &'static str {
-	match i {
-		0 => "Choose a paragraph style",
-		1 => "Choose a font",
-		_ => "Choose a size for the text",
-	}
-}
-
-/// The tooltip and the status-line sentence of the text colour button.
-pub const COLOUR_TIP: &str = "Font Colour";
-/// The status-line sentence of the text colour button.
-pub const COLOUR_HINT: &str = "Choose a colour for the selected text";
-
-/// The sentence the status line shows while a menu item or a toolbar button is under the pointer.
-pub fn command_hint(c: Command) -> &'static str {
-	match c {
-		Command::New => "Start a new, empty document",
-		Command::Open => "Open an existing document",
-		Command::Save => "Save the document under its own name",
-		Command::SaveAs => "Save the document under a new name",
-		Command::Print => "Print the document",
-		Command::Preview => "Show the pages as they will print",
-		Command::PrintSetup => "Choose the printer and the paper",
-		Command::Exit => "Quit Quill",
-		Command::Recent(_) => "Open this document",
-		Command::Cut => "Move the selection to the clipboard",
-		Command::Copy => "Copy the selection to the clipboard",
-		Command::Paste => "Insert the clipboard's contents at the caret",
-		Command::Undo => "Undo the last change",
-		Command::Redo => "Redo the change that was undone",
-		Command::SelectAll => "Select the whole document",
-		Command::Spelling => "Check the spelling of the document",
-		Command::SpellAsYouType => "Underline misspelled words as you type",
-		Command::Find => "Find text in the document",
-		Command::FindNext => "Find the next match",
-		Command::Replace => "Find text and replace it",
-		Command::Bold => "Make the selection bold",
-		Command::Italic => "Make the selection italic",
-		Command::Underline => "Underline the selection",
-		Command::Strike => "Strike through the selection",
-		Command::Super => "Raise the selection above the line",
-		Command::Sub => "Lower the selection below the line",
-		Command::Regular => "Remove bold, italic, underline and the other effects",
-		Command::Fonts => "Choose the font, style and size",
-		Command::Align(0) => "Align the paragraph with the left margin",
-		Command::Align(1) => "Centre the paragraph between the margins",
-		Command::Align(2) => "Align the paragraph with the right margin",
-		Command::Align(_) => "Spread the paragraph between both margins",
-		Command::Spacing(0) => "Single-space the paragraph",
-		Command::Spacing(1) => "Space the paragraph at one and a half lines",
-		Command::Spacing(_) => "Double-space the paragraph",
-		Command::Bullets => "Start or stop a bulleted list",
-		Command::Numbering => "Start or stop a numbered list",
-		Command::LevelUp => "Move the list item in a level",
-		Command::LevelDown => "Move the list item out a level",
-		Command::Tabs => "Set the tab stops",
-		Command::Picture => "Insert a picture from a file",
-		Command::Field(1) => "Insert the number of the page",
-		Command::Field(2) => "Insert the number of pages",
-		Command::Field(3) => "Insert today's date",
-		Command::Field(4) => "Insert the name of the file",
-		Command::Field(_) => "Insert the time",
-		Command::View(0) => "Go back to the body of the document",
-		Command::View(_) => "Edit the text that repeats on every page",
-		Command::FirstPage => "Give the first page its own header and footer",
-		Command::Chrome(1) => "Show or hide the toolbar",
-		Command::Chrome(2) => "Show or hide the ruler",
-		Command::Chrome(4) => "Show or hide the status bar",
-		Command::Chrome(_) => "Show or hide the formatting bar",
-		Command::Zoom(0) => "Fit the page to the width of the window",
-		Command::Zoom(_) => "Show the page larger or smaller",
-		Command::ZoomIn => "Show the page larger",
-		Command::ZoomOut => "Show the page smaller",
-		Command::Help => "Open the help contents",
-		Command::About => "Show the version and the licence",
-	}
 }

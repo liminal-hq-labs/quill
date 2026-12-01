@@ -3,58 +3,11 @@
 // (c) Copyright 2026 Liminal HQ, Scott Morris
 // SPDX-License-Identifier: Apache-2.0 OR MIT
 
-use quill_input::accel::{is_ctrl_character, lookup, Commands, Shortcut};
+use quill_input::accel::{from_vk, is_ctrl_character, Accel};
 use quill_input::bios::decode;
 use quill_input::script::parse_token;
 use quill_input::Key;
-
-/// A command type of the test's own, to see what the table asks for.
-#[derive(Copy, Clone, Debug, PartialEq, Eq)]
-enum Cmd {
-	Undo,
-	Cut,
-	Paste,
-	Copy,
-	Zoom(u16),
-	ZoomIn,
-	ZoomOut,
-	Spacing(u8),
-	Super,
-	Sub,
-}
-
-impl Commands for Cmd {
-	fn undo() -> Self {
-		Cmd::Undo
-	}
-	fn cut() -> Self {
-		Cmd::Cut
-	}
-	fn paste() -> Self {
-		Cmd::Paste
-	}
-	fn copy() -> Self {
-		Cmd::Copy
-	}
-	fn zoom(level: u16) -> Self {
-		Cmd::Zoom(level)
-	}
-	fn zoom_in() -> Self {
-		Cmd::ZoomIn
-	}
-	fn zoom_out() -> Self {
-		Cmd::ZoomOut
-	}
-	fn spacing(kind: u8) -> Self {
-		Cmd::Spacing(kind)
-	}
-	fn superscript() -> Self {
-		Cmd::Super
-	}
-	fn subscript() -> Self {
-		Cmd::Sub
-	}
-}
+use quill_menu::Command;
 
 const CTRL: u8 = 1;
 const SHIFT: u8 = 2;
@@ -290,8 +243,8 @@ const TABLE: &[Row] = &[
 	},
 ];
 
-fn shortcut(code: u16, mods: u8) -> Option<Shortcut<Cmd>> {
-	lookup(code, mods & CTRL != 0, mods & SHIFT != 0, mods & ALT != 0)
+fn shortcut(code: u16, mods: u8) -> Option<Accel> {
+	from_vk(code, mods & CTRL != 0, mods & SHIFT != 0, mods & ALT != 0)
 }
 
 #[test]
@@ -300,7 +253,7 @@ fn every_row_decodes_the_same_on_both_platforms() {
 		if let Some((code, mods)) = row.vk {
 			assert_eq!(
 				shortcut(code, mods),
-				Some(Shortcut::Key(row.key)),
+				Some(Accel::Key(row.key)),
 				"{} by virtual key",
 				row.name
 			);
@@ -317,25 +270,25 @@ fn the_shortcuts_that_are_actions() {
 	const DELETE: u16 = 0x2E;
 	const INSERT: u16 = 0x2D;
 	let actions = [
-		(BACK, ALT, Cmd::Undo),
-		(DELETE, SHIFT, Cmd::Cut),
-		(INSERT, SHIFT, Cmd::Paste),
-		(INSERT, CTRL, Cmd::Copy),
-		(0x30, CTRL, Cmd::Zoom(0)),
-		(0x60, CTRL, Cmd::Zoom(0)),
-		(0x6B, CTRL, Cmd::ZoomIn),
-		(0x6D, CTRL, Cmd::ZoomOut),
-		(0xBD, CTRL, Cmd::ZoomOut),
-		(0x31, CTRL, Cmd::Spacing(0)),
-		(0x32, CTRL, Cmd::Spacing(2)),
-		(0x35, CTRL, Cmd::Spacing(1)),
-		(0xBB, CTRL | SHIFT, Cmd::Super),
-		(0xBB, CTRL, Cmd::Sub),
+		(BACK, ALT, Command::Undo),
+		(DELETE, SHIFT, Command::Cut),
+		(INSERT, SHIFT, Command::Paste),
+		(INSERT, CTRL, Command::Copy),
+		(0x30, CTRL, Command::Zoom(0)),
+		(0x60, CTRL, Command::Zoom(0)),
+		(0x6B, CTRL, Command::ZoomIn),
+		(0x6D, CTRL, Command::ZoomOut),
+		(0xBD, CTRL, Command::ZoomOut),
+		(0x31, CTRL, Command::Spacing(0)),
+		(0x32, CTRL, Command::Spacing(2)),
+		(0x35, CTRL, Command::Spacing(1)),
+		(0xBB, CTRL | SHIFT, Command::Super),
+		(0xBB, CTRL, Command::Sub),
 	];
 	for (code, mods, action) in actions {
 		assert_eq!(
 			shortcut(code, mods),
-			Some(Shortcut::Command(action)),
+			Some(Accel::Command(action)),
 			"{code:#x} with {mods}"
 		);
 	}

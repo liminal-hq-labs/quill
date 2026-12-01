@@ -285,9 +285,9 @@ pub(crate) fn serve(hwnd: Handle, sh: &mut Shell) {
 pub(crate) fn menu_opening(menu: Handle, sh: &mut Shell) {
 	let offers = available();
 	sh.app.set_clip_offers(offers);
-	if let Some(i) = sh.cmds.iter().position(|c| *c == quill_app::Command::Paste) {
+	if let Some(id) = quill_app::command_id(quill_app::Command::Paste) {
 		let flags = if offers.is_empty() { MF_GRAYED } else { 0 };
 		// SAFETY: a menu handle from the system; an item the menu does not hold is ignored.
-		unsafe { EnableMenuItem(menu, 100 + i as u32, flags) };
+		unsafe { EnableMenuItem(menu, u32::from(id), flags) };
 	}
 }

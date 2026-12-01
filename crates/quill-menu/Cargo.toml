@@ -1,0 +1,18 @@
+# quill-menu: the commands and the menu tree every shell builds its menus from.
+#
+# (c) Copyright 2026 Liminal HQ, Scott Morris
+# SPDX-License-Identifier: Apache-2.0 OR MIT
+
+[package]
+name = "quill-menu"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+description = "Quill's commands and menu tree: Command, the pull-down items and mnemonics, tooltips and hints, and the command numbers of the Windows menus (no_std, no alloc, no floats)"
+
+[package.metadata.quill]
+layer = "base"
+no_std = true
+alloc = false
+float = false

@@ -16,6 +16,9 @@ description = "Quill's keys: Key and Dir, INT 16h and virtual-key decoding, and 
 # it on with its own `text-file-dialog`.
 text-file-dialog = []
 
+[dependencies]
+quill-menu = { path = "../quill-menu" }
+
 [package.metadata.quill]
 layer = "base"
 no_std = true

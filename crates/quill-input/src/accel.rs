@@ -10,39 +10,15 @@
 //! Windows 3.1 and on 32-bit Windows.
 
 use crate::Key;
+use quill_menu::Command;
 
-/// What a shortcut does: a key the editor's key handler takes, or a command (`C`, which the caller names: `quill_app::Command`).
+/// What a shortcut does: a key the editor's key handler takes, or a command.
 #[derive(Copy, Clone, Debug, PartialEq, Eq)]
-pub enum Shortcut<C> {
+pub enum Accel {
 	/// Pass this key to the editor.
 	Key(Key),
 	/// Run this command.
-	Command(C),
-}
-
-/// The commands a shortcut can name, as constructors, so this table builds the caller's own command type without a copy of it: the
-/// calls are inlined and the table costs what it did when it lived beside `Command`. The menu crate will own `Command` itself (ARCH-15).
-pub trait Commands: Sized {
-	/// Alt+Backspace.
-	fn undo() -> Self;
-	/// Shift+Delete.
-	fn cut() -> Self;
-	/// Shift+Insert.
-	fn paste() -> Self;
-	/// Ctrl+Insert.
-	fn copy() -> Self;
-	/// Zoom to this level (0 is Page Width).
-	fn zoom(level: u16) -> Self;
-	/// Zoom In.
-	fn zoom_in() -> Self;
-	/// Zoom Out.
-	fn zoom_out() -> Self;
-	/// Line spacing: 0 single, 1 one and a half, 2 double.
-	fn spacing(kind: u8) -> Self;
-	/// Superscript.
-	fn superscript() -> Self;
-	/// Subscript.
-	fn subscript() -> Self;
+	Command(Command),
 }
 
 /// The virtual-key codes the table reads.
@@ -61,10 +37,10 @@ mod vk {
 
 /// The shortcut for virtual key `code` with the given shift state, if it is one. A key that is not a shortcut (a letter typed with
 /// no Ctrl, an arrow, a function key) is `None`, and the shell takes it the way it always did.
-pub fn lookup<C: Commands>(code: u16, ctrl: bool, shift: bool, alt: bool) -> Option<Shortcut<C>> {
+pub fn from_vk(code: u16, ctrl: bool, shift: bool, alt: bool) -> Option<Accel> {
 	if alt && !ctrl {
 		return match code {
-			vk::BACK => Some(Shortcut::Command(C::undo())),
+			vk::BACK => Some(Accel::Command(Command::Undo)),
 			_ => None,
 		};
 	}
@@ -74,24 +50,24 @@ pub fn lookup<C: Commands>(code: u16, ctrl: bool, shift: bool, alt: bool) -> Opt
 	}
 	if !ctrl {
 		return match (code, shift) {
-			(vk::DELETE, true) => Some(Shortcut::Command(C::cut())),
-			(vk::INSERT, true) => Some(Shortcut::Command(C::paste())),
+			(vk::DELETE, true) => Some(Accel::Command(Command::Cut)),
+			(vk::INSERT, true) => Some(Accel::Command(Command::Paste)),
 			_ => None,
 		};
 	}
 	match code {
-		vk::A..=vk::Z => Some(Shortcut::Key(Key::Ctrl(b'a' + (code - vk::A) as u8))),
+		vk::A..=vk::Z => Some(Accel::Key(Key::Ctrl(b'a' + (code - vk::A) as u8))),
 		// Ctrl+0 and Ctrl+numpad 0 (Num Lock on) are Page Width. With Num Lock off the numpad's 0 is VK_INSERT, which stays Copy.
-		0x30 | vk::NUMPAD0 => Some(Shortcut::Command(C::zoom(0))),
+		0x30 | vk::NUMPAD0 => Some(Accel::Command(Command::Zoom(0))),
 		// Ctrl+numpad plus is Zoom In; Ctrl+numpad minus and Ctrl+minus are Zoom Out. Ctrl+= is Subscript, so there is no Ctrl+plus.
-		vk::ADD => Some(Shortcut::Command(C::zoom_in())),
-		vk::SUBTRACT | vk::OEM_MINUS => Some(Shortcut::Command(C::zoom_out())),
-		0x31 => Some(Shortcut::Command(C::spacing(0))),
-		0x32 => Some(Shortcut::Command(C::spacing(2))),
-		0x35 => Some(Shortcut::Command(C::spacing(1))),
-		vk::OEM_PLUS if shift => Some(Shortcut::Command(C::superscript())),
-		vk::OEM_PLUS => Some(Shortcut::Command(C::subscript())),
-		vk::INSERT => Some(Shortcut::Command(C::copy())),
+		vk::ADD => Some(Accel::Command(Command::ZoomIn)),
+		vk::SUBTRACT | vk::OEM_MINUS => Some(Accel::Command(Command::ZoomOut)),
+		0x31 => Some(Accel::Command(Command::Spacing(0))),
+		0x32 => Some(Accel::Command(Command::Spacing(2))),
+		0x35 => Some(Accel::Command(Command::Spacing(1))),
+		vk::OEM_PLUS if shift => Some(Accel::Command(Command::Super)),
+		vk::OEM_PLUS => Some(Accel::Command(Command::Sub)),
+		vk::INSERT => Some(Accel::Command(Command::Copy)),
 		_ => None,
 	}
 }

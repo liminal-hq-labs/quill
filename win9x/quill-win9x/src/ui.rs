@@ -1377,7 +1377,7 @@ pub unsafe fn sync_recent_menu(hwnd: Handle, sh: &mut Shell) {
 }
 
 /// The status line hint for the menu item `id`, or an empty one: the sentence for the command behind it.
-pub fn menu_hint(sh: &Shell, id: usize) -> &'static str {
+pub fn menu_hint(_sh: &Shell, id: usize) -> &'static str {
 	if (ID_RECENT..ID_RECENT + quill_app::recent::RECENT_MAX).contains(&id) {
 		return quill_app::command_hint(Command::Recent(0));
 	}
@@ -1396,9 +1396,10 @@ pub fn menu_hint(sh: &Shell, id: usize) -> &'static str {
 		}
 		_ => {}
 	}
-	id.checked_sub(100)
-		.and_then(|i| sh.cmds.get(i))
-		.map_or("", |c| quill_app::command_hint(*c))
+	u16::try_from(id)
+		.ok()
+		.and_then(quill_app::command_for_id)
+		.map_or("", quill_app::command_hint)
 }
 
 // ---- the settings file ---------------------------------------------------------------------------------------------------------------
