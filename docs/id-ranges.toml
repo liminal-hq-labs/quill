@@ -795,5 +795,5 @@ prefix = "SITE"
 first = 130
 last = 139
 owner = "Try pages UI (WP-SITE-UI)"
-status = "reserved"
+status = "in use"
 source = "docs/plans/try-pages-ui.md"
