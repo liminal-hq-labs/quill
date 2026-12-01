@@ -11,7 +11,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { chromium, firefox, type Browser, type Page } from "playwright-core";
-import { BASE, CHROMIUM, save, sleep } from "./lib.ts";
+import { BASE, CHROMIUM, control, save, sleep } from "./lib.ts";
 
 const outDir = process.argv[2];
 if (!outDir) throw new Error("usage: check-mic.ts OUTDIR");
@@ -256,7 +256,7 @@ const RATES = [8000, 11025, 16000, 22050, 32000, 44100, 48000];
 		expect(Math.abs(idleRecord.elapsed - 500) < 250, `the silence arrives in real time (${Math.round(idleRecord.elapsed)} ms for 500 ms)`);
 
 		// Turn it on with a real click.
-		await page.click("[data-mic]");
+		await (await control(page, "[data-mic]")).click();
 		await page.waitForFunction("window.tryReactos.soundHandle.micState() === 'on'", null, { timeout: 10000 });
 		u = await ui(page);
 		expect((await gum(page)) === 1, "the press asked the browser once");
@@ -286,7 +286,7 @@ const RATES = [8000, 11025, 16000, 22050, 32000, 44100, 48000];
 		report.rates = rows;
 
 		// A second press turns it off and ends the track; the guest records silence again.
-		await page.click("[data-mic]");
+		await (await control(page, "[data-mic]")).click();
 		await sleep(300);
 		let t = await tracks(page);
 		u = await ui(page);
@@ -297,11 +297,11 @@ const RATES = [8000, 11025, 16000, 22050, 32000, 44100, 48000];
 
 		// Stop, Reset and Shut Down each end the track.
 		for (const how of ["stop", "reset", "shutdown"] as const) {
-			await page.click("[data-mic]");
+			await (await control(page, "[data-mic]")).click();
 			await page.waitForFunction("window.tryReactos.soundHandle && window.tryReactos.soundHandle.micState() === 'on'", null, { timeout: 10000 }).catch(() => {});
 			const on = (await tracks(page)).live;
-			if (how === "stop") await page.click("[data-stop]");
-			else if (how === "reset") await page.click("[data-reset]");
+			if (how === "stop") await (await control(page, "[data-stop]")).click();
+			else if (how === "reset") await (await control(page, "[data-reset]")).click();
 			else await page.evaluate("window.tryReactos.emulator.stop()");
 			await sleep(1500);
 			t = await tracks(page);
@@ -316,7 +316,7 @@ const RATES = [8000, 11025, 16000, 22050, 32000, 44100, 48000];
 		}
 
 		// Leaving the page.
-		await page.click("[data-mic]");
+		await (await control(page, "[data-mic]")).click();
 		await page.waitForFunction("window.tryReactos.soundHandle.micState() === 'on'", null, { timeout: 10000 });
 		await page.evaluate(() => window.dispatchEvent(new Event("pagehide")));
 		await sleep(500);
@@ -376,7 +376,7 @@ for (const [name, flags, secure, want] of [
 		await o.page.click("[data-start]");
 		await o.page.waitForFunction("window.tryReactos.soundHandle && window.tryReactos.soundHandle.stats().registered", null, { timeout: 60000 });
 		await sleep(2000);
-		await o.page.click("[data-mic]");
+		await (await control(o.page, "[data-mic]")).click();
 		await sleep(1500);
 		const u = await ui(o.page);
 		report[name] = { state: await o.page.evaluate("window.tryReactos.soundHandle.micState()"), note: u.note };

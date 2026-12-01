@@ -22,6 +22,53 @@ const readout = document.querySelector("[data-sound-readout]");
 const micButton = document.querySelector("[data-mic]");
 const micLive = document.querySelector("[data-mic-live]");
 const micNote = document.querySelector("[data-mic-note]");
+const menu = document.querySelector("[data-sound-menu]");
+const menuLabel = menu ? menu.querySelector("span") : null;
+const pcBadge = document.querySelector("[data-sound-badge]");
+const status = document.querySelector("[data-status]");
+
+// Words the panel adds to the elements the page already holds (the page's markup is not touched): the amber dot on the toolbar button, the
+// volume's percentage, and a line of help under the toggles.
+const T = {
+	micHelp: "Lets a program in the PC hear you. Off until you turn it on.",
+	micIsOn: "On. A program in the PC can hear you. Select to turn it off.",
+	micNeedsPc: "Start the PC first.",
+	micNoCard: "This saved desktop has no sound card.",
+	micStays: "The microphone's sound stays in this tab. It turns off when you stop, restart or leave.",
+	micOnStatus: "Microphone on. Only the PC in this tab hears it.",
+	micOffStatus: "Microphone off.",
+	held: "Sound: the browser is holding it back",
+	pcMuted: "Sound: the PC has muted itself",
+	muted: "Sound: muted",
+};
+const dot = menu ? document.createElement("span") : null;
+if (dot) {
+	dot.className = "qp-dot";
+	dot.dataset.tone = "part";
+	dot.setAttribute("aria-hidden", "true");
+	dot.hidden = true;
+	menu.append(dot);
+}
+const percent = slider ? document.createElement("output") : null;
+if (percent) {
+	percent.className = "qp-percent";
+	percent.setAttribute("aria-hidden", "true");
+	slider.after(percent);
+}
+let micHelp = null;
+let micName = null;
+if (micButton) {
+	micName = document.createElement("span");
+	micHelp = document.createElement("small");
+	micName.append("Microphone", micHelp);
+	micButton.replaceChildren(micName);
+	if (micNote) {
+		const stays = document.createElement("p");
+		stays.className = "qp-note";
+		stays.textContent = T.micStays;
+		micNote.after(stays);
+	}
+}
 
 let prefs = loadPrefs();
 let context = null;
@@ -146,8 +193,18 @@ function show() {
 				? "This saved desktop has no sound card."
 				: "This browser cannot play the sound.";
 	}
+	if (menu) {
+		const pcMuted = Boolean(pcBadge) && !pcBadge.hidden;
+		const blocked = Boolean(handle) && handle.outputState() !== "running" && handle.outputState() !== "none";
+		const usable = availability === "ready" && webAudio;
+		const muted = usable && !audible();
+		if (menuLabel) menuLabel.textContent = muted ? "Muted" : "Sound";
+		menu.setAttribute("aria-label", blocked ? T.held : pcMuted ? T.pcMuted : muted ? T.muted : "Sound");
+		if (dot) dot.hidden = !(usable && !muted && (blocked || pcMuted));
+	}
 	if (slider) {
 		slider.disabled = availability !== "ready" || !webAudio;
+		if (percent) percent.textContent = Math.round(prefs.volume * 100) + "%";
 		slider.value = String(Math.round(prefs.volume * 100));
 		slider.setAttribute("aria-valuetext", Math.round(prefs.volume * 100) + " percent" + (prefs.muted ? ", muted" : ""));
 	}
@@ -163,12 +220,18 @@ function show() {
 
 // The microphone is never remembered: it starts off on every visit, and it is off again whenever the machine goes. Its button is enabled only while a card
 // is attached, and the only thing that asks the browser for it is a press of that button.
+let lastMic = "off";
 function showMic() {
 	if (!micButton) return;
 	const state = handle ? handle.micState() : "off";
 	const on = state === "on";
 	micButton.disabled = !handle;
 	micButton.setAttribute("aria-pressed", String(on));
+	if (micHelp) micHelp.textContent = !handle ? (availability === "none" ? T.micNoCard : T.micNeedsPc) : on ? T.micIsOn : T.micHelp;
+	if (state !== lastMic) {
+		if (status && (on || lastMic === "on")) status.textContent = on ? T.micOnStatus : T.micOffStatus;
+		lastMic = state;
+	}
 	micButton.title = !handle ? "Start the machine first. The microphone is off until you select this." : on ? "Select to turn the microphone off." : state === "asking" ? micReason(state) : "Select to turn the microphone on. Nothing it hears leaves this tab.";
 	if (micLive) micLive.hidden = !on;
 	if (micNote) {
@@ -188,6 +251,17 @@ function describe() {
 	parts.push("microphone " + s.mic + (s.recording ? ", the guest is recording" : ""));
 	if (s.stateError) parts.push("saved registers refused: " + s.stateError);
 	return parts.filter(Boolean).join(", ");
+}
+
+// The PC's own muting is the kit's badge; the dot follows it.
+// Only a change of the badge's state redraws: the kit sets `hidden` on every update, and redrawing for that would call the kit again.
+let pcMutedBefore = false;
+if (pcBadge) {
+	new MutationObserver(() => {
+		if (pcBadge.hidden === !pcMutedBefore) return;
+		pcMutedBefore = !pcBadge.hidden;
+		show();
+	}).observe(pcBadge, { attributes: true, attributeFilter: ["hidden"] });
 }
 
 if (button) {

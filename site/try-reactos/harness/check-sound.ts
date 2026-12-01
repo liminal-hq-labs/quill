@@ -10,7 +10,7 @@
 // SPDX-License-Identifier: Apache-2.0 OR MIT
 
 import { firefox } from "playwright-core";
-import { PROFILES, grab, launch as launchChromium, pageUrl, save, sleep, waitFor } from "./lib.ts";
+import { PROFILES, control, grab, launch as launchChromium, pageUrl, save, sleep, waitFor } from "./lib.ts";
 import { card, controls, installProbe, openSounds, playSound, probeRecord, probeStats, probeTake, wav } from "./sound-lib.ts";
 
 const outDir = process.argv[2];
@@ -111,7 +111,7 @@ try {
 	expect(first.underrunFrames <= 960 && first.dropped === 0, `Critical Stop: the output had ${first.underrunFrames} underrun frames (at most 960 allowed) and dropped ${first.dropped} while it played`);
 
 	// 4. The Sound button mutes: the gain goes to zero, the probe hears nothing, the guest still plays (the card is not paused), the choice is stored.
-	await page.click("[data-sound]");
+	await (await control(page, "[data-sound]")).click();
 	await sleep(300);
 	ui = await controls(page);
 	expect(ui.label === "Sound off" && ui.pressed === "false", `mute: the button reads "${ui.label}", pressed ${ui.pressed}`);
@@ -123,7 +123,7 @@ try {
 	expect(muted.loud === 0 && muted.peak === 0, `mute: the probe heard ${muted.loud} loud frames, peak ${muted.peak}`);
 
 	// 5. Unmute: sound again.
-	await page.click("[data-sound]");
+	await (await control(page, "[data-sound]")).click();
 	await sleep(300);
 	ui = await controls(page);
 	expect(ui.label === "Sound on" && ui.pressed === "true", `unmute: the button reads "${ui.label}"`);
@@ -131,7 +131,7 @@ try {
 	expect(again.loud / 48000 > 1, `unmute: the probe heard ${(again.loud / 48000).toFixed(2)} s`);
 
 	// 6. The slider: the keyboard moves it, the level follows (the gain is the square), and 0 is silent.
-	await page.focus("[data-volume]");
+	await (await control(page, "[data-volume]")).focus();
 	await page.keyboard.press("Home");
 	await sleep(200);
 	c = (await card(page))!;
@@ -178,7 +178,7 @@ try {
 	await playSound(page);
 	await waitFor(page, `window.tryReactos.soundHandle.stats().counters.dmaFrames > ${mid.dma} + 8000`, 30000, 50);
 	const heardAtStop = await probeStats(page);
-	await page.click("[data-stop]");
+	await (await control(page, "[data-stop]")).click();
 	await sleep(1500);
 	expect(await page.evaluate("window.tryReactos.soundHandle === null || window.tryReactos.soundHandle === undefined"), "Stop: the card was detached");
 	const heardAfterStop = await probeStats(page);
@@ -198,7 +198,7 @@ try {
 	await playSound(page);
 	await waitFor(page, "window.tryReactos.soundHandle.stats().playing", 30000, 50);
 	const heardAtReset = await probeStats(page);
-	await page.click("[data-reset]");
+	await (await control(page, "[data-reset]")).click();
 	await sleep(500);
 	const heardSoon = await probeStats(page);
 	expect(await page.evaluate("window.__handle.stats().registered && window.tryReactos.soundHandle !== window.__handle"), "Reset: the old card was replaced");
@@ -213,7 +213,7 @@ try {
 	await save(outDir, "after-reset.png", (await grab(page))!.png);
 
 	// 10. The card's registers come back in a state: stop, read them, and they are what the manifest gave plus what the guest set.
-	await page.click("[data-stop]");
+	await (await control(page, "[data-stop]")).click();
 	await sleep(500);
 
 	console.log(JSON.stringify({ ...report, failures }, null, 1));
@@ -262,12 +262,12 @@ try {
 	await save(outDir, "refused-audio.png", await p.screenshot({ fullPage: true }));
 	// The visitor's click is the gesture the browser wanted.
 	await p.evaluate(() => ((window as any).__refuse = false));
-	await p.click("[data-sound]");
+	await (await control(p, "[data-sound]")).click();
 	await sleep(800);
 	cc = (await card(p))!;
 	u = await controls(p);
 	expect(cc.output === "running" && u.label === "Sound on", `refused audio: after the button the output is ${cc.output} and the button "${u.label}"`);
-	await p.click("[data-stop]");
+	await (await control(p, "[data-stop]")).click();
 } finally {
 	await held.close();
 }
@@ -292,7 +292,7 @@ try {
 	await playSound(p);
 	const ended = await waitFor(p, `window.tryReactos.soundHandle.stats().counters.dmaFrames > ${before} && !window.tryReactos.soundHandle.stats().playing`, 30000, 100);
 	expect(ended !== null, "no Web Audio: the guest still finished its sound");
-	await p.click("[data-stop]");
+	await (await control(p, "[data-stop]")).click();
 } finally {
 	await nowebaudio.close();
 }
