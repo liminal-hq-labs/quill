@@ -12,6 +12,7 @@ dependencies = [
  "quill-formats",
  "quill-grid",
  "quill-image",
+ "quill-input",
  "quill-job",
  "quill-mouse",
  "quill-spell",
@@ -46,6 +47,7 @@ name = "quill-dlg"
 version = "0.0.0"
 dependencies = [
  "quill-core",
+ "quill-input",
 ]
 
 [[package]]
@@ -73,6 +75,10 @@ dependencies = [
 
 [[package]]
 name = "quill-inflate"
+version = "0.0.0"
+
+[[package]]
+name = "quill-input"
 version = "0.0.0"
 
 [[package]]

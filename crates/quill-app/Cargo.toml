@@ -13,6 +13,7 @@ quill-dlg = { path = "../quill-dlg" }
 quill-formats = { path = "../quill-formats" }
 quill-grid = { path = "../quill-grid" }
 quill-image = { path = "../quill-image" }
+quill-input = { path = "../quill-input" }
 quill-job = { path = "../quill-job" }
 quill-mouse = { path = "../quill-mouse" }
 quill-spell = { path = "../quill-spell" }
@@ -25,7 +26,7 @@ dot-files = []
 
 # The file dialog of the text screens (`Mode::File`, `filedialog`, `filepaint`): on for the DOS text screen, the host and the terminal
 # client, off for the Windows builds, whose `QUILL.EXE` and `QUILL32.EXE` use the system's dialogs and must not link it.
-text-file-dialog = []
+text-file-dialog = ["quill-input/text-file-dialog"]
 
 # The recovery question in a box of the app's own cells (`Mode::Recover`), for the DOS screens and the host that plays them; the Windows
 # builds ask it in a message box and must not link it.

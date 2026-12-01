@@ -93,7 +93,7 @@ One line per package of [work-packages.md](work-packages.md), in its order; a pa
 | WP-ARCH-1 `quill-chrome` | Built: the window geometry is in `quill-chrome`, the scroll state in `quill_app::scroll` (ARCH-11); pull request open |
 | WP-ARCH-2 `quill-picture` | Built: the picture renderer and the display cache are in `quill-picture`, and Windows 95's `PicCache` wraps `Cache` (ARCH-12); pull request open |
 | WP-ARCH-3 `quill-session` | Built: `Pump` (the idle cadence, which the DOS loop now runs on) and `end` (the end-of-session verdict) are in `quill-session` (ARCH-13); pull request open |
-| WP-ARCH-4 `quill-input` | Waits for WP-ARCH-2 |
+| WP-ARCH-4 `quill-input` | Built: `Key`, `Dir`, the INT 16h decoder, the virtual-key table and the scenario key tokens are in `quill-input` (ARCH-14); pull request open |
 | WP-ARCH-5 `quill-menu` | Waits for WP-ARCH-4 and the DOS autosave branch |
 | WP-ARCH-6 `quill-settings` | Waits for WP-ARCH-5 |
 | WP-ARCH-7 `quill-flow` | Waits for WP-ARCH-6 |

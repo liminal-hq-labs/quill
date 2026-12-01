@@ -422,6 +422,7 @@ dependencies = [
  "quill-formats",
  "quill-grid",
  "quill-image",
+ "quill-input",
  "quill-job",
  "quill-mouse",
  "quill-spell",
@@ -483,6 +484,7 @@ dependencies = [
  "proptest",
  "quill-core",
  "quill-heap",
+ "quill-input",
 ]
 
 [[package]]
@@ -587,6 +589,10 @@ version = "0.0.0"
 dependencies = [
  "proptest",
 ]
+
+[[package]]
+name = "quill-input"
+version = "0.0.0"
 
 [[package]]
 name = "quill-job"
