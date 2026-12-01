@@ -215,6 +215,14 @@ w95_key alt+F4
 sleep 3
 shot quill-closed
 
+# 3b. The sample with a PNG and a bitmap, opened from the install folder: both pictures draw, so QUILLPIC.DLL loaded beside the program
+# (two bands of saturated colour on the page; with the module missing the PNG would be a grey box and there would be one).
+run_box '"C:\Program Files\Quill\QUILL32.EXE" "C:\Program Files\Quill\SAMPLES\PICTURES.RTF"'
+sleep 12
+shot picture
+w95_key alt+F4
+sleep 3
+
 # 4. The uninstall, as Add/Remove Programs would run it, then what is left.
 run_box '"C:\Program Files\Quill\UNINST.EXE" /U "C:\Program Files\Quill"'
 sleep 8
@@ -268,6 +276,24 @@ for f in EN_CA.DIC EN_GB.DIC EN_US.DIC; do cmp "$INST/$f" "$DIST/dict/$f" || fai
 cmp "$INST/LICENCE.TXT" "$DIST/common/LICENCE.TXT" || fail "LICENCE.TXT differs"
 for f in DEMO.QLD DEMO.RTF PICTURES.RTF PLAIN.QLD; do cmp "$INST/SAMPLES/$f" "$DIST/samples/$f" || fail "SAMPLES/$f differs"; done
 echo "e2e-w95: install: C:\\Program Files\\Quill holds the files, byte-equal to the staged files"
+bands="$(python3 -I - "$RUN/picture.png" << 'PY'
+import sys
+from PIL import Image
+im = Image.open(sys.argv[1]).convert("RGB")
+w, h = im.size
+px = im.load()
+rows = [y for y in range(110, h - 50) if sum(1 for x in range(0, w - 24) if max(px[x, y]) - min(px[x, y]) > 120) >= 5]
+bands = 0
+last = None
+for y in rows:
+	if last is None or y - last > 6:
+		bands += 1
+	last = y
+print(bands)
+PY
+)"
+[ "$bands" = 2 ] || fail "the sample's PNG and bitmap did not both draw ($bands bands of colour, wanted 2): QUILLPIC.DLL did not load"
+echo "e2e-w95: picture: PICTURES.RTF opened from the install folder shows the PNG and the bitmap (QUILLPIC.DLL loaded)"
 reg() { tr -d '\r' <"$out/$1"; }
 reg QLD1.REG | grep -qx '@="hq.liminal.quill.qld"' || fail ".qld does not name hq.liminal.quill.qld: $(reg QLD1.REG)"
 reg PROGID1.REG | grep -qx '@="Quill document"' || fail "the ProgID has no name"
