@@ -10,19 +10,19 @@
 [floppy]
 capacity = 1457664
 
-# QUILLDOS.EXE as dos/build.sh leaves it, before packing (DOS-48, DOS-70). The budget is 428 KB (438,272) since DOS-61, which took the file dialog out of the program (WP-MOD-4: 479,232 to 436,224 bytes, rounded up to 4 KB; before it 472 KB from DOS-114, 456 KB from DOS-112, 452 KB from DOS-113, 448 KB from DOS-146); the stop is 480 KB (491,520); a package that passes this
+# QUILLDOS.EXE as dos/build.sh leaves it, before packing (DOS-48, DOS-70). The budget is 440 KB (450,560) since DOS-147, which raised the 428 KB (438,272) DOS-61 left by WP-UNI-4's measured cost rounded up to 4 KB (436,224 to 446,976 bytes); it was 428 KB since DOS-61, which took the file dialog out of the program (WP-MOD-4: 479,232 to 436,224 bytes, rounded up to 4 KB; before it 472 KB from DOS-114, 456 KB from DOS-112, 452 KB from DOS-113, 448 KB from DOS-146); the stop is 480 KB (491,520); a package that passes this
 # figure first takes savings, then raises it by its measured cost rounded up to 4 KB, in a DOS decision row of its own.
 [executable.QUILLDOS]
 file = "dos-x86/QUILLDOS.EXE"
-budget = 438272
+budget = 450560
 stop = 491520
 
 # QUILL32.EXE as win9x/build.sh leaves it (W9X-138). The budget was the size at WP-MOD-11's branch point, 456,704 bytes, rounded up to
-# 4 KB (458,752); WP-ED-11 raised it by its measured cost rounded up to 4 KB (W9X-126), to 466,944, and WP-UNI-3 by 20 KB more (W9X-127), to 487,424. The stop is 512 KB (524,288). A move-out (QUILLPIC.DLL, QUILLPDF.DLL, QUILLDLG.DLL) lowers no budget: the room it frees is what the planned
+# 4 KB (458,752); WP-ED-11 raised it by its measured cost rounded up to 4 KB (W9X-126), to 466,944, and WP-UNI-3 by 20 KB more (W9X-127), to 487,424, and WP-UNI-4 by 12 KB (W9X-146), to 499,712. The stop is 512 KB (524,288). A move-out (QUILLPIC.DLL, QUILLPDF.DLL, QUILLDLG.DLL) lowers no budget: the room it frees is what the planned
 # Windows features spend, so a package that passes this figure first takes savings, then raises it by its measured cost rounded up to 4 KB.
 [executable.QUILL32]
 file = "windows-x86/QUILL32.EXE"
-budget = 487424
+budget = 499712
 stop = 524288
 
 # QUILL.EXE's automatic data segment (data, stack and heap) must keep this much of its 64 KB free (W16-60). The gate reads the

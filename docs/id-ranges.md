@@ -58,6 +58,7 @@ Status: **reserved** (no rows in `decisions.md` yet), **in use** (some rows are 
 | DOS-144 | DOS text screen mouse audit (fix/dos-text-mouse; DOS-143 went to fix/dos-scroll-keys) | reserved | [decisions.md](decisions.md) |
 | DOS-145 | Held keys | in use | [decisions.md](decisions.md) |
 | DOS-146 | DOS size budget step | in use | [decisions.md](decisions.md) |
+| DOS-147 | WP-UNI-4 files (the QUILLDOS.EXE budget) | in use | [id-ranges.toml](id-ranges.toml) |
 
 ## W16
 
@@ -89,6 +90,7 @@ Status: **reserved** (no rows in `decisions.md` yet), **in use** (some rows are 
 | W9X-130 to W9X-139 | Optional modules on Windows 95 (WP-MOD) | in use | [plans/modules.md](plans/modules.md) |
 | W9X-140 to W9X-143 | Clipboard (WP-ED-6) | in use | [work-packages.md](work-packages.md) |
 | W9X-144 to W9X-145 | Zoom keys (WP-BAR-1K) | in use | [decisions.md](decisions.md) |
+| W9X-146 | WP-UNI-4 files (the QUILL32.EXE budget) | in use | [id-ranges.toml](id-ranges.toml) |
 
 ## LNX
 
