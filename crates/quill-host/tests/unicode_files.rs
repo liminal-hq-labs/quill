@@ -240,3 +240,56 @@ fn a_one_point_oh_file_with_a_question_mark_of_its_own_keeps_it() {
 	qld::read(&mut d2, &mut s2, &mut SliceSource::new(&out.0)).unwrap();
 	assert_eq!(text_of(&s2, &d2), whole);
 }
+
+/// Every byte from 0x80 to 0xFF, read as text in each code page: a valid four-byte character first makes the reader try UTF-8, and a
+/// byte that is not UTF-8 then sends it back over those four bytes as characters of the page, up to three bytes of UTF-8 each.
+#[test]
+fn every_high_byte_reads_as_its_character_in_each_code_page() {
+	for page in [Encoding::Windows, Encoding::Dos] {
+		let ch = |b: u8| -> char {
+			if b < 0x80 {
+				char::from(b)
+			} else if page == Encoding::Dos {
+				cp437::to_char(b)
+			} else {
+				cp1252::to_char(b)
+			}
+		};
+		for b in 0x80..=0xFFu8 {
+			for head in [&b""[..], "😀".as_bytes(), "é".as_bytes()] {
+				let mut bytes = head.to_vec();
+				bytes.extend_from_slice(&[b, 0xFF]);
+				let mut s = HostStore::new();
+				let mut d = Doc::new();
+				text::read_file(&mut d, &mut s, &mut SliceSource::new(&bytes), page).unwrap();
+				// `FE FF` is a UTF-16 byte order mark, and valid UTF-8 is UTF-8: neither is read in the page.
+				if std::str::from_utf8(&bytes).is_ok() || bytes.starts_with(&[0xFE, 0xFF]) {
+					continue;
+				}
+				let mut want: String = bytes.iter().map(|&x| ch(x)).collect();
+				want.push('\r');
+				assert_eq!(
+					text_of(&s, &d),
+					want,
+					"byte {b:#04x} after {head:?} in {page:?}"
+				);
+			}
+		}
+	}
+}
+
+#[test]
+fn the_smallest_failing_input_reads() {
+	// A valid four-byte character, then a byte that makes the file not UTF-8: the four bytes become four characters of the code
+	// page, nine bytes of UTF-8 in both (`ð Ÿ ˜ €`, and `≡ ƒ ÿ Ç`), which an eight-byte buffer could not hold.
+	let bytes = [0xF0, 0x9F, 0x98, 0x80, 0xFF];
+	for (page, want) in [
+		(Encoding::Windows, "ðŸ˜€ÿ\r"),
+		(Encoding::Dos, "≡ƒÿÇ\u{a0}\r"),
+	] {
+		let mut s = HostStore::new();
+		let mut d = Doc::new();
+		text::read_file(&mut d, &mut s, &mut SliceSource::new(&bytes), page).unwrap();
+		assert_eq!(text_of(&s, &d), want, "{page:?}");
+	}
+}
