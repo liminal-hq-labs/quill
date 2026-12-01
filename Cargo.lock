@@ -614,6 +614,20 @@ name = "quill-modabi"
 version = "0.0.0"
 
 [[package]]
+name = "quill-moddlg"
+version = "0.0.0"
+dependencies = [
+ "quill-app",
+ "quill-core",
+ "quill-dlg",
+ "quill-grid",
+ "quill-heap",
+ "quill-input",
+ "quill-modabi",
+ "quill-paint",
+]
+
+[[package]]
 name = "quill-modpdf"
 version = "0.0.0"
 dependencies = [

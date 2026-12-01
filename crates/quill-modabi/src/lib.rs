@@ -31,6 +31,8 @@
 
 use core::mem::size_of;
 
+pub mod dlg;
+
 /// The interface's major version. A caller refuses a module with another major.
 pub const ABI_MAJOR: u16 = 1;
 /// The interface's minor version. A caller accepts a module with a higher minor and uses only what it knows.

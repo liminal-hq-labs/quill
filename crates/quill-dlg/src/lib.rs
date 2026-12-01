@@ -40,6 +40,7 @@ pub mod name83;
 pub mod savename;
 pub mod types;
 pub mod widgets;
+pub mod wire;
 
 #[cfg(any(test, feature = "fake"))]
 #[macro_use]

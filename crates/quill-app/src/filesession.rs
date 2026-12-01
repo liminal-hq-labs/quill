@@ -109,6 +109,27 @@ impl Session {
 		})
 	}
 
+	/// The dialog's own state.
+	pub fn dlg(&self) -> &FileDlg {
+		&self.dlg
+	}
+
+	/// The box over the dialog.
+	pub fn boxed(&self) -> FileBox {
+		self.boxed
+	}
+
+	/// Draws the dialog into the text grid, whose first `rows` rows are the screen; the caret's cell when it shows.
+	pub fn paint_text<S: quill_core::store::ReadStore + ?Sized, const R: usize>(
+		&self,
+		s: &S,
+		g: &mut quill_grid::Grid<R>,
+		rows: usize,
+		(scheme, date, h24): (crate::Scheme, &[u8], bool),
+	) -> Option<(usize, usize)> {
+		filepaint::draw(self, s, g, rows, (scheme, filepaint::Fmt { date, h24 }))
+	}
+
 	/// What a painter draws.
 	pub fn view<'a>(&'a self, date: &'a [u8], h24: bool) -> FileView<'a> {
 		FileView {
