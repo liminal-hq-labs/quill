@@ -5,7 +5,7 @@
 
 use quill_core::layout::Measure;
 use quill_core::repertoire::Show;
-use quill_core::store::{words, ReadStore};
+use quill_core::store::ReadStore;
 use quill_grid::{ansi_to_cp437, attr, Grid, COLS};
 
 use quill_core::doc::cflag;
@@ -186,21 +186,6 @@ impl Row {
 			self.n += 1;
 		}
 	}
-	/// A code point in capital hex digits: four, or as many as it takes above U+FFFF.
-	fn hex(&mut self, v: u32) -> &mut Self {
-		let digits = if v > 0xF_FFFF {
-			6
-		} else if v > 0xFFFF {
-			5
-		} else {
-			4
-		};
-		for i in (0..digits).rev() {
-			let d = ((v >> (4 * i)) & 0xF) as u8;
-			self.byte(if d < 10 { b'0' + d } else { b'A' - 10 + d });
-		}
-		self
-	}
 	fn dec(&mut self, mut v: u32) -> &mut Self {
 		let mut tmp = [0u8; 10];
 		let mut i = 0;
@@ -243,13 +228,10 @@ fn status_into<M: Measure + Clone, S: ReadStore + ?Sized>(
 	} else if app.msg.is_empty() {
 		st.s(" ");
 		// Beside a character this build draws as a box, the line names it (CORE-213).
-		if let Some(c) = app.placeholder_beside(s) {
-			let mut text = [0u8; 56];
-			let n = s.uni_text(quill_core::repertoire::block(s, c), &mut text);
-			st.s("U+").hex(u32::from(c)).s(" ");
-			st.bytes(text.get(..n).unwrap_or(&[]));
-			let n = s.uni_text(words::TAIL, &mut text);
-			st.bytes(text.get(..n).unwrap_or(&[]));
+		let mut sentence = [0u8; 80];
+		let n = app.box_sentence(s, &mut sentence);
+		if n > 0 {
+			st.bytes(sentence.get(..n).unwrap_or(&[]));
 			return;
 		}
 		match app.view {

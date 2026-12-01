@@ -58,6 +58,44 @@ impl<M: Measure + Clone> App<M> {
 		last.and_then(boxed)
 	}
 
+	/// The sentence that names the character beside the caret when this build draws it as a box (`U+0416 Cyrillic: this character cannot be
+	/// shown here. It is kept.`), written into `out`; its length, or 0 when nothing is beside the caret that needs one. The status line of the
+	/// text screens and of Windows 3.x says it in place of the file name and position; Windows 95's status bar in its first pane.
+	pub fn box_sentence<S: ReadStore + ?Sized>(&self, s: &S, out: &mut [u8; 80]) -> usize {
+		let Some(c) = self.placeholder_beside(s) else {
+			return 0;
+		};
+		let mut n = 0;
+		let mut put = |bytes: &[u8]| {
+			for b in bytes {
+				if let Some(slot) = out.get_mut(n) {
+					*slot = *b;
+					n += 1;
+				}
+			}
+		};
+		put(b"U+");
+		let v = u32::from(c);
+		let digits = if v > 0xF_FFFF {
+			6
+		} else if v > 0xFFFF {
+			5
+		} else {
+			4
+		};
+		for i in (0..digits).rev() {
+			let d = ((v >> (4 * i)) & 0xF) as u8;
+			put(&[if d < 10 { b'0' + d } else { b'A' - 10 + d }]);
+		}
+		put(b" ");
+		let mut text = [0u8; 56];
+		let k = s.uni_text(quill_core::repertoire::block(s, c), &mut text);
+		put(text.get(..k).unwrap_or(&[]));
+		let k = s.uni_text(words::TAIL, &mut text);
+		put(text.get(..k).unwrap_or(&[]));
+		n
+	}
+
 	/// Says once, after a document opens, how many of its characters this build cannot show: "This document has 37 characters that
 	/// cannot be shown here. They are kept."
 	pub(crate) fn note_placeholders<S: ReadStore + ?Sized>(&mut self, s: &S) {

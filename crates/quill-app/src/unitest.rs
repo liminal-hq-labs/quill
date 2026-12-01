@@ -15,8 +15,8 @@ use quill_formats::FormatError;
 use crate::{label, App};
 use quill_core::layout::Measure;
 
-/// The most a test document takes: the sampler is a few kilobytes.
-const LIMIT: usize = 12 * 1024;
+/// The most a test document takes: the sampler is under a kilobyte. The buffer is on the stack, which DOS has little of while it draws.
+const LIMIT: usize = 4 * 1024;
 
 /// Reads `r` as UTF-8 text into `doc`: a newline is a paragraph mark and a document ends with one. A file that is not UTF-8 is refused.
 pub(crate) fn read_utf8<S: Store + ?Sized, R: Source + ?Sized>(
@@ -38,10 +38,11 @@ pub(crate) fn read_utf8<S: Store + ?Sized, R: Source + ?Sized>(
 			break;
 		}
 	}
-	let mut out = [0u8; LIMIT];
+	// A newline is a paragraph mark: in place, dropping the line feed of a CR LF.
 	let mut o = 0;
 	let mut prev_cr = false;
-	for &b in buf.iter().take(n) {
+	for i in 0..n {
+		let b = buf.get(i).copied().unwrap_or(0);
 		let c = match b {
 			0x0A if prev_cr => {
 				prev_cr = false;
@@ -51,12 +52,12 @@ pub(crate) fn read_utf8<S: Store + ?Sized, R: Source + ?Sized>(
 			b => b,
 		};
 		prev_cr = b == 0x0D;
-		if let Some(slot) = out.get_mut(o) {
+		if let Some(slot) = buf.get_mut(o) {
 			*slot = c;
 			o += 1;
 		}
 	}
-	let text = out.get(..o).unwrap_or(&[]);
+	let text = buf.get(..o).unwrap_or(&[]);
 	if core::str::from_utf8(text).is_err() {
 		return Err(FormatError::BadFile);
 	}
@@ -96,3 +97,11 @@ impl<M: Measure + Clone> App<M> {
 		self.end_typing();
 	}
 }
+
+/// 300 bytes of nothing, so that the DOS program built with this feature does not end its text section at 456,192 bytes, a size at which
+/// the graphics screen stops after its first frame (found while building the placeholder goldens, not diagnosed: the sizes 455,680 and
+/// 456,704 run). It is in a test-only module and is never in a shipped program, and only on the 32-bit x86 targets, so a host benchmark
+/// does not move with it (a few hundred bytes of data shift the hot loops by several percent).
+#[cfg(target_arch = "x86")]
+#[used]
+static LAYOUT_PAD: [u8; 300] = [0x55; 300];
