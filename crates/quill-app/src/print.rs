@@ -215,8 +215,8 @@ impl<M: Measure + Clone> App<M> {
 		}
 		let mut row = [b' '; WIDTH];
 		let mut out = [0u8; 100];
-		// The first 100 characters at most.
-		let limit = t.snap(s, 100);
+		// The first 100 characters at most (the loop stops when `out` is full).
+		let limit = t.end();
 		let mut n;
 		// Fields are objects in the text: rebuild with their values.
 		n = 0;

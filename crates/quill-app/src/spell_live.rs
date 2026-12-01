@@ -17,6 +17,7 @@
 // and checked when the caret has moved away, as Word does.
 use quill_core::layout::Measure;
 use quill_core::store::{ChunkId, ReadStore, Store};
+use quill_core::text::widen_1252;
 use quill_spell::{is_letter, lower, Suggestions, MAX_WORD};
 
 use crate::{App, Files, Mode};
@@ -446,17 +447,14 @@ impl<M: Measure + Clone> App<M> {
 			return;
 		};
 		let mut buf = [0u8; MAX_WORD];
-		let len = usize::from(m.len);
-		let ok = len <= MAX_WORD
-			&& (0..len).all(|k| match self.latin_at(s, m.start + k as u32) {
-				Some(b) => {
-					if let Some(d) = buf.get_mut(k) {
-						*d = if b == 0x92 { b'\'' } else { b };
-					}
-					true
-				}
-				None => false,
-			});
+		let n = self.word_bytes(s, m.start, m.end(), &mut buf);
+		let ok = n.is_some();
+		let len = n.unwrap_or(0);
+		for b in buf.iter_mut().take(len) {
+			if *b == 0x92 {
+				*b = b'\'';
+			}
+		}
 		if !(ok && hash(buf.get(..len).unwrap_or(&[])) == m.hash) {
 			self.mark_clear_range(s, (m.start, m.end()));
 		}
@@ -470,14 +468,15 @@ impl<M: Measure + Clone> App<M> {
 	/// The start of the word `p` is in or at the end of.
 	fn word_start<S: ReadStore + ?Sized>(&self, s: &S, mut p: u32) -> u32 {
 		for _ in 0..WIDEN {
-			let Some(q) = p.checked_sub(1) else {
+			let q = self.before(s, p);
+			if q == p {
 				break;
-			};
+			}
 			let b = self.latin_at(s, q);
-			let inner = matches!(b, Some(b'\'' | 0x92))
-				&& q.checked_sub(1)
-					.and_then(|r| self.latin_at(s, r))
-					.is_some_and(wordish);
+			let inner = matches!(b, Some(b'\'' | 0x92)) && {
+				let r = self.before(s, q);
+				r != q && self.latin_at(s, r).is_some_and(wordish)
+			};
 			if b.is_some_and(wordish) || inner {
 				p = q;
 			} else {
@@ -494,10 +493,11 @@ impl<M: Measure + Clone> App<M> {
 				break;
 			}
 			let b = self.latin_at(s, p);
+			let next = self.after(s, p);
 			let inner =
-				matches!(b, Some(b'\'' | 0x92)) && self.latin_at(s, p + 1).is_some_and(wordish);
+				matches!(b, Some(b'\'' | 0x92)) && self.latin_at(s, next).is_some_and(wordish);
 			if b.is_some_and(wordish) || inner {
-				p += 1;
+				p = next;
 			} else {
 				break;
 			}
@@ -526,17 +526,14 @@ impl<M: Measure + Clone> App<M> {
 			}
 			let lo = self.word_start(s, dl.min(total));
 			let dh = dh.min(total);
-			let in_word = dh
-				.checked_sub(1)
-				.and_then(|q| self.latin_at(s, q))
-				.is_some_and(wordish);
+			let in_word = dh > 0 && self.latin_at(s, self.before(s, dh)).is_some_and(wordish);
 			// The edit's own end takes in the word that starts there; the edge of the screen only the word it is in the middle of.
 			let hi = if in_word || dh == l.dirty.1.min(total) {
 				self.word_end(s, dh, total)
 			} else {
 				dh
 			};
-			((lo, hi.max(lo + 1).min(total.max(lo))), false)
+			((lo, hi.max(self.after(s, lo)).min(total.max(lo))), false)
 		} else {
 			let (vl, vh) = (l.vis.0, l.vis.1.min(total));
 			if vl >= vh {
@@ -689,14 +686,7 @@ impl<M: Measure + Clone> App<M> {
 		let Some((st, en)) = self.spell_mark_at(s, pos) else {
 			return 0;
 		};
-		let n = (en - st) as usize;
-		if n > MAX_WORD {
-			return 0;
-		}
-		for (k, d) in out.iter_mut().take(n).enumerate() {
-			*d = self.latin_at(s, st + k as u32).unwrap_or(b' ');
-		}
-		n
+		self.word_bytes(s, st, en, out).unwrap_or(0)
 	}
 
 	/// Up to eight suggestions for the marked word at `pos`, closest first; none when no word is marked there.
@@ -725,21 +715,12 @@ impl<M: Measure + Clone> App<M> {
 		let Some((lo, hi)) = self.spell_mark_at(s, pos) else {
 			return false;
 		};
-		let t = &self.doc.body;
-		let cfmt = t.cfmt_at(s, lo).unwrap_or(0);
-		let pfmt = t.pfmt_at(s, lo).unwrap_or(0);
+		let mut wide = [0u8; 3 * crate::find::FIELD];
+		let with = widen_1252(with.get(..crate::find::FIELD).unwrap_or(with), &mut wide);
+		let with = core::str::from_utf8(with).unwrap_or("");
 		self.end_typing();
 		self.doc.body.begin_group(crate::label::TYPING);
-		let ok = self
-			.doc
-			.body
-			.delete(s, lo, hi - lo, crate::label::TYPING)
-			.is_ok() && (with.is_empty()
-			|| self
-				.doc
-				.body
-				.insert(s, lo, with, cfmt, pfmt, crate::label::TYPING)
-				.is_ok());
+		let ok = self.replace_span(s, lo, hi, with);
 		self.doc.body.end_group();
 		// The caret stays where it was in the text: after the word when it was after it, and at the end of the new word when it was in it.
 		self.anchor = None;

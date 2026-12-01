@@ -567,10 +567,11 @@ impl<M: Measure + Clone> App<M> {
 			.and_then(|m| self.doc.body.pfmt_at(s, m))
 			.unwrap_or(0);
 		self.doc.body.begin_group(label::SIZE_PICTURE);
+		let range = self.span(s, pos, pos + 1);
 		let done = self
 			.doc
 			.body
-			.delete(s, pos, 1, label::SIZE_PICTURE)
+			.delete_range(s, range, label::SIZE_PICTURE)
 			.and_then(|()| {
 				self.doc
 					.body
@@ -602,10 +603,11 @@ impl<M: Measure + Clone> App<M> {
 			.and_then(|m| self.doc.body.pfmt_at(s, m))
 			.unwrap_or(0);
 		self.doc.body.begin_group(label::SIZE_PICTURE);
+		let range = self.span(s, pos, pos + 1);
 		let done = self
 			.doc
 			.body
-			.delete(s, pos, 1, label::SIZE_PICTURE)
+			.delete_range(s, range, label::SIZE_PICTURE)
 			.and_then(|()| {
 				self.doc
 					.body

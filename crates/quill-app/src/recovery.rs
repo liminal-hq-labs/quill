@@ -1310,7 +1310,8 @@ impl<M: Measure + Clone> App<M> {
 		rec.revision = self.doc.revision();
 		rec.orig_size = self.rcv.orig_size;
 		rec.orig_stamp = self.rcv.orig_time;
-		rec.caret = self.caret;
+		// The file counts characters, as `.QLD` does.
+		rec.caret = self.doc.body.chars_between(s, 0, self.caret);
 		rec.top_line = self.top;
 		if rec.set_path(orig).is_err() {
 			return Wrote::Failed;
@@ -1912,7 +1913,11 @@ impl<M: Measure + Clone> App<M> {
 					}
 				}
 			}
-			self.caret = r.caret.min(self.doc.body.len().saturating_sub(1));
+			self.caret = self
+				.doc
+				.body
+				.skip_chars(s, 0, r.caret)
+				.min(self.doc.body.len().saturating_sub(1));
 			self.top = r.top_line;
 			// A folder that moved with its files: the list follows the document.
 			if open_as.is_some_and(|o| name.len > 0 && !same(o, r.path())) {

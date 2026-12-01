@@ -71,7 +71,7 @@ impl<M: Measure + Clone> App<M> {
 		let pos = self.pos_at_x(s, &line, want);
 		// The end of a wrapped line is the start of the next, which a click at the right of the line did not mean: stop short of it.
 		let limit = if soft && line.len > 0 {
-			line.start + line.len - 1
+			self.before(s, line.start + line.len)
 		} else {
 			line.start + line.len
 		};

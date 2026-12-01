@@ -90,6 +90,15 @@ pub fn files() -> Vec<(&'static str, Doc, HostStore)> {
 /// A generated document of `paras` paragraphs of 20 to 400 characters, now and then with a tab or a hard line break, in a few
 /// paragraph and character formats, some centred, some with a page break before, some at 20 or 12 point.
 pub fn generated(s: &mut HostStore, rng: &mut Rng, paras: u32) -> Doc {
+	generated_with(s, rng, paras, false)
+}
+
+/// [`generated`] with an accented letter or the euro sign for about one letter in twelve: two and three bytes of UTF-8 a character.
+pub fn generated_accented(s: &mut HostStore, rng: &mut Rng, paras: u32) -> Doc {
+	generated_with(s, rng, paras, true)
+}
+
+fn generated_with(s: &mut HostStore, rng: &mut Rng, paras: u32, accents: bool) -> Doc {
 	let mut d = Doc::new();
 	let _ = d.init(s);
 	let mut text = Vec::new();
@@ -103,7 +112,18 @@ pub fn generated(s: &mut HostStore, rng: &mut Rng, paras: u32) -> Doc {
 				1 if i > 0 => 0x0B,
 				2..=8 => b' ',
 				9 => b'-',
-				_ => b'a' + rng.below(26) as u8,
+				_ => {
+					if accents && rng.below(12) == 0 {
+						let wide = if rng.below(3) == 0 {
+							"\u{20ac}"
+						} else {
+							"\u{e9}"
+						};
+						text.extend_from_slice(wide.as_bytes());
+						continue;
+					}
+					b'a' + rng.below(26) as u8
+				}
 			};
 			text.push(c);
 		}

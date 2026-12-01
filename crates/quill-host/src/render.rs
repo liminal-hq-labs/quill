@@ -68,9 +68,9 @@ pub fn page_map_png<S: ReadStore, M: Measure>(
 	layout_story(doc, s, m, kind, |l| lines.push(*l));
 	for l in lines.iter().filter(|l| l.page == page) {
 		let mut buf = vec![0u8; l.len as usize];
-		text.read(s, l.start, &mut buf);
+		let (n, _) = text.read_1252(s, l.start, &mut buf);
 		let mut col = l.x;
-		for b in buf {
+		for &b in buf.iter().take(n) {
 			let wcell = if b == 0x09 { 5 - (col % 5) } else { 1 };
 			if b > 0x20 && b != 0x0b {
 				let (px, py) = ((ml as i32 + col) as u32 * cw, (mt + l.y as u32) * ch);

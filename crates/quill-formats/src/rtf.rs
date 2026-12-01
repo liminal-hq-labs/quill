@@ -13,7 +13,7 @@ use quill_core::doc::{
 use quill_core::store::{DynRead, ReadStore, Store};
 use quill_core::text::MAX_TEXT;
 use quill_text::codepage::CodePage;
-use quill_text::utf8::Refused;
+use quill_text::utf8::{first_1252, seq_len, Refused};
 
 use crate::io::{Sink, Source};
 use crate::{FormatError, Result};
@@ -183,8 +183,16 @@ fn write_story<S: ReadStore + ?Sized, K: Sink + ?Sized>(
 		if n == 0 {
 			break;
 		}
-		for (i, &b) in buf.iter().take(n).enumerate() {
+		// The story is UTF-8 and the file's text is Windows-1252 for now: a character is read as the byte of that code page.
+		let mut i = 0usize;
+		while i < n {
+			let lead = buf.get(i).copied().unwrap_or(0);
+			if lead >= 0x80 && i + seq_len(lead) > n && at + (n as u32) < total {
+				break;
+			}
+			let (b, len) = first_1252(buf.get(i..n).unwrap_or(&[]));
 			let pos = at + i as u32;
+			i += len;
 			if !para_open {
 				let mark = para_end(doc, s, kind, pos);
 				let pf = mark
@@ -230,7 +238,7 @@ fn write_story<S: ReadStore + ?Sized, K: Sink + ?Sized>(
 				o.nl();
 			}
 		}
-		at += n as u32;
+		at += i as u32;
 	}
 }
 
@@ -792,7 +800,7 @@ impl<S: Store + ?Sized> State<'_, S> {
 			self.pending_len = 0;
 			let cf = self.pending_cf;
 			let kind = StoryKind::from_u8(self.pending_story).unwrap_or(StoryKind::Body);
-			self.doc.story_mut(kind).append_original(
+			self.doc.story_mut(kind).append_original_1252(
 				self.s,
 				self.pending.get(..n).unwrap_or(&[]),
 				cf,

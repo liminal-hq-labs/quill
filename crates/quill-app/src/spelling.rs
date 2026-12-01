@@ -240,7 +240,30 @@ impl<M: Measure + Clone> App<M> {
 			.map(|c| Key::narrow(c).unwrap_or(b'?'))
 	}
 
-	/// The next word from `from` before `limit`: its start and length, with the letters, apostrophes and digits it is made of.
+	/// The Windows-1252 bytes of the characters in `[from, to)`, one for each, in `out`; their number, or `None` when there are more
+	/// than `MAX_WORD` of them.
+	pub(crate) fn word_bytes<S: ReadStore + ?Sized>(
+		&self,
+		s: &S,
+		from: u32,
+		to: u32,
+		out: &mut [u8; MAX_WORD],
+	) -> Option<usize> {
+		let (mut p, mut n) = (from, 0usize);
+		while p < to {
+			*out.get_mut(n)? = self.latin_at(s, p)?;
+			n += 1;
+			let q = self.after(s, p);
+			if q == p {
+				break;
+			}
+			p = q;
+		}
+		Some(n)
+	}
+
+	/// The next word from `from` before `limit`: its start and its length in bytes of the story, with the letters, apostrophes and
+	/// digits it is made of.
 	pub(crate) fn scan_word<S: ReadStore + ?Sized>(
 		&self,
 		s: &S,
@@ -251,18 +274,18 @@ impl<M: Measure + Clone> App<M> {
 		while p < limit {
 			let b = self.latin_at(s, p)?;
 			if !wordish(b) {
-				p += 1;
+				p = self.after(s, p);
 				continue;
 			}
 			let start = p;
 			let mut end = p;
 			while end < limit {
 				let c = self.latin_at(s, end)?;
+				let next = self.after(s, end);
 				let inner = (c == b'\'' || c == 0x92)
-					&& end + 1 < limit
-					&& self.latin_at(s, end + 1).is_some_and(wordish);
+					&& next < limit && self.latin_at(s, next).is_some_and(wordish);
 				if wordish(c) || inner {
-					end += 1;
+					end = next;
 				} else {
 					break;
 				}
@@ -272,7 +295,8 @@ impl<M: Measure + Clone> App<M> {
 		None
 	}
 
-	/// True when the word at `start` of `len` bytes is one to look at: it has no digits, is not in capitals, and is long enough.
+	/// True when the word at `start` of `len` bytes is one to look at: it has no digits, is not in capitals, and is short and long
+	/// enough (by characters).
 	pub(crate) fn checkable<S: ReadStore + ?Sized>(
 		&self,
 		s: &S,
@@ -280,13 +304,14 @@ impl<M: Measure + Clone> App<M> {
 		len: u32,
 		out: &mut [u8; MAX_WORD],
 	) -> Option<usize> {
-		if len as usize > MAX_WORD - 1 {
+		let n = self.word_bytes(s, start, start + len, out)?;
+		if n > MAX_WORD - 1 {
 			return None;
 		}
 		let mut letters = 0;
 		let mut capitals = 0;
-		for i in 0..len as usize {
-			let b = self.latin_at(s, start + i as u32)?;
+		for slot in out.iter_mut().take(n) {
+			let b = *slot;
 			if b.is_ascii_digit() {
 				return None;
 			}
@@ -296,12 +321,14 @@ impl<M: Measure + Clone> App<M> {
 					capitals += 1;
 				}
 			}
-			*out.get_mut(i)? = if b == 0x92 { b'\'' } else { b };
+			if b == 0x92 {
+				*slot = b'\'';
+			}
 		}
 		if letters < 2 || capitals == letters {
 			return None;
 		}
-		Some(len as usize)
+		Some(n)
 	}
 
 	/// Finds the next misspelled word from the caret (or from the end of the word just dealt with), selects it and returns true. When
@@ -371,15 +398,16 @@ impl<M: Measure + Clone> App<M> {
 			return 0;
 		};
 		let t = &self.doc.body;
-		let from = lo.saturating_sub(30);
+		let mut p = t.snap(s, lo.saturating_sub(30)).raw();
 		let to = (hi + 30).min(t.len().saturating_sub(1));
 		let mut n = 0;
-		for p in from..to {
+		while p < to {
 			let b = self.latin_at(s, p).unwrap_or(b' ');
 			if let Some(d) = out.get_mut(n) {
 				*d = if b < 0x20 { b' ' } else { b };
 				n += 1;
 			}
+			p = self.after(s, p);
 		}
 		n
 	}
@@ -433,10 +461,11 @@ impl<M: Measure + Clone> App<M> {
 			self.replace_all(s, &st);
 			self.msg.set("");
 		} else {
-			let old = self.spell.wlen as u32;
+			let old = self.selection().map_or(0, |(lo, hi)| hi - lo);
+			let new = st.with_utf8(&mut [0u8; 3 * crate::find::FIELD]) as u32;
 			self.replace_here(s, &st);
 			// The place the check began moves with the text before it.
-			self.spell.origin = (self.spell.origin + n as u32).saturating_sub(old);
+			self.spell.origin = (self.spell.origin + new).saturating_sub(old);
 		}
 		self.spell_next(s)
 	}

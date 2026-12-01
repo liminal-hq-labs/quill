@@ -183,13 +183,17 @@ impl<'a, K: Sink> Emit<'a, K> {
 fn runs<S: ReadStore + ?Sized>(doc: &Doc, s: &S, kind: StoryKind, mut f: impl FnMut(u32, u16)) {
 	let t = doc.story(kind);
 	let mut cur: Option<(u32, u16)> = None;
-	t.for_each_run(s, 0, t.len(), |_, p| match cur {
-		Some((l, c)) if c == p.cfmt => cur = Some((l + p.len, c)),
-		Some((l, c)) => {
-			f(l, c);
-			cur = Some((p.len, p.cfmt));
+	// A run's length in the file is in characters, which is what a byte of Windows-1252 was.
+	t.for_each_run(s, 0, t.len(), |at, p| {
+		let len = t.chars_between(s, at, at + p.len);
+		match cur {
+			Some((l, c)) if c == p.cfmt => cur = Some((l + len, c)),
+			Some((l, c)) => {
+				f(l, c);
+				cur = Some((len, p.cfmt));
+			}
+			None => cur = Some((len, p.cfmt)),
 		}
-		None => cur = Some((p.len, p.cfmt)),
 	});
 	if let Some((l, c)) = cur {
 		f(l, c);
@@ -383,19 +387,19 @@ fn body<S: ReadStore + ?Sized, K: Sink>(doc: &Doc, s: &S, e: &mut Emit<'_, K>, s
 		e.begin(b"LIST", Some(b"STRY"));
 		e.begin(b"STHD", None);
 		e.u8(kind as u8);
-		e.u32(t.len());
+		e.u32(t.chars_between(s, 0, t.len()));
 		e.end();
 
 		e.begin(b"TEXT", None);
 		let mut at = 0u32;
 		let mut buf = [0u8; 512];
 		while at < t.len() {
-			let n = t.read(s, at, &mut buf);
-			if n == 0 {
+			let (n, used) = t.read_1252(s, at, &mut buf);
+			if used == 0 {
 				break;
 			}
 			e.put(buf.get(..n).unwrap_or(&[]));
-			at += n as u32;
+			at += used;
 		}
 		e.end();
 
@@ -1106,23 +1110,27 @@ fn read_story<S: Store + ?Sized, R: Source>(
 					let part = buf.get_mut(..n).ok_or(FormatError::BadFile)?;
 					k.bytes(part)?;
 					paras += part.iter().filter(|b| **b == 0x0D).count() as u32;
-					doc.story_mut(kd).append_original(s, part, 0, 0)?;
+					doc.story_mut(kd).append_original_1252(s, part, 0, 0)?;
 				}
-				if count > 0 && doc.story(kd).read_byte(s, count - 1) != Some(0x0D) {
+				if count > 0 && !doc.story(kd).ends_with_mark(s) {
 					return Err(FormatError::BadFile);
 				}
 			}
 			b"RUNS" => {
 				let kd = kind.ok_or(FormatError::BadFile)?;
 				let n = k.u32()?;
-				let mut at = 0u32;
+				// The file counts characters; the story counts bytes of UTF-8.
+				let (mut at, mut byte) = (0u32, 0u32);
 				for _ in 0..n {
 					let len = k.u32()?;
 					let cf = k.u16()?;
 					if u32::from(cf) >= doc.cfmts.len() || len > count - at.min(count) {
 						return Err(FormatError::BadFile);
 					}
-					doc.story_mut(kd).set_cfmt(s, at, len, cf, 0)?;
+					let t = doc.story_mut(kd);
+					let next = t.skip_chars(s, byte, len);
+					t.set_cfmt(s, byte, next - byte, cf, 0)?;
+					byte = next;
 					at += len;
 				}
 				if at != count {
@@ -1137,7 +1145,8 @@ fn read_story<S: Store + ?Sized, R: Source>(
 				let mut start = 0u32;
 				let mut at = 0u32;
 				let mut buf = [0u8; 256];
-				while at < count {
+				let total = doc.story(kd).len();
+				while at < total {
 					let n = doc.story(kd).read(s, at, &mut buf);
 					if n == 0 {
 						return Err(FormatError::BadFile);
@@ -1161,7 +1170,8 @@ fn read_story<S: Store + ?Sized, R: Source>(
 				let mut at = 0u32;
 				let mut buf = [0u8; 256];
 				let mut positions = 0u32;
-				while at < count {
+				let total = doc.story(kd).len();
+				while at < total {
 					let n = doc.story(kd).read(s, at, &mut buf);
 					if n == 0 {
 						return Err(FormatError::BadFile);
