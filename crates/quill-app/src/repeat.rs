@@ -13,17 +13,7 @@
 //! forms of them, and Undo and Redo (Word repeats them too). The zoom steps (Alt+minus and Alt+plus on DOS, Zoom In and Zoom Out) also repeat. In a menu only the arrows repeat, and in a
 //! dialog only the text and the movement of its fields; a key that answers a question, such as Enter or `Y`, never does.
 
-use crate::{App, Command, Key, Measure, Mode};
-
-impl Command {
-	/// True when the command may run again while its key is held: the ones that step through a history or a size.
-	pub fn repeats(self) -> bool {
-		matches!(
-			self,
-			Command::Undo | Command::Redo | Command::Zoom(_) | Command::ZoomIn | Command::ZoomOut
-		)
-	}
-}
+use crate::{App, Key, Measure, Mode};
 
 /// True for the keys that move the caret or delete around it.
 fn motion(k: Key) -> bool {

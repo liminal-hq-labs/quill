@@ -101,9 +101,6 @@ const PREFERRED_H: i32 = 600;
 
 static mut STORE: FarStore = FarStore::new();
 static mut APP: MaybeUninit<QApp> = MaybeUninit::uninit();
-const NCMDS_MAX: usize = 72;
-static mut CMDS: [Command; NCMDS_MAX] = [Command::New; NCMDS_MAX];
-static mut NCMDS: usize = 0;
 static mut CELL: (u32, u32) = (8, 16);
 /// The program's own directory, ending in a backslash, when names should be looked for there.
 static mut HERE: [u8; 100] = [0; 100];
@@ -880,15 +877,14 @@ fn sync_chrome(hwnd: u32) {
 	unsafe {
 		let menu = GetMenu(hwnd);
 		if menu != 0 {
-			let cmds = &*core::ptr::addr_of!(CMDS);
-			for (i, c) in cmds.iter().take(NCMDS).enumerate() {
+			for (id, c) in quill_app::numbered() {
 				let on = match c {
-					Command::Chrome(bit) => app().chrome_on(*bit),
-					Command::Zoom(z) => app().zoom() == *z,
+					Command::Chrome(bit) => app().chrome_on(bit),
+					Command::Zoom(z) => app().zoom() == z,
 					Command::SpellAsYouType => app().spell_live(),
 					_ => continue,
 				};
-				CheckMenuItem(menu, 100 + i as u32, if on { 8 } else { 0 });
+				CheckMenuItem(menu, u32::from(id), if on { 8 } else { 0 });
 			}
 		}
 	}
@@ -2111,8 +2107,7 @@ extern "C" fn wnd_proc(hwnd: u32, msg: u32, wparam: u32, lparam: u32) -> u32 {
 					run_command(hwnd, c);
 				} else if (ID_SPELL..=ID_SPELL_ADD).contains(&id) {
 					spell_choose(hwnd, id);
-				} else if id >= 100 && ((id - 100) as usize) < NCMDS {
-					let c = (*core::ptr::addr_of!(CMDS))[(id - 100) as usize];
+				} else if let Some(c) = u16::try_from(id).ok().and_then(quill_app::command_for_id) {
 					if sh().grid {
 						app().command(store(), &mut Win16Files, c);
 						after(hwnd);
@@ -2179,7 +2174,7 @@ fn blink_message(hwnd: u32, msg: u32, wparam: u32, lparam: u32) -> u32 {
 
 /// Adds one entry to a menu: a rule above it when the tree says so, then its text with the `&` before its mnemonic and the accelerator
 /// after a tab, or a submenu of its own entries.
-fn add_item(pop: u32, it: &quill_app::Item) {
+fn add_item(pop: u32, it: &quill_app::Item, next: &mut u16) {
 	unsafe {
 		if it.rule {
 			AppendMenu(pop, MF_SEPARATOR, 0, 0);
@@ -2201,17 +2196,13 @@ fn add_item(pop: u32, it: &quill_app::Item) {
 		if !it.sub.is_empty() {
 			let sub = CreateMenu();
 			for child in it.sub {
-				add_item(sub, child);
+				add_item(sub, child, next);
 			}
 			AppendMenu(pop, MF_POPUP, sub, text.as_ptr() as u32);
 			return;
 		}
-		let id = NCMDS;
-		if id < NCMDS_MAX {
-			(*core::ptr::addr_of_mut!(CMDS))[id] = it.command;
-			NCMDS += 1;
-		}
-		AppendMenu(pop, MF_STRING, 100 + id as u32, text.as_ptr() as u32);
+		AppendMenu(pop, MF_STRING, u32::from(*next), text.as_ptr() as u32);
+		*next += 1;
 	}
 }
 
@@ -2221,6 +2212,7 @@ fn add_item(pop: u32, it: &quill_app::Item) {
 fn build_menu() -> u32 {
 	unsafe {
 		let bar = CreateMenu();
+		let mut next = quill_app::COMMAND_BASE;
 		for m in 0..quill_app::MENU_COUNT {
 			let items = quill_app::menu_items(m);
 			if items.is_empty() {
@@ -2228,7 +2220,7 @@ fn build_menu() -> u32 {
 			}
 			let pop = CreateMenu();
 			for it in items {
-				add_item(pop, it);
+				add_item(pop, it, &mut next);
 			}
 			let mut title = [0u8; 24];
 			let t = quill_app::menu_title(m);

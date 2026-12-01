@@ -53,7 +53,7 @@ fn main() {
 		return;
 	}
 	let mut out = String::from("{\n\t\"version\": { \"file\": [0, 0, 0, 1], \"company\": \"Liminal HQ\", \"description\": \"Quill for Windows 95\", \"copyright\": \"(c) Copyright 2026 Liminal HQ, Scott Morris\", \"original\": \"QUILL32.EXE\", \"product\": \"Quill\" },\n\t\"icon\": \"quill\",\n\t\"menus\": [\n");
-	let mut id = 100;
+	let mut id = quill_app::COMMAND_BASE;
 	let mut first_menu = true;
 	for m in 0..quill_app::MENU_COUNT {
 		let items = quill_app::menu_items(m);
@@ -88,6 +88,7 @@ fn main() {
 					json_str(&text),
 					id
 				));
+				debug_assert!(quill_app::command_for_id(id) == Some(it.command));
 				id += 1;
 			} else {
 				let mut sub = String::new();
@@ -99,6 +100,7 @@ fn main() {
 						json_str(e.label),
 						id
 					);
+					debug_assert!(quill_app::command_for_id(id) == Some(e.command));
 					id += 1;
 				}
 				lines.push(format!(

@@ -279,8 +279,6 @@ struct Shell {
 	app: alloc::boxed::Box<App<GdiMeasure>>,
 	/// The golden-frame mode: the text grid in the OEM font instead of the GDI page.
 	grid: bool,
-	/// The commands behind the menu items, by menu id.
-	cmds: Vec<Command>,
 	store: HeapStore,
 	screen_dc: Handle,
 	pics: gdi::PicCache,
@@ -809,7 +807,7 @@ unsafe extern "system" fn wnd_proc(hwnd: Handle, msg: u32, wparam: usize, lparam
 
 /// Numbers the commands of `items` in the order the resource writer numbers them (an item with a submenu numbers its entries, not
 /// itself), and adds them to the pop-up `pop` when there is one (the menu is not from the resource).
-unsafe fn add_items(sh: &mut Shell, pop: Handle, items: &[quill_app::Item]) {
+unsafe fn add_items(next: &mut usize, pop: Handle, items: &[quill_app::Item]) {
 	for it in items {
 		if it.rule && !pop.is_null() {
 			AppendMenuA(pop, MF_SEPARATOR, 0, null());
@@ -821,13 +819,13 @@ unsafe fn add_items(sh: &mut Shell, pop: Handle, items: &[quill_app::Item]) {
 		}
 		text.push(0);
 		if it.sub.is_empty() {
-			sh.cmds.push(it.command);
 			if !pop.is_null() {
-				AppendMenuA(pop, MF_STRING, 99 + sh.cmds.len(), text.as_ptr());
+				AppendMenuA(pop, MF_STRING, *next, text.as_ptr());
 			}
+			*next += 1;
 		} else {
 			let sub = if pop.is_null() { null_mut() } else { CreatePopupMenu() };
-			add_items(sh, sub, it.sub);
+			add_items(next, sub, it.sub);
 			if !pop.is_null() {
 				AppendMenuA(pop, MF_POPUP, sub as usize, text.as_ptr());
 			}
@@ -836,18 +834,19 @@ unsafe fn add_items(sh: &mut Shell, pop: Handle, items: &[quill_app::Item]) {
 }
 
 /// Builds the native menu bar from the app's own menu tree: one definition for every build.
-unsafe fn build_menu(sh: &mut Shell, instance: Handle) -> Handle {
+unsafe fn build_menu(instance: Handle) -> Handle {
 	// The menu bar normally comes from the resource (win9x/resources/quill.json, written from the same tree), with the same ids.
 	let from_res = LoadMenuA(instance, 1 as *const u8);
 	let bar = if from_res.is_null() { CreateMenu() } else { null_mut() };
+	let mut next = usize::from(quill_app::COMMAND_BASE);
 	for m in 0..quill_app::MENU_COUNT {
 		let items = quill_app::menu_items(m);
 		if items.is_empty() {
 			continue;
 		}
 		let pop = if from_res.is_null() { CreatePopupMenu() } else { null_mut() };
-		add_items(sh, pop, items);
 		if !pop.is_null() {
+			add_items(&mut next, pop, items);
 			let mut title = quill_app::menu_title(m).to_vec();
 			title.push(0);
 			AppendMenuA(bar, MF_POPUP, pop as usize, title.as_ptr());
@@ -1297,7 +1296,7 @@ unsafe fn menu_command(hwnd: Handle, id: usize) {
 		}
 		return;
 	}
-	let Some(c) = id.checked_sub(100).and_then(|i| sh.cmds.get(i)).copied() else {
+	let Some(c) = u16::try_from(id).ok().and_then(quill_app::command_for_id) else {
 		return;
 	};
 	run_command(hwnd, c);
@@ -1677,15 +1676,15 @@ unsafe fn sync_chrome(hwnd: Handle, sh: &mut Shell) {
 	}
 	let menu = GetMenu(hwnd);
 	if !menu.is_null() {
-		for (i, c) in sh.cmds.iter().enumerate() {
-			let on = match c {
+		for (id, c) in quill_app::numbered() {
+			let on = match &c {
 				Command::Chrome(bit) => Some(sh.app.chrome_on(*bit)),
 				Command::Zoom(z) => Some(sh.app.zoom() == *z),
 				Command::SpellAsYouType => Some(sh.app.spell_live()),
 				_ => None,
 			};
 			if let Some(on) = on {
-				CheckMenuItem(menu, 100 + i as u32, if on { 0x8 } else { 0 });
+				CheckMenuItem(menu, u32::from(id), if on { 0x8 } else { 0 });
 			}
 		}
 	}
@@ -2295,7 +2294,6 @@ pub extern "C" fn start() -> ! {
 	let sh = alloc::boxed::Box::new(Shell {
 		app,
 		grid: text_view,
-		cmds: Vec::new(),
 		store,
 		screen_dc,
 		pics: gdi::PicCache::new(),
@@ -2407,9 +2405,10 @@ pub extern "C" fn start() -> ! {
 		} else {
 			WS_OVERLAPPEDWINDOW | WS_VISIBLE | WS_CLIPCHILDREN
 		};
-		let menu = match SHELL.as_mut() {
-			Some(s) if !gridview => build_menu(s, instance),
-			_ => null_mut(),
+		let menu = if !gridview && SHELL.as_mut().is_some() {
+			build_menu(instance)
+		} else {
+			null_mut()
 		};
 		let mut r = if gridview {
 			Rect {

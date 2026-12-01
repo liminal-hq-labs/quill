@@ -15,6 +15,7 @@ quill-grid = { path = "../quill-grid" }
 quill-image = { path = "../quill-image" }
 quill-input = { path = "../quill-input" }
 quill-job = { path = "../quill-job" }
+quill-menu = { path = "../quill-menu" }
 quill-mouse = { path = "../quill-mouse" }
 quill-spell = { path = "../quill-spell" }
 
