@@ -147,6 +147,7 @@ Status: **reserved** (no rows in `decisions.md` yet), **in use** (some rows are 
 | Range | Owner | Status | Source |
 |---|---|---|---|
 | CI-2 to CI-3 | red-e2e-scripts | in use | [id-ranges.toml](id-ranges.toml) |
+| CI-4 | ci-dos-toolchain | in use | [id-ranges.toml](id-ranges.toml) |
 
 ## Grandfathered ids
 

@@ -155,11 +155,23 @@ jobs:
       image: ghcr.io/liminal-hq/ci-dos@sha256:08ef2d984d71ed635d38e1ba8e164c0d8d1be6b34265c3b466ccf4894d934930
     env:
       QUILL_BUILD_DIR: /tmp/quill-build
+      LIMINST_HOME: /tmp/quill-liminst
     steps:
       - name: Checkout code
         uses: actions/checkout@v6
         with:
           persist-credentials: false
+
+      # `liminst` and the three runtimes depend only on the pinned installer commit and on the image's toolchain, so they are built
+      # once and restored afterwards (installer/tools/liminst.sh keeps them in prebuilt-<pin>/ and builds nothing when they are there).
+      # The DOS runtime takes CWSDPMI's stub from $DOS_TOOLCHAIN in the image: nothing is downloaded. Left for later: publish `liminst`
+      # and the runtimes as release assets of liminal-hq-labs/liminal-installer and pin them by hash, which retires this cache.
+      - name: Restore liminst and the runtimes
+        uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
+        with:
+          path: /tmp/quill-liminst/prebuilt-*
+          # The workflow file is in the key because it names the image: a new image digest builds afresh.
+          key: liminst-${{ hashFiles('installer/liminst.rev', 'installer/tools/liminst.sh', '.github/workflows/ci.yml') }}
 
       # win9x/build.sh reads the commit for the build id (CORE-94), and the checkout is owned by another user inside the image.
       - name: Trust the workspace
