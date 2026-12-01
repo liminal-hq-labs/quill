@@ -907,6 +907,7 @@ pub fn read<S: Store + ?Sized, R: Source>(doc: &mut Doc, s: &mut S, r: &mut R) -
 }
 
 /// [`read`], and what was wrong with the file's `UNIC` chunks.
+#[inline(never)]
 pub fn read_report<S: Store + ?Sized, R: Source>(
 	doc: &mut Doc,
 	s: &mut S,

@@ -115,7 +115,8 @@
 		"238": "Windows text",
 		"239": "DOS text",
 		"240": " and was written as ?.",
-		"241": " and were written as ?."
+		"241": " and were written as ?.",
+		"242": "Text (UTF-8) (*.txt)"
 	},
 	"rcdata": [
 		{ "id": 100, "file": "../../../assets/codepages/CPAGES.BIN" },

@@ -40,6 +40,9 @@ pub mod words {
 	pub const WRITTEN_ONE: u8 = 140;
 	/// The end of the sentence for more than one.
 	pub const WRITTEN_MANY: u8 = 141;
+	/// The name of the Save As type `Text (UTF-8) (*.txt)`, which the Windows 3.x dialog builds its filter with.
+	pub const UTF8_TYPE: u8 = 142;
+	pub(super) const UTF8_TYPE_TEXT: &str = "Text (UTF-8) (*.txt)";
 	pub(super) const NOT_UTF8_TEXT: &str = "This file is not valid UTF-8 and was read as ";
 	pub(super) const IN_WINDOWS_TEXT: &str = "Windows-1252 text.";
 	pub(super) const IN_DOS_TEXT: &str = "DOS text.";
@@ -84,6 +87,7 @@ pub trait ReadStore {
 			words::OPENED => words::OPENED_TEXT,
 			words::ONE => words::ONE_TEXT,
 			words::MANY => words::MANY_TEXT,
+			words::UTF8_TYPE => words::UTF8_TYPE_TEXT,
 			words::NOT_UTF8 => words::NOT_UTF8_TEXT,
 			words::IN_WINDOWS => words::IN_WINDOWS_TEXT,
 			words::IN_DOS => words::IN_DOS_TEXT,

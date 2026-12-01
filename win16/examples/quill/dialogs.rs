@@ -8,6 +8,7 @@
 // the editor's own methods, as the Win32 build's `dialogs.rs` does (D86). The dialog procedures are exported far procedures, so they
 // run with DS loaded from SS, and `DialogBox` takes them as segment 1 offsets.
 use quill_app::{Command, Files, FindAction};
+use quill_core::store::ReadStore;
 use quill_chrome::view;
 use w16::*;
 
@@ -474,11 +475,11 @@ enum FileKind {
 	Picture,
 }
 
-const DOC_FILTER: &[u8] =
-	b"Quill Documents (*.qld)\0*.qld\0Rich Text Format (*.rtf)\0*.rtf\0Text Files (*.txt)\0*.txt\0All Files (*.*)\0*.*\0\0";
-/// Save As also offers Text (UTF-8), which Open does not need: it reads either by the file.
-const SAVE_FILTER: &[u8] =
-	b"Quill Documents (*.qld)\0*.qld\0Rich Text Format (*.rtf)\0*.rtf\0Text Files (*.txt)\0*.txt\0Text (UTF-8) (*.txt)\0*.txt\0All Files (*.*)\0*.*\0\0";
+/// The types of the Open and Save As dialogs are made from these parts (and the name of Text (UTF-8), a string resource), so no type
+/// is written twice in the data segment.
+const FILTER_HEAD: &[u8] =
+	b"Quill Documents (*.qld)\0*.qld\0Rich Text Format (*.rtf)\0*.rtf\0Text Files (*.txt)\0*.txt\0";
+const FILTER_TAIL: &[u8] = b"All Files (*.*)\0*.*\0\0";
 const PIC_FILTER: &[u8] = b"Pictures (*.bmp;*.png)\0*.bmp;*.png\0Bitmaps (*.bmp)\0*.bmp\0PNG Pictures (*.png)\0*.png\0All Files (*.*)\0*.*\0\0";
 
 /// Shows the common Open, Save As or Insert Picture dialog and returns the chosen path (in `out`, its length). It starts in the
@@ -493,16 +494,28 @@ fn file_dialog(owner: u32, kind: FileKind, out: &mut [u8; 128]) -> Option<usize>
 		FileKind::Picture => cs!("Insert Picture"),
 	};
 	let ds = data_selector();
+	let mut types = [0u8; 160];
+	if kind != FileKind::Picture {
+		let mut n = FILTER_HEAD.len();
+		types[..n].copy_from_slice(FILTER_HEAD);
+		if kind == FileKind::Save {
+			// Save As also offers Text (UTF-8), which Open does not need: it reads either by the file. Its pattern is the one before it.
+			n += store().uni_text(quill_core::store::words::UTF8_TYPE, &mut types[n..]) + 1;
+			let star = FILTER_HEAD.len() - 6;
+			types[n..n + 6].copy_from_slice(&FILTER_HEAD[star..]);
+			n += 6;
+		}
+		types[n..n + FILTER_TAIL.len()].copy_from_slice(FILTER_TAIL);
+	}
 	let mut ofn = OpenFileName {
 		size: core::mem::size_of::<OpenFileName>() as u32,
 		owner: owner as u16,
 		instance: 0,
-		filter: fp(match kind {
-			FileKind::Picture => PIC_FILTER,
-			FileKind::Save => SAVE_FILTER,
-			FileKind::Open => DOC_FILTER,
-		}
-		.as_ptr()),
+		filter: fp(if kind == FileKind::Picture {
+			PIC_FILTER.as_ptr()
+		} else {
+			types.as_ptr()
+		}),
 		custom: 0,
 		max_custom: 0,
 		filter_index: 1,

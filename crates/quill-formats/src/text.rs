@@ -252,18 +252,18 @@ fn load<S: Store + ?Sized>(
 		let total = have + n;
 		let mut i = 0usize;
 		if mode == Mode::Start {
-			let head = |a: &[u8]| buf.get(..a.len()) == Some(a);
+			let at = |k: usize| buf.get(k).copied();
 			mode = if detect.is_none() {
 				Mode::Page
-			} else if head(&[0xEF, 0xBB, 0xBF]) {
+			} else if (at(0), at(1), at(2)) == (Some(0xEF), Some(0xBB), Some(0xBF)) {
 				i = 3;
 				enc = Encoding::Utf8Bom;
 				Mode::Sure
-			} else if head(&[0xFF, 0xFE]) {
+			} else if (at(0), at(1)) == (Some(0xFF), Some(0xFE)) {
 				i = 2;
 				enc = Encoding::Utf16Le;
 				Mode::Utf16(true)
-			} else if head(&[0xFE, 0xFF]) {
+			} else if (at(0), at(1)) == (Some(0xFE), Some(0xFF)) {
 				i = 2;
 				enc = Encoding::Utf16Be;
 				Mode::Utf16(false)
@@ -363,8 +363,8 @@ fn load<S: Store + ?Sized>(
 /// How many bytes of a written file are held before they go to the sink.
 const WRITE_OUT: usize = 512;
 
-struct Put<'a, K: Sink> {
-	k: &'a mut K,
+struct Put<'a> {
+	k: &'a mut dyn Sink,
 	out: [u8; WRITE_OUT],
 	o: usize,
 	enc: Encoding,
@@ -372,7 +372,7 @@ struct Put<'a, K: Sink> {
 	ok: bool,
 }
 
-impl<K: Sink> Put<'_, K> {
+impl Put<'_> {
 	fn bytes(&mut self, d: &[u8]) {
 		if self.o + d.len() > WRITE_OUT {
 			self.flush();
@@ -436,6 +436,11 @@ pub fn write_as<S: ReadStore + ?Sized, K: Sink>(
 	k: &mut K,
 	enc: Encoding,
 ) -> Result<u32> {
+	// One writer for every store and sink type: the retro executables hold one copy of it, whoever calls (the file and the clipboard).
+	write_dyn(doc, &DynRead(s), k, enc)
+}
+
+fn write_dyn(doc: &Doc, s: &dyn ReadStore, k: &mut dyn Sink, enc: Encoding) -> Result<u32> {
 	let t = &doc.body;
 	let mut p = Put {
 		k,
