@@ -22,7 +22,8 @@ use crate::{App, Files, Key, Mode, Prompt, NAME_MAX};
 /// What the status line says when the dialog module is missing or from another build (CORE-93), cut to the 80 columns of the DOS status line
 /// (the sentence of `rt::module::missing_message` is 110).
 #[cfg(feature = "dlg-module")]
-const DIALOG_MISSING: &str = "QUILLDLG.DMD is missing or from another build. Run Setup again to repair Quill.";
+const DIALOG_MISSING: &str =
+	"QUILLDLG.DMD is missing or from another build. Run Setup again to repair Quill.";
 
 /// How many bytes of a box's line.
 pub const LINE_MAX: usize = 46;
