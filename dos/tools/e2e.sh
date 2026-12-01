@@ -31,7 +31,7 @@ trap 'rm -rf "$WORK"' EXIT
 fail() { echo "e2e: FAIL: $*" >&2; exit 1; }
 
 # The dialog module sits beside the program (WP-MOD-4); NO_DLG=1 leaves it off, for the scenario that has none.
-put_dlg() { [ -n "${NO_DLG:-}" ] || cp "$HERE/dist/QUILLDLG.DMD" "$1/"; }
+put_dlg() { [ -n "${NO_DLG:-}" ] || cp "${DLG_FILE:-$HERE/dist/QUILLDLG.DMD}" "$1/"; }
 
 export DOS_ENV='QUILL_DUMP=D:\DUMP.TXT'
 export DOS_KEEP="$WORK/keep"
@@ -211,10 +211,20 @@ run_mouse_text() { # <name> <arguments> [normalise]
 		python3 "$HERE/tools/normalise-clock.py" "$WORK/$name-frames.txt" "$ROOT/tests/golden/screens/$name.frames.txt" > "$WORK/$name-norm.txt"
 		mv "$WORK/$name-norm.txt" "$WORK/$name-frames.txt"
 	fi
+	# A scenario the host cannot play (the dialog module absent) records the program's own frames the first time (E2E_RECORD=1).
+	if [ -n "${E2E_RECORD:-}" ] && [ ! -f "$ROOT/tests/golden/screens/$name.frames.txt" ]; then cp "$WORK/$name-frames.txt" "$ROOT/tests/golden/screens/$name.frames.txt"; fi
 	diff -u "$ROOT/tests/golden/screens/$name.frames.txt" "$WORK/$name-frames.txt" > "$WORK/$name.diff" || { head -60 "$WORK/$name.diff" >&2; fail "$name: the screens differ from the host's"; }
 	echo "e2e: $name: every screen matches the host's, with the keys and pointer played from a file"
 }
 run_mouse_text g8-mouse "LETTER.RTF"
+# M22: the dialog module absent or from another build (CORE-93): the name prompt, the reason on the status line, a typed name opens its file. The frames
+# are the program's own (tests/golden/screens/m22-dialog-absent.frames.txt, recorded from DOS); both runs give the same ones.
+NO_DLG=1 run_mouse_text m22-dialog-absent ""
+if [ -z "${E2E_ONLY:-}" ] || [ "$E2E_ONLY" = m22-dialog-absent-otherbuild ]; then
+	QUILL_BUILD_ID=$((QUILL_BUILD_ID + 1)) "$HERE/tools/build-mods.sh" --to "$WORK/other-dlg" > "$WORK/other-dlg.log" 2>&1 || { cat "$WORK/other-dlg.log" >&2; fail "m22: the other build's QUILLDLG.DMD was not built"; }
+	cmp -s "$WORK/other-dlg/QUILLDLG.DMD" "$HERE/dist/QUILLDLG.DMD" && fail "m22: the other build's module is the same file"
+	E2E_ONLY=m22-dialog-absent DLG_FILE="$WORK/other-dlg/QUILLDLG.DMD" run_mouse_text m22-dialog-absent ""
+fi
 # Check Spelling as You Type (tests/scenarios/m10-spell-text*.keys): `@spell` turns it on; after each step the program runs the whole scan, as
 # the host's drain does, and the misspelt words show in the screens' attributes (a red background, reverse in mono).
 run_mouse_text m10-spell-text ""
