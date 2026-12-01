@@ -37,47 +37,6 @@
 	display: none;
 }
 
-.player {
-	margin: 1.25rem 0 2rem;
-}
-
-.player-controls {
-	display: flex;
-	flex-wrap: wrap;
-	align-items: center;
-	gap: 0.75rem;
-	margin-bottom: 1rem;
-}
-
-.player-controls .button[hidden] {
-	display: none;
-}
-
-.player-status {
-	flex: 1 1 16rem;
-	margin: 0;
-	color: var(--text-muted);
-}
-
-/* A VGA monitor showed both modes in a 4 by 3 frame, so the screen does too, whatever the width of the page. */
-.stage {
-	position: relative;
-	width: 100%;
-	max-width: 60rem;
-	aspect-ratio: 4 / 3;
-	background: #000;
-	border: 3px solid var(--ink-700);
-	border-radius: 0.5rem;
-	box-shadow: var(--shadow);
-	overflow: hidden;
-}
-
-.stage:focus-visible,
-.stage:focus-within {
-	outline: 3px solid var(--focus);
-	outline-offset: 3px;
-}
-
 /* js-dos draws its own chrome inside the stage; the page keeps only the screen. */
 .stage-dos .jsdos-rso {
 	height: 100%;
@@ -92,48 +51,10 @@
 	display: none;
 }
 
-.stage {
-	touch-action: none;
-}
-
-/* The full-screen stage is the whole display; it keeps the 4 by 3 picture inside it. */
-.stage:fullscreen {
-	max-width: none;
-	width: 100vw;
-	height: 100vh;
-	aspect-ratio: auto;
-	border: 0;
-	border-radius: 0;
-}
-
 .build {
 	font-family: var(--font-mono);
 	font-size: 0.85rem;
 	color: var(--text-muted);
-}
-
-.keys {
-	display: grid;
-	gap: 0.5rem 1.5rem;
-	grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
-	max-width: var(--wide);
-	margin: 1rem 0;
-}
-
-.keys > div {
-	background: var(--surface);
-	border: 1px solid var(--rule);
-	border-radius: 0.5rem;
-	padding: 0.6rem 0.9rem;
-}
-
-.keys dt {
-	font-weight: 700;
-	color: var(--heading);
-}
-
-.keys dd {
-	margin: 0.2rem 0 0;
 }
 
 kbd {
@@ -168,12 +89,6 @@ kbd {
 	vertical-align: top;
 	padding: 0.5rem 0.75rem;
 	border-bottom: 1px solid var(--rule);
-}
-
-@media (prefers-reduced-motion: no-preference) {
-	.stage {
-		transition: box-shadow 0.15s ease;
-	}
 }
 
 .displays {
@@ -276,6 +191,61 @@ kbd {
 
 .about .displays {
 	max-width: var(--measure);
+}
+
+/* The heading row: the title and the switch between the two pages (the same rules as try-reactos.css). */
+.try-head {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: space-between;
+	gap: 0.5rem 1rem;
+	max-width: 64rem;
+}
+
+.try-head h1 {
+	margin: 0;
+}
+
+.try-switch {
+	display: inline-flex;
+	border: 1px solid var(--rule);
+	border-radius: 999px;
+	overflow: hidden;
+}
+
+.try-switch a {
+	display: inline-flex;
+	align-items: center;
+	min-height: 2.75rem;
+	padding: 0 1.1rem;
+	color: var(--text);
+	text-decoration: none;
+	font-weight: 600;
+}
+
+.try-switch a[aria-current="page"] {
+	background: var(--button-bg);
+	color: var(--button-text);
+}
+
+.try-switch a:hover:not([aria-current]) {
+	background: var(--tool-hover);
+}
+
+.qp-keylist {
+	display: grid;
+	grid-template-columns: max-content 1fr;
+	gap: 0.3rem 1rem;
+}
+
+.qp-drawer-body p,
+.qp-keylist {
+	margin: 0.75rem 0;
+}
+
+.qp-keylist dd {
+	margin: 0;
 }
 
 .qp-drawer fieldset > legend + div,

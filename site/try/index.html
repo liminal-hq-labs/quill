@@ -21,7 +21,7 @@
 		<link rel="apple-touch-icon" href="../img/quill-256.png">
 		<link rel="stylesheet" href="../css/site.css?v=a4d3a119">
 		<link rel="stylesheet" href="../css/player.css?v=73e58c64">
-		<link rel="stylesheet" href="../css/try.css?v=913e3dfb">
+		<link rel="stylesheet" href="../css/try.css?v=98312a23">
 		<script>
 			// Apply a remembered theme before the first paint, so the page does not flash the other one.
 			try {
@@ -33,7 +33,7 @@
 		<script src="../js/pointer.js?v=10b883d8" defer></script>
 		<script src="../js/player.js?v=e9920441" defer></script>
 		<script src="bridge.js?v=3bdc0994" data-module="lib/dos-bridge.js?v=b2e050c0" defer></script>
-		<script src="try.js?v=edb94106" defer></script>
+		<script src="try.js?v=9f9054a3" defer></script>
 	</head>
 	<body>
 		<a class="skip-link" href="#main">Skip to the content</a>
@@ -74,7 +74,7 @@
 		<main id="main">
 			<section class="section try-intro" aria-labelledby="title">
 				<div class="wrap">
-					<h1 id="title">Try Quill</h1>
+					<div class="try-head"><h1 id="title">Try Quill</h1><nav class="try-switch" aria-label="Quill on"><a href="../try-reactos/">ReactOS</a><a href="./" aria-current="page">DOS</a></nav></div>
 					<p class="lede">QUILLDOS.EXE, the same Rust code as the Windows builds, on FreeDOS in a PC emulated in this tab. Nothing is uploaded.</p>
 					<noscript><p class="notice">The player needs JavaScript. With it off, the <a href="../#screenshots">screenshots</a> show what Quill looks like.</p></noscript>
 				</div>
@@ -127,6 +127,7 @@
 					<p id="player-status">Not started.</p>
 					<p class="mouse-hint" data-mouse-hint aria-live="polite"></p>
 				</div>
+				<aside class="qp-tip" aria-label="Tip" hidden><svg aria-hidden="true"><use href="#i-bulb"/></svg><div class="qp-tip-body"><p data-tip-text></p><div class="qp-tip-actions"><span data-tip-count></span><button type="button" data-tip-next>Next tip</button><button type="button" data-tip-hide>Hide tips</button></div></div></aside>
 				<div class="qp-keys" data-keybar hidden role="group" aria-label="On-screen keys">
 					<button type="button" data-key="f10">F10 menu</button>
 					<button type="button" data-key="esc">Esc</button>
@@ -152,14 +153,19 @@
 			<section class="section about" aria-labelledby="about-title">
 				<div class="wrap">
 					<h2 id="about-title">How it works</h2>
+					<details open><summary>Privacy</summary><p>Quill runs only in this tab, on your computer. Nothing is uploaded. Files you save stay in the page until you close it.</p></details>
 					<details>
-						<summary>Mouse, touch and the wheel</summary>
-						<p>Quill's pointer stays under yours. Settings has <em>Capture</em>, which locks the mouse to the screen: select the screen once, and press <kbd>Esc</kbd> to get your pointer back. On a phone or tablet the screen is a trackpad: drag to move, tap to click, tap with two fingers to right-click, and hold a finger still, then drag, to hold the button down.</p>
-						<p>Over the screen the wheel scrolls Quill's document and not the page. The emulator has no wheel to pass, so the page sends Quill's scroll keys, <kbd>Ctrl</kbd>+<kbd>Page Down</kbd> and <kbd>Ctrl</kbd>+<kbd>Page Up</kbd>, three lines a notch. <kbd>Ctrl</kbd> with the wheel still zooms the browser. The disk carries FreeDOS's <a href="https://freedos.org/">CuteMouse</a> driver, which Quill reads as it would on a real PC.</p>
+						<summary>Mouse and touch</summary>
+						<p>Quill's pointer stays under yours. Settings has <em>Capture</em>, which locks the mouse to the screen; <kbd>Esc</kbd> gives it back. On a phone or tablet the screen is a trackpad: drag to move, tap to click, tap with two fingers to right-click, and hold a finger still, then drag, to hold the button down.</p>
+						<p>Over the screen the wheel scrolls Quill's document, not the page. The page sends Quill's scroll keys, <kbd>Ctrl</kbd>+<kbd>Page Down</kbd> and <kbd>Ctrl</kbd>+<kbd>Page Up</kbd>, three lines a notch. <kbd>Ctrl</kbd> with the wheel still zooms the browser.</p>
+					</details>
+					<details>
+						<summary>Keys</summary>
+						<p>A phone has no keyboard for the PC, so a row of keys sits under the screen: <kbd>F10</kbd>, <kbd>Esc</kbd>, <kbd>Enter</kbd>, <kbd>Tab</kbd> and the arrows. Keys in the toolbar hides it. Full screen fills the display with the screen; <kbd>Esc</kbd> leaves it.</p>
 					</details>
 					<details>
 						<summary>The displays</summary>
-						<p>Graphics is 640 by 480 with proportional fonts; text mode is the blue 80 by 25 DOS screen.</p>
+						<p>Graphics is 640 by 480 with proportional fonts; text mode is the blue 80 by 25 DOS screen. Display in the toolbar changes it and starts Quill again.</p>
 						<ul class="displays">
 							<li><figure><img src="../img/shots/try-graphics.png" width="960" height="720" loading="lazy" alt="Quill in graphics mode: menu bar, toolbar, formatting bar and ruler above the sample document."><figcaption>Graphics, 256 colours: the default.</figcaption></figure></li>
 							<li><figure><img src="../img/shots/try-text.png" width="960" height="720" loading="lazy" alt="Quill in DOS text mode: a blue screen with the menu bar on top and the sample document."><figcaption>Text mode.</figcaption></figure></li>
@@ -169,8 +175,8 @@
 						<summary>What is running</summary>
 						<ul class="plain-list">
 							<li><strong>Quill</strong> is <code>QUILLDOS.EXE</code>, built from this project's source for DOS, with its dictionary, sample documents and fonts.</li>
-							<li><strong>FreeDOS 1.3</strong> is the operating system, unchanged, on a small floppy disk image.</li>
-							<li><strong>js-dos 8.5.3</strong> is the player: DOSBox compiled to WebAssembly, served from this site, not from js-dos.com. It makes no network requests of its own beyond the files above.</li>
+							<li><strong>FreeDOS 1.3</strong> is the operating system, unchanged, on a small floppy disk image, with the <a href="https://freedos.org/">CuteMouse</a> driver Quill reads as it would on a real PC.</li>
+							<li><strong>js-dos 8.5.3</strong> is the player: DOSBox compiled to WebAssembly, served from this site, not from js-dos.com. It makes no other network requests.</li>
 						</ul>
 						<p><a href="licences.html">Licences and sources</a> names each part and where its source is. Quill is experimental; this is a demonstration, not a release.</p>
 					</details>
@@ -198,10 +204,20 @@
 						<div class="qp-volume" data-speed hidden><label for="pointer-speed">Pointer speed</label><input id="pointer-speed" type="range" min="0.5" max="2" step="0.1" value="1" data-speed-input disabled></div>
 						<p class="qp-hint" data-mouse-note>Speed applies in Capture and on touch.</p>
 					</fieldset>
+					<fieldset>
+						<legend>Tips</legend>
+						<button class="qp-item" type="button" data-tips-show>Show the tips again</button>
+					</fieldset>
 				</div>
 				<div role="tabpanel" id="panel-help" aria-labelledby="tab-help" hidden>
-					<p>Select the screen, then type. <kbd>Esc</kbd> gives your mouse back. <kbd>F10</kbd> opens Quill's menus, <kbd>Alt</kbd> and a letter opens one, <kbd>F7</kbd> checks the spelling.</p>
-					<p>If an <kbd>Alt</kbd> shortcut does nothing, your browser kept it: use <kbd>F10</kbd>. If no key does anything, select the screen. <em>File &gt; Exit</em> leaves Quill for the FreeDOS prompt; type <code>QUILLDOS</code> to start it again. Full screen fills the display with the screen; <kbd>Esc</kbd> leaves it.</p>
+					<p>Start Quill, select the screen, then type. <kbd>Esc</kbd> gives your mouse back.</p>
+					<dl class="qp-keylist">
+						<dt><kbd>Alt</kbd> + a letter</dt><dd>Open a menu in Quill.</dd>
+						<dt><kbd>F10</kbd></dt><dd>Open the menus.</dd>
+						<dt><kbd>Ctrl</kbd>+<kbd>B</kbd>, <kbd>Ctrl</kbd>+<kbd>I</kbd></dt><dd>Bold and italic.</dd>
+						<dt><kbd>F7</kbd></dt><dd>Check the spelling.</dd>
+					</dl>
+					<p>If an <kbd>Alt</kbd> shortcut does nothing, your browser kept it: use <kbd>F10</kbd>. If no key does anything, select the screen. <em>File &gt; Exit</em> leaves Quill for the FreeDOS prompt; type <code>QUILLDOS</code> to start it again. The rest is under <em>How it works</em>, below the player.</p>
 				</div>
 			</div>
 		</dialog>
