@@ -7,7 +7,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { createHash } from "node:crypto";
 import { chromium } from "playwright-core";
-import type { Browser, BrowserContext, CDPSession, Page } from "playwright-core";
+import type { Browser, BrowserContext, CDPSession, Locator, Page } from "playwright-core";
 
 export const BASE = process.env.BASE || "http://127.0.0.1:8086";
 export const CHROMIUM = process.env.CHROMIUM || "/usr/bin/chromium";
@@ -112,14 +112,41 @@ export function save(dir: string, name: string, data: Buffer | string) {
 }
 
 // The page's address. The measuring scripts name their machine in full, so they switch the manifest off (manifest=none) unless a
-// run names one itself; an empty run id leaves `run` out. With no run and no params the address is the plain /try-reactos/ that
-// visitors use (harness/check-clean.ts), and the page boots from web-manifest.json.
+// run names one itself; an empty run id leaves `run` out. They also ask for the builder and diagnostics (debug=1, SITE-134), which a
+// visitor never sees. With `plain` the address is what a visitor uses: no manifest=none and no debug (harness/check-clean.ts), and the page
+// boots from web-manifest.json; a script that needs the readouts adds debug=1 to its params.
 export function pageUrl(run: string, params: Record<string, string>, opts: { plain?: boolean } = {}) {
 	const q = new URLSearchParams(run ? { run } : {});
 	if (!opts.plain && !("manifest" in params)) q.set("manifest", "none");
+	if (!opts.plain && !("debug" in params)) q.set("debug", "1");
 	for (const [key, value] of Object.entries(params)) q.set(key, value);
 	const text = q.toString();
 	return `${BASE}/try-reactos/${text ? "?" + text : ""}`;
+}
+
+// A control by its selector, with whatever holds it opened first: a toolbar panel (Power, Sound, Clipboard, CD) or the Settings drawer on its
+// tab. The controls moved into panels (SITE-131), so a script asks for them through this and clicks, checks or fills what comes back. A control
+// in the builder and diagnostics needs the page opened with debug=1; this says so instead of waiting out a timeout.
+export async function control(page: Page, selector: string): Promise<Locator> {
+	const el = page.locator(selector).first();
+	if (await el.isVisible()) return el;
+	const holder = await el.evaluate((node) => {
+		const panel = node.closest('[role="dialog"]');
+		if (panel) return { kind: "panel", id: panel.id };
+		const drawer = node.closest("dialog.qp-drawer");
+		const tabpanel = node.closest('[role="tabpanel"]');
+		if (drawer && tabpanel) return { kind: "drawer", id: tabpanel.id };
+		if (node.closest("[data-debug]")) return { kind: "debug", id: "" };
+		return { kind: "none", id: "" };
+	});
+	if (holder.kind === "panel") await page.locator(`[aria-controls="${holder.id}"]`).click();
+	else if (holder.kind === "drawer") {
+		if (!(await page.locator("dialog.qp-drawer").evaluate((d: HTMLDialogElement) => d.open))) await page.locator("[data-settings]").click();
+		await page.locator(`[role=tab][aria-controls="${holder.id}"]`).click();
+	} else if (holder.kind === "debug") throw new Error(`${selector} is in the builder and diagnostics: open the page with debug=1`);
+	else throw new Error(`${selector} is not visible and no panel holds it`);
+	await el.waitFor({ state: "visible", timeout: 5000 });
+	return el;
 }
 
 // Memory of the browser's processes, from /proc, by the process ids the DevTools protocol reports.

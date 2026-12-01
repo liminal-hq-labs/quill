@@ -12,6 +12,8 @@ import * as power from "./power.js?v=bda0a706";
 
 const player = document.querySelector("[data-player]");
 const startButton = player.querySelector("[data-start]");
+const startLabel = player.querySelector("[data-start-label]");
+let startIcon = null; // the use element of the Start button's icon, set once the icons are in
 const stopButton = player.querySelector("[data-stop]");
 const fullButton = player.querySelector("[data-fullscreen]");
 const resetButton = player.querySelector("[data-reset]");
@@ -24,6 +26,45 @@ const form = document.querySelector("[data-config]");
 const readout = document.querySelector("[data-readout]");
 const buildLineEl = document.querySelector("[data-build]");
 const freshLink = document.querySelector("[data-fresh]");
+// Menu buttons that exist only while the machine runs (Power, Sound, CD; the Clipboard button's wrapper is host-link.js's).
+const runningOnly = ["[data-power-menu]", "[data-sound-menu]", "[data-clip-menu]", "[data-disc-menu]"].map((selector) => player.querySelector(selector));
+const coverReason = player.querySelector("[data-cover-reason]");
+const coverAlt = player.querySelector("[data-cover-alt]");
+const detailsButton = player.querySelector("[data-show-details]");
+const debugSection = document.querySelector("[data-debug]");
+const diagError = document.querySelector("[data-diag-error]");
+
+// The page's own address: ?debug=1 shows the builder and diagnostics (SITE-134).
+const query = new URLSearchParams(location.search);
+const DEBUG = query.get("debug") === "1";
+
+// The player shell (site/js/player.js, a classic script that runs before this module): the toolbar, panels, drawer, cover and tips.
+const shell = globalThis.QuillPlayer;
+const drawer = shell.drawer(document.querySelector(".qp-drawer"));
+const toolbar = shell.toolbar(player, { drawer });
+const cover = shell.cover(stage);
+const status = shell.status(statusLine);
+const tips = shell.tips(player.querySelector(".qp-tip"), [
+	"Select the screen to type. `Esc` gives your mouse back.",
+	{ text: "Copy in the PC with `Ctrl`+`C` and paste on your computer. It works the other way too.", after: "screen" },
+	"The Sound button has the volume, and the microphone if a program in the PC needs one.",
+	"Restart under Power puts the saved desktop back. Nothing you typed is kept.",
+	"The Windows 3.x, slow icon runs inside WineVDM, emulation inside emulation, so it takes a few seconds.",
+], "quill-try-tips");
+
+// Icons: a button names its icon in data-icon, and a button that opens a panel gets the caret; the sprite is player.js's.
+const icon = (name, className) => {
+	const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+	svg.setAttribute("aria-hidden", "true");
+	if (className) svg.setAttribute("class", className);
+	const use = document.createElementNS("http://www.w3.org/2000/svg", "use");
+	use.setAttribute("href", "#i-" + name);
+	svg.append(use);
+	return svg;
+};
+for (const el of document.querySelectorAll("[data-icon]")) el.prepend(icon(el.getAttribute("data-icon")));
+for (const el of player.querySelectorAll(".qp-bar button[aria-expanded]")) el.append(icon("caret", "qp-caret"));
+startIcon = startButton.querySelector("use");
 
 const BOOT = { auto: 0, cd: 0x213, hd: 0x132 };
 const MB = 1024 * 1024;
@@ -33,6 +74,9 @@ let emulator = null;
 // (loading, or restoring the desktop), "on", and "shutdown" (the guest powered itself off, or the emulator stopped; the last frame
 // stays on the screen and the emulator object is kept until Turn on, Reset or Stop replaces it). SITE-40.
 let powerState = "off";
+// The first frame of this machine is up (the cover stays until then), and the last way a start failed.
+let ready = false;
+let phase = "";
 let seamsAttached = false;
 let unwatchPower = null;
 let startedAt = 0;
@@ -56,21 +100,45 @@ const stats = {
 };
 
 function say(text) {
-	statusLine.textContent = text;
+	status.say(text);
+}
+
+// The cover follows the power state: Start, the download, the shut down screen, a plain reason for a failure. Running shows none.
+function showCover() {
+	const name = { off: "idle", starting: "loading", on: ready ? "" : "loading", shutdown: "shutdown", error: "error" }[powerState];
+	cover.show(name);
+	stage.toggleAttribute("data-live", powerState === "on" && ready);
+	tips.setActive(powerState === "on" && ready);
+}
+
+// The cover's progress: bytes counted while the state downloads, then an indeterminate bar.
+function showProgress() {
+	if (powerState !== "starting" && !(powerState === "on" && !ready)) return;
+	// The saved desktop is the download that matters; the emulator's own files (v86/) are small and come first.
+	const big = Object.entries(stats.downloads).filter(([name, d]) => !name.startsWith("v86/") && d.total > MB).map(([, d]) => d);
+	const { loaded = 0, total = 0 } = big[0] || {};
+	if (total > 0 && loaded < total) cover.progress(loaded / total, (loaded / MB).toFixed(0) + " of " + (total / MB).toFixed(0) + " MB");
+	else cover.progress(null, "Starting");
 }
 
 // Every control follows the power state and nothing else, so no sequence of events can leave a button out of step with the machine.
 function showPower() {
 	const on = powerState === "on";
 	const shutdown = powerState === "shutdown";
-	startButton.textContent = shutdown ? "Turn on" : "Start";
-	startButton.disabled = !(powerState === "off" || shutdown);
+	startIcon.setAttribute("href", "#i-" + ({ shutdown: "power", error: "restart" }[powerState] || "play"));
+	startLabel.textContent = { shutdown: "Turn on", starting: "Starting…", error: "Try again" }[powerState] || "Start";
+	startButton.disabled = !(powerState === "off" || shutdown || powerState === "error");
+	startButton.hidden = on;
 	stopButton.disabled = !(on || shutdown);
 	resetButton.disabled = !(on || shutdown);
 	fullButton.disabled = !on;
+	fullButton.hidden = !on;
+	for (const button of runningOnly) button.hidden = !on;
 	if (coldBootButton) coldBootButton.disabled = powerState === "starting";
 	stage.dataset.power = powerState;
 	if (!on) localCursor.setAttribute("hidden", "");
+	showCover();
+	showProgress();
 }
 
 function setPower(next) {
@@ -89,23 +157,42 @@ function canRun() {
 
 // Fill the panel from the query string, so a run can be named by its URL. The page adds nothing to the address.
 function readQuery() {
-	const q = new URLSearchParams(location.search);
 	for (const el of form.elements) {
-		if (!el.name || !q.has(el.name)) continue;
-		if (el.type === "checkbox") el.checked = q.get(el.name) !== "0";
-		else el.value = q.get(el.name);
+		if (!el.name || !query.has(el.name)) continue;
+		if (el.type === "checkbox") el.checked = query.get(el.name) !== "0";
+		else el.value = query.get(el.name);
 	}
+}
+
+// A start that failed: the cover says why in plain words (and the status line too); the exact message goes to the builder and the console.
+function fail(reason, technical, { alt = false } = {}) {
+	coverReason.textContent = reason;
+	coverAlt.hidden = !alt;
+	detailsButton.hidden = !technical;
+	diagError.textContent = technical || "";
+	diagError.hidden = !technical;
+	if (technical) console.error(technical);
+	setPower("error");
+	say(reason + (alt ? " The DOS demo is at Try Quill." : ""));
+}
+
+// What a failed start means to a visitor (SITE-134: the machinery's words stay in the builder).
+function plainReason(error) {
+	const message = String((error && error.message) || error);
+	if (/different build of the emulator/.test(message)) return "The site is being updated. Try again in a few minutes.";
+	if (phase === "emulator") return "Part of the emulator did not download. Check your connection and try again.";
+	if (phase === "disk") return "The disk did not finish downloading. Check your connection, then try again.";
+	return "The PC could not start. Try again in a few minutes.";
 }
 
 // Read web-manifest.json, fill the panel's disk and state from it (the address bar's own fields win) and show its build line.
 function loadWebManifest() {
-	const q = new URLSearchParams(location.search);
-	manifestReady = loadManifest(q.get("manifest") || "", false).then((loaded) => {
+	manifestReady = loadManifest(query.get("manifest") || "", false).then((loaded) => {
 		loadedManifest = loaded;
-		if (loaded.status === "ready") applyManifest(form, q, loaded);
+		if (loaded.status === "ready") applyManifest(form, query, loaded);
 		else if (loaded.status !== "none") {
 			document.querySelector("[data-diag]").open = true;
-			say(loaded.message);
+			fail("The ReactOS demo is not available right now.", loaded.message, { alt: true });
 		}
 		buildLineEl.textContent = buildLine(loaded);
 	});
@@ -199,6 +286,13 @@ function hook(e) {
 	e.add_listener("emulator-started", () => {
 		startedSeen = true;
 		stats.emulatorStartedMs = performance.now() - startedAt;
+		if (e === emulator && powerState === "on" && !ready) {
+			ready = true;
+			say("Running. Select the screen to type.");
+			showPower();
+			// The visitor's own focus stays where it is; only a focus the page lost (the Start it hid) comes to the screen.
+			if (!document.activeElement || document.activeElement === document.body) stage.focus({ preventScroll: true });
+		}
 	});
 	e.add_listener("ide-read-end", (a) => {
 		const t = performance.now() - startedAt;
@@ -221,19 +315,34 @@ function hook(e) {
 	});
 }
 
+function syncKeyboard() {
+	if (emulator) emulator.keyboard_set_status(stage.contains(document.activeElement));
+}
+
 async function start(overrides) {
 	const c = config(overrides);
 	// First, while the browser still counts the click as the visitor's own: the audio context can only be started from a gesture.
 	sound.prepare();
+	ready = false;
+	phase = "manifest";
 	setPower("starting");
 	say("Loading the emulator…");
 	try {
 		await manifestReady;
+		// A manifest that was missing may be there now; without one and without a disk named in the builder there is nothing to start.
+		if (["missing", "bad"].includes(loadedManifest.status) && !c.disk) {
+			loadWebManifest();
+			await manifestReady;
+			if (["missing", "bad"].includes(loadedManifest.status)) return;
+			Object.assign(c, config(overrides));
+		}
 		const run = form.elements.run.value.trim();
 		// The saved state belongs to the emulator build the manifest names; it is used only when the state is the manifest's own.
 		const named = loadedManifest.status === "ready" && c.state && new URL(c.state, location.href).pathname.endsWith(loadedManifest.manifest.state.split("/").pop());
+		phase = "emulator";
 		const files = await emulatorFiles(named ? loadedManifest.manifest : null, run ? "run=" + encodeURIComponent(run) : "", false);
 		const { V86 } = await import(files.libv86);
+		phase = "disk";
 		const opts = {
 			wasm_path: files.wasm,
 			memory_size: c.ram * MB,
@@ -254,12 +363,14 @@ async function start(overrides) {
 		if (c.state) opts.initial_state = { url: c.state };
 		let audio = named ? loadedManifest.manifest.audio || null : null;
 		if (c.audio) audio = await (await fetch(c.audio)).json();
+		phase = "";
 		startedAt = performance.now();
 		stats.startedAt = startedAt;
 		say("Starting…");
 		startedSeen = false;
 		emulator = new V86(opts);
 		hook(emulator);
+		syncKeyboard();
 		hostLink.attach(emulator, { restored: !!c.state });
 		// The card's saved registers belong to the state they were taken with: the manifest's own, or the file named in the panel. Any other
 		// saved state has none, and so gets no card (its PCI bus has no such slot).
@@ -271,12 +382,13 @@ async function start(overrides) {
 		window.tryReactos.config = c;
 		tick = setInterval(sample, 1000);
 		pointer.calibrated = false;
+		// A saved desktop is running when its first frame is up (see hook); a full boot has no such moment, so its words stay.
+		ready = !c.state;
 		setPower("on");
-		say(c.state ? "Running. Select the screen to give it the keyboard and the mouse." : "Starting ReactOS. This takes a while: there is no saved desktop to load.");
+		say(c.state ? "Starting the PC…" : "Starting ReactOS from its disk. This takes a few minutes.");
 	} catch (error) {
 		await teardown();
-		setPower("off");
-		say("Could not start: " + error.message);
+		fail(plainReason(error), error.message);
 		throw error;
 	}
 }
@@ -325,7 +437,7 @@ function enteredShutdown(machine) {
 	if (pointer.following) stopFollowing();
 	if (document.pointerLockElement) document.exitPointerLock();
 	showPower();
-	say(window.tryReactos.config && window.tryReactos.config.state ? "ReactOS has shut down. Turn on loads the saved desktop again." : "ReactOS has shut down. Turn on starts it again from the beginning.");
+	say(window.tryReactos.config && window.tryReactos.config.state ? "The PC is off. Turn on brings the saved desktop back." : "The PC is off. Turn on starts it again from the beginning.");
 	render();
 }
 
@@ -346,7 +458,7 @@ async function stop() {
 	// The machine is released at once (its destroy finishes in the background), so the buttons never wait on it.
 	const released = teardown();
 	setPower("off");
-	say("Stopped. Writes to the guest disk are gone.");
+	say("Stopped. What you typed is gone.");
 	await released;
 }
 
@@ -409,11 +521,10 @@ const input = {
 // ?cursor=local draws an arrow that follows the hand at once, at the dead-reckoned guest position. The first lock parks the guest
 // pointer in a corner and moves it to the centre to calibrate. The guest still draws its own arrow, one frame or so behind, unless
 // the transparent scheme in guest/polish/ is applied.
-const query = new URLSearchParams(location.search);
 const ua = navigator.userAgent;
-const MOUSE_MODE = ["v86", "lock", "follow"].includes(query.get("mouse")) ? query.get("mouse") : /Firefox\//.test(ua) && /Linux/.test(ua) && !/Android/.test(ua) ? "follow" : "lock";
+let MOUSE_MODE = ["v86", "lock", "follow"].includes(query.get("mouse")) ? query.get("mouse") : /Firefox\//.test(ua) && /Linux/.test(ua) && !/Android/.test(ua) ? "follow" : "lock";
 const LEGACY_MOUSE = MOUSE_MODE === "v86";
-const FOLLOW = MOUSE_MODE === "follow";
+let FOLLOW = MOUSE_MODE === "follow";
 const pointer = {
 	mode: MOUSE_MODE,
 	speed: Number(query.get("speed")) || 1.5,
@@ -621,20 +732,19 @@ function hookPointer() {
 		if (locked) placeLocalCursor();
 		else if (pointer.buttons) emulator.bus.send("mouse-click", [false, false, false]);
 	});
-	if (FOLLOW) {
-		// A mouse (not a finger) entering the screen again: the guest pointer may have stopped at an edge, so park and move.
-		stage.addEventListener("pointerenter", (e) => {
-			if (e.pointerType !== "mouse" || !emulator || !pointer.following) return;
-			pointer.inside = true;
-			park();
-			followTo(e);
-		});
-		stage.addEventListener("pointerleave", (e) => {
-			if (e.pointerType === "mouse") pointer.inside = false;
-		});
-		// A click outside the screen gives the pointer back to the page.
-		window.addEventListener("mousedown", (e) => { if (pointer.following && !stage.contains(e.target)) stopFollowing(); }, true);
-	}
+	// Follow's listeners are always there, since Settings can switch the mode while the page runs; they do nothing unless the guest is being followed.
+	// A mouse (not a finger) entering the screen again: the guest pointer may have stopped at an edge, so park and move.
+	stage.addEventListener("pointerenter", (e) => {
+		if (e.pointerType !== "mouse" || !emulator || !pointer.following) return;
+		pointer.inside = true;
+		park();
+		followTo(e);
+	});
+	stage.addEventListener("pointerleave", (e) => {
+		if (e.pointerType === "mouse") pointer.inside = false;
+	});
+	// A click outside the screen gives the pointer back to the page.
+	window.addEventListener("mousedown", (e) => { if (pointer.following && !stage.contains(e.target)) stopFollowing(); }, true);
 	window.addEventListener("mousedown", (e) => { if (pointerActive(e) && captured()) { sendButtons(e); e.preventDefault(); } });
 	window.addEventListener("mouseup", (e) => { if (emulator && (captured() || pointer.buttons)) { sendButtons(e); e.preventDefault(); } });
 	window.addEventListener("wheel", (e) => {
@@ -671,10 +781,20 @@ window.tryReactos = {
 // sampling stretches some columns more than others, which squishes the glyphs; so the picture is scaled smoothly, and sharp pixels
 // are used only when the ratio is a whole number. ?scale=crisp forces sharp pixels, ?scale=smooth forces smoothing, and ?scale=int
 // sizes the screen to the largest whole-number multiple that fits (letterboxed), which is exact on any display.
+const SCALE_KEY = "quill-try-reactos-scale";
+function scaleMode() {
+	if (query.has("scale")) return query.get("scale");
+	try {
+		return localStorage.getItem(SCALE_KEY) || "";
+	} catch (e) {
+		return "";
+	}
+}
+
 function updateScale() {
 	const c = screen.querySelector("canvas");
 	if (!c || !c.width) return;
-	const mode = new URLSearchParams(location.search).get("scale");
+	const mode = scaleMode();
 	c.style.removeProperty("width");
 	c.style.removeProperty("height");
 	if (mode === "int") {
@@ -694,21 +814,84 @@ function updateScale() {
 	c.style.imageRendering = crisp ? "pixelated" : "auto";
 }
 
+// Settings: the mouse's mode and speed, and how the screen is scaled. The address still names a visit's choice; these change it for the page.
+function setMouseMode(mode) {
+	if (LEGACY_MOUSE || mode === MOUSE_MODE) return;
+	if (document.pointerLockElement) document.exitPointerLock();
+	if (pointer.following) stopFollowing();
+	MOUSE_MODE = mode;
+	FOLLOW = mode === "follow";
+	pointer.mode = mode;
+}
+
+function bindSettings() {
+	const mouse = document.querySelectorAll("input[name=mouse]");
+	for (const radio of mouse) {
+		radio.checked = radio.value === MOUSE_MODE;
+		radio.disabled = LEGACY_MOUSE;
+		radio.addEventListener("change", () => radio.checked && setMouseMode(radio.value));
+	}
+	const speed = document.querySelector("[data-speed-input]");
+	const speedOut = document.querySelector("[data-speed]");
+	speed.value = String(pointer.speed);
+	speedOut.textContent = pointer.speed.toFixed(1);
+	speed.addEventListener("input", () => {
+		pointer.speed = Number(speed.value);
+		speedOut.textContent = pointer.speed.toFixed(1);
+	});
+	for (const radio of document.querySelectorAll("input[name=scale]")) {
+		radio.checked = radio.value === scaleMode();
+		radio.disabled = query.has("scale");
+		radio.addEventListener("change", () => {
+			try {
+				localStorage.setItem(SCALE_KEY, radio.value);
+			} catch (e) {
+				// Not remembered; the page still works.
+			}
+			updateScale();
+		});
+	}
+	document.querySelector("[data-tips-show]").addEventListener("click", () => tips.show());
+}
+
+// While the screen does not have the focus the guest does not get the keys: Enter or Space on a toolbar button, or Esc closing a panel, must not reach the PC.
+function guardKeyboard() {
+	stage.addEventListener("focusin", syncKeyboard);
+	stage.addEventListener("focusout", () => setTimeout(syncKeyboard, 0));
+}
+
 if (!canRun()) {
-	document.getElementById("nowasm").hidden = false;
+	cover.show("nowasm");
 	startButton.disabled = true;
 	say("This browser can't run the emulator.");
 } else {
 	readQuery();
 	loadWebManifest();
+	if (DEBUG) {
+		debugSection.hidden = false;
+		document.querySelector("[data-debug-link]").hidden = false;
+	}
 	if (freshLink) freshLink.addEventListener("click", forceFresh);
-	startButton.addEventListener("click", () => startOrTurnOn().catch(() => {}));
+	const begin = () => startOrTurnOn().catch(() => {});
+	for (const button of [startButton, ...player.querySelectorAll("[data-start-cover], [data-turnon-cover]")]) button.addEventListener("click", begin);
 	if (coldBootButton) coldBootButton.addEventListener("click", () => coldBoot().catch(() => {}));
-	stopButton.addEventListener("click", stop);
+	detailsButton.addEventListener("click", () => {
+		debugSection.hidden = false;
+		document.querySelector("[data-diag]").open = true;
+		diagError.scrollIntoView({ block: "center" });
+	});
+	const stopIt = () => {
+		toolbar.close(false);
+		stop();
+		startButton.focus();
+	};
+	stopButton.addEventListener("click", stopIt);
+	player.querySelector("[data-stop-cover]").addEventListener("click", stopIt);
 	fullButton.addEventListener("click", () => {
-		if (stage.requestFullscreen) stage.requestFullscreen();
+		if (stage.requestFullscreen) stage.requestFullscreen().catch(() => say("This browser kept full screen for itself."));
 	});
 	stage.addEventListener("click", (e) => {
+		tips.ready("screen");
 		if (!emulator || powerState !== "on" || document.pointerLockElement) return;
 		if (LEGACY_MOUSE) emulator.lock_mouse();
 		else if (FOLLOW) {
@@ -718,9 +901,17 @@ if (!canRun()) {
 	new ResizeObserver(updateScale).observe(stage);
 	window.addEventListener("resize", updateScale);
 	setInterval(updateScale, 1000);
-	resetButton.addEventListener("click", () => reset());
+	const resetIt = () => {
+		toolbar.close(false);
+		reset();
+		stage.focus({ preventScroll: true });
+	};
+	resetButton.addEventListener("click", resetIt);
+	player.querySelector("[data-reset-cover]").addEventListener("click", resetIt);
 	if (!LEGACY_MOUSE) hookPointer();
-	document.querySelector("[data-shot]").addEventListener("click", () => {
+	bindSettings();
+	guardKeyboard();
+	document.querySelector("[data-screenshot]").addEventListener("click", () => {
 		window.tryReactos.canvas().toBlob((b) => b && download("reactos.png", b));
 	});
 	document.querySelector("[data-save-state]").addEventListener("click", async () => {
@@ -736,6 +927,7 @@ if (!canRun()) {
 		download("state.bin", new Blob([s]));
 		say("State saved (" + (s.byteLength / MB).toFixed(1) + " MB, uncompressed).");
 	});
+	setInterval(showProgress, 250);
 	showPower();
 	render();
 }

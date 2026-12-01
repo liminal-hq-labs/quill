@@ -1,6 +1,6 @@
 // Checks the clean address (SITE-14): /try-reactos/ with no query string boots the saved desktop from web-manifest.json and leaves the
 // address alone; fields in the address bar override the manifest; a missing manifest and a manifest for another emulator build stop
-// with a plain message. Needs `tools/stage-web.py` to have staged data/ and web-manifest.json, and the server (bun serve.ts) running.
+// with a plain message on the cover (and the exact one in the builder's error line). Needs `tools/stage-web.py` to have staged data/ and web-manifest.json, and the server (bun serve.ts) running.
 // Pixels come from the emulator canvas and a Playwright screenshot of the page, never the host desktop. Exits non-zero on a failed check.
 // Usage: BASE=http://127.0.0.1:8095 bun check-clean.ts OUTDIR
 //
@@ -80,8 +80,14 @@ try {
 	await settled(page);
 	const missing = await page.textContent("[data-status]");
 	report.missing = missing;
-	expect(/no saved desktop/.test(missing ?? ""), `the missing-manifest message is ${missing}`);
+	expect(/^The ReactOS demo is not available right now\. The DOS demo is at Try Quill\.$/.test(missing ?? ""), `the missing-manifest message is ${missing}`);
+	expect(await page.locator("[data-cover-state=error]").isVisible(), "the cover did not show the error for a missing manifest");
+	expect(/not available right now/.test((await page.textContent("[data-cover-reason]")) ?? ""), "the cover's reason for a missing manifest");
+	expect(await page.locator("[data-cover-alt] a[href='../try/']").isVisible(), "the cover did not link the DOS page for a missing manifest");
+	const technical = await page.textContent("[data-diag-error]");
+	expect(/no saved desktop/.test(technical ?? ""), `the builder's error line is ${technical}`);
 	expect(await page.evaluate(() => (document.querySelector("[data-diag]") as HTMLDetailsElement).open), "the panel did not open for a missing manifest");
+	expect(await page.locator("[data-debug]").isHidden(), "the builder showed without ?debug=1");
 
 	// 4. A manifest whose emulator hashes differ from the files the page has: refuse, in plain words.
 	const real = JSON.parse(fs.readFileSync(fileURLToPath(new URL("../web-manifest.json", import.meta.url)), "utf8"));
@@ -90,10 +96,14 @@ try {
 	await page.goto(pageUrl("", { manifest: "data/stale-check-manifest.json" }, { plain: true }));
 	await settled(page);
 	await page.click("[data-start]");
-	await page.waitForFunction("document.querySelector('[data-status]').textContent.startsWith('Could not start')", null, { timeout: 30000 });
+	await page.waitForFunction("window.tryReactos.powerState() === 'error'", null, { timeout: 30000 });
 	const refused = await page.textContent("[data-status]");
 	report.refused = refused;
-	expect(/different build of the emulator/.test(refused ?? ""), `the stale-emulator message is ${refused}`);
+	expect(/^The site is being updated\. Try again in a few minutes\.$/.test(refused ?? ""), `the stale-emulator message is ${refused}`);
+	expect(/different build of the emulator/.test((await page.textContent("[data-diag-error]")) ?? ""), "the builder's error line lacks the technical message");
+	expect((await page.textContent("[data-start]"))?.trim() === "Try again", "the start button does not offer Try again");
+	await page.click("[data-show-details]");
+	expect(await page.locator("[data-debug]").isVisible(), "Show the details did not open the builder");
 	expect(await page.evaluate("window.tryReactos.emulator === null"), "an emulator started with a stale manifest");
 	console.log(JSON.stringify({ ...report, failures }, null, 1));
 } finally {
