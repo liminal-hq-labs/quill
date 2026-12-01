@@ -22,7 +22,7 @@ VENDOR="$("$HERE/tools/vendor-dir.sh" "$HERE/vendor")"
 
 DOSBOX_URL=https://github.com/dosbox-staging/dosbox-staging/releases/download/v0.83.0/dosbox-staging-linux-x86_64-v0.83.0.tar.xz
 DOSBOX_SHA256=d3a94f7f1c3e68a47ec88d61145506c7904452adb0c9c5928cb8cfe2331d6c5c
-CWSDPMI_URL=https://www.delorie.com/pub/djgpp/current/v2misc/csdpmi7b.zip
+CWSDPMI_URL="${CWSDPMI_URL:-https://www.delorie.com/pub/djgpp/current/v2misc/csdpmi7b.zip}"
 CWSDPMI_SHA256=deacda0488e1cdd7c4a9f32fab45662b34c0ed6b2d7d4d13bc07041b62004a8c
 
 STUB_ONLY=0
@@ -38,7 +38,17 @@ cd "$VENDOR/dl"
 
 fetch() { # <url> <sha256>: download into the cache if missing, then verify
 	local file="${1##*/}"
-	[ -f "$file" ] || curl -fsSL -o "$file" "$1" || return 1
+	if [ ! -f "$file" ]; then
+		# Three tries a few seconds apart, each with curl's own retry of a transient error: a slow upstream is not fatal.
+		local try
+		for try in 1 2 3; do
+			curl --fail --silent --show-error --location --retry 3 --retry-delay 3 --retry-all-errors --connect-timeout 20 -o "$file" "$1" && break
+			rm -f "$file"
+			[ "$try" = 3 ] && return 1
+			echo "fetch-tools: try $try of $file failed; waiting $((try * 5)) seconds" >&2
+			sleep $((try * 5))
+		done
+	fi
 	printf '%s  %s\n' "$2" "$file" | sha256sum -c - > /dev/null || { rm -f "$file"; echo "fetch-tools: checksum mismatch for $file" >&2; return 1; }
 }
 
