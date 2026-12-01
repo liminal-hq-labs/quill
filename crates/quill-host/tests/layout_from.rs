@@ -6,7 +6,7 @@
 
 use quill_core::doc::{Doc, StoryKind};
 use quill_core::layout::{layout_from, layout_story, LayoutCursor, Line, Measure};
-use quill_host::corpus::{files, generated, Rng, Var96};
+use quill_host::corpus::{files, generated, generated_accented, Rng, Var96};
 use quill_host::{GridMeasure, HostStore};
 
 const KINDS: [StoryKind; 5] = [
@@ -111,6 +111,16 @@ fn run<M: Measure + Clone>(m: &M, label: &str) {
 			StoryKind::Body,
 			&mut rng,
 			&format!("generated {n} {label}"),
+		);
+		let mut s = HostStore::new();
+		let d = generated_accented(&mut s, &mut rng, n);
+		check(
+			&d,
+			&s,
+			m,
+			StoryKind::Body,
+			&mut rng,
+			&format!("generated accented {n} {label}"),
 		);
 	}
 }

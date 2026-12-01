@@ -118,19 +118,6 @@ pub fn convert(l: &Loaded, format: Format) -> Result<Vec<u8>, FormatError> {
 	Ok(out.0)
 }
 
-/// Windows-1252 as Unicode.
-fn ansi(b: u8) -> char {
-	const HIGH: [char; 32] = [
-		'€', '\u{81}', '‚', 'ƒ', '„', '…', '†', '‡', 'ˆ', '‰', 'Š', '‹', 'Œ', '\u{8d}', 'Ž',
-		'\u{8f}', '\u{90}', '‘', '’', '“', '”', '•', '–', '—', '˜', '™', 'š', '›', 'œ', '\u{9d}',
-		'ž', 'Ÿ',
-	];
-	match b {
-		0x80..=0x9F => HIGH.get(usize::from(b - 0x80)).copied().unwrap_or('?'),
-		_ => char::from(b),
-	}
-}
-
 /// The SGR sequence that sets exactly `flags` from a plain start.
 fn sgr(flags: u16) -> String {
 	let mut s = String::from("\x1b[0");
@@ -162,7 +149,10 @@ pub fn cat(l: &Loaded, ansi_styles: bool) -> String {
 		let flags = doc.cfmts.get(s, p.cfmt).map_or(0, |c| c.flags);
 		let mut buf = vec![0u8; p.len as usize];
 		text.read_piece(s, &p, 0, &mut buf);
-		for (i, &b) in buf.iter().enumerate() {
+		// The story is UTF-8: a control or an ASCII character keeps its byte, anything else is shown as itself.
+		let part = String::from_utf8_lossy(&buf);
+		for (i, c) in part.char_indices() {
+			let b = u8::try_from(u32::from(c)).unwrap_or(0x80);
 			let at = pos + i as u32;
 			match b {
 				0x0D | 0x0B => {
@@ -204,7 +194,7 @@ pub fn cat(l: &Loaded, ansi_styles: bool) -> String {
 					if b == 0x01 && p.source == SRC_OBJECT {
 						para.push_str(&object_name(l, at));
 					} else if b == 0x09 || b >= 0x20 {
-						para.push(ansi(b));
+						para.push(c);
 					}
 				}
 			}
@@ -243,27 +233,18 @@ fn count<S: ReadStore + ?Sized>(doc: &Doc, s: &S) -> Counts {
 		paragraphs: 0,
 	};
 	let mut in_word = false;
-	let mut at = 0;
-	let mut buf = [0u8; 256];
-	while at < t.len() {
-		let n = t.read(s, at, &mut buf);
-		if n == 0 {
-			break;
+	for (_, ch) in t.chars(s, t.start()..t.end()) {
+		if ch == '\r' {
+			c.paragraphs += 1;
+			in_word = false;
+			continue;
 		}
-		for &b in buf.iter().take(n) {
-			if b == 0x0D {
-				c.paragraphs += 1;
-				in_word = false;
-				continue;
-			}
-			c.characters += 1;
-			let space = matches!(b, 0x09 | 0x0B | 0x20 | 0xA0);
-			if !space && !in_word {
-				c.words += 1;
-			}
-			in_word = !space;
+		c.characters += 1;
+		let space = matches!(ch, '\t' | '\u{b}' | ' ' | '\u{a0}');
+		if !space && !in_word {
+			c.words += 1;
 		}
-		at += n as u32;
+		in_word = !space;
 	}
 	c
 }

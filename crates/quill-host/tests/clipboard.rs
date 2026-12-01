@@ -40,7 +40,7 @@ fn open_rtf(bytes: &[u8]) -> (App, HostStore, MemFiles) {
 fn body(app: &App, s: &HostStore) -> Vec<u8> {
 	let b = &app.doc().body;
 	let mut bytes = vec![0u8; b.len() as usize];
-	let n = b.read(s, 0, &mut bytes);
+	let (n, _) = b.read_1252(s, 0, &mut bytes);
 	bytes.truncate(n);
 	bytes
 }

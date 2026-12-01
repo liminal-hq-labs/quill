@@ -3,14 +3,15 @@
 // (c) Copyright 2026 Liminal HQ, Scott Morris
 // SPDX-License-Identifier: Apache-2.0 OR MIT
 
-//! Documents hold Windows-1252 bytes (D5), the DOS screen shows CP437, and a text file may be either that
-//! ANSI or UTF-8. This crate holds every table those conversions need, in one place, with no allocation,
+//! Documents hold UTF-8 in memory (CORE-103) and still take only what Windows-1252 has, files are Windows-1252 bytes (D5), the DOS
+//! screen shows CP437, and a text file may be either that ANSI or UTF-8. This crate holds every table those conversions need, in one place, with no allocation,
 //! no floating point and no panics.
 //!
 //! - [`codepage`]: the Windows code pages 1250, 1251, 1253, 1254 and 1257 (and 1252) to Unicode, for RTF's `\ansicpg` and `\fcharset`.
 //! - [`cp1252`]: a Windows-1252 byte to a Unicode character and back.
 //! - [`cp437`]: a CP437 byte to a Unicode character, and between CP437 and Windows-1252 bytes.
-//! - [`utf8`]: reading text as UTF-8 when it is valid and as Windows-1252 otherwise, and writing UTF-8.
+//! - [`utf8`]: reading text as UTF-8 when it is valid and as Windows-1252 otherwise, and writing UTF-8; the doors between a story's
+//!   UTF-8 and the Windows-1252 bytes of a file (`widen_1252`, `narrow_in_place`, `first_1252`).
 //!
 //! The Unicode tables (WP-UNI-1), generated from the Unicode Character Database 16.0.0 by `scripts/gen-unicode.py`.
 //! Nothing links them yet, so no build pays for them; each is a sorted range table with a binary search, and

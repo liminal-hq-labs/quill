@@ -43,9 +43,18 @@ fn corpus() -> Vec<PathBuf> {
 	out
 }
 
+/// The body as the frozen reader leaves it: it stores the file's Windows-1252 bytes as they are.
 fn body(s: &HostStore, d: &Doc) -> Vec<u8> {
 	let mut b = vec![0u8; d.body.len() as usize];
 	d.body.read(s, 0, &mut b);
+	b
+}
+
+/// The body of a document today's reader read, which holds UTF-8, as the Windows-1252 bytes the file had.
+fn body_1252(s: &HostStore, d: &Doc) -> Vec<u8> {
+	let mut b = vec![0u8; d.body.len() as usize];
+	let (n, _) = d.body.read_1252(s, 0, &mut b);
+	b.truncate(n);
 	b
 }
 
@@ -128,7 +137,7 @@ fn the_frozen_reader_opens_every_qld_file_in_the_corpus_and_reads_what_todays_re
 		let (s2, d2) = read_today(&bytes);
 		assert_eq!(
 			body(&s, &d),
-			body(&s2, &d2),
+			body_1252(&s2, &d2),
 			"{}: the story",
 			path.display()
 		);

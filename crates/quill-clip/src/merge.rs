@@ -112,12 +112,16 @@ pub fn insert_fragment<S: Store + ?Sized>(
 	let mut buf = [0u8; STEP as usize];
 	while src < end {
 		let mut run = None;
-		frag.body
-			.for_each_run(s, src, (end - src).min(STEP), |p, piece| {
+		frag.body.for_each_run(
+			s,
+			src,
+			crate::convert::step(&frag.body, s, src, end),
+			|p, piece| {
 				if run.is_none() {
 					run = Some((p, piece));
 				}
-			});
+			},
+		);
 		let Some((p, piece)) = run else {
 			break;
 		};
@@ -171,7 +175,10 @@ pub fn insert_fragment<S: Store + ?Sized>(
 					.map_or(rest.len(), |i| i + 1);
 				let seg = rest.get(..take).unwrap_or(&[]);
 				let pfmt = pfmt_for(doc, s, first);
-				doc.body.insert(s, pos, seg, cfmt, pfmt, label)?;
+				// The fragment holds UTF-8, cut at characters; what is not text is refused like any other bad data.
+				let text = core::str::from_utf8(seg).map_err(|_| ClipError::BadData)?;
+				let at = doc.body.snap(s, pos);
+				doc.body.insert_str(s, at, text, cfmt, pfmt, label)?;
 				if seg.last() == Some(&0x0D) {
 					first = false;
 				}

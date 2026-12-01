@@ -58,6 +58,10 @@ fn clicking_where_the_caret_is_painted_gives_the_position_back() {
 	let len = app.doc().body.len().saturating_sub(1);
 	let mut tested = 0;
 	for pos in 0..len {
+		// The story is UTF-8: only a character's first byte is a place for the caret.
+		if app.doc().body.check(&s, pos).is_none() {
+			continue;
+		}
 		app.place_caret(&s, pos, false);
 		let Some((x, y)) = caret_pixel(&app, &s) else {
 			continue;

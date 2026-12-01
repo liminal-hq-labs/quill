@@ -1,0 +1,22 @@
+# M20: a Canadian French document, with accents, guillemets and the euro sign, edited in the middle of its words and saved as RTF. The text is
+# UTF-8 in memory and the file is Windows-1252, so the screens and the saved file are what they were when it was one byte a character (CORE-103).
+@copy french.rtf
+@open FRENCH.RTF
+end                                 # the end of the title's line
+home right right right right right right right right   # over "Le caf" and the accented e, one character a key
+delete delete                       # Delete takes the accented e and the space after it
+bspace bspace                       # Backspace takes the letters before the caret
+x y                                 # typed between accents
+down home right right right right right right right right right right right right right right right right right right right right
+delete bspace insert z insert       # an accented letter removed from each side, then one overtyped
+f10 right right right enter         # Find > Find...
+q u e enter                         # find "que" (the next word after the caret that has it)
+esc
+f10 right right right down enter    # Find > Find Next
+f10 right right right down down enter   # Find > Replace...
+tab o u tab tab tab tab tab enter   # replace every "que" with "ou"
+esc
+f10 right enter                     # Edit > Undo (the replacement, as one step)
+f10 down down down enter            # File > Save As...
+f r period r t f enter
+f10 end enter                       # File > Exit

@@ -6,6 +6,54 @@
 use crate::doc::{cflag, CFmt, Doc, Font, PFmt, StoryKind, MAX_STOPS, NO_TABS};
 use crate::store::ReadStore;
 use crate::text::Piece;
+use quill_text::utf8::{first_1252, seq_len};
+
+/// Bytes of a piece read at a time.
+const BLOCK: usize = 64;
+
+/// Reads the next block of the trimmed piece `p` from `done` into `buf` and returns how many bytes of it to take. Whole characters only:
+/// when the block ends inside one, it stops before it and the next block starts there (a piece never ends inside a character).
+#[inline(never)]
+fn block<S: ReadStore + ?Sized>(
+	text: &crate::doc::StoryText,
+	s: &S,
+	p: &Piece,
+	done: u32,
+	buf: &mut [u8; BLOCK],
+) -> usize {
+	let left = p.len - done;
+	let take = (left as usize).min(BLOCK);
+	if let Some(b) = buf.get_mut(..take) {
+		text.read_piece(s, p, done, b);
+	}
+	if take as u32 == left {
+		return take;
+	}
+	// Look back over at most three bytes for the start of a character the block cuts.
+	for back in 1..=3usize {
+		let Some(at) = take.checked_sub(back) else {
+			break;
+		};
+		let Some(&b) = buf.get(at) else {
+			break;
+		};
+		if b & 0xC0 != 0x80 {
+			return if at + seq_len(b) > take { at } else { take };
+		}
+	}
+	take
+}
+
+/// The Windows-1252 byte of the character at `buf[i..take]` (the byte itself for ASCII) and the bytes it takes.
+#[inline(always)]
+fn decode(buf: &[u8; BLOCK], i: usize, take: usize) -> (u8, usize) {
+	let b = buf.get(i).copied().unwrap_or(0);
+	if b < 0x80 {
+		(b, 1)
+	} else {
+		first_1252(buf.get(i..take).unwrap_or(&[]))
+	}
+}
 
 /// Number of characters a width table covers: ANSI 0x20 to 0xFF.
 pub const GLYPHS: usize = 224;
@@ -414,16 +462,15 @@ where
 						d += shift;
 					}
 				}
-				let mut buf = [0u8; 64];
+				let mut buf = [0u8; BLOCK];
 				let mut done = 0u32;
 				while done < piece.len && result.is_none() {
-					let take = (piece.len - done).min(64) as usize;
-					let Some(b) = buf.get_mut(..take) else {
-						return;
-					};
-					text.read_piece(s, &piece, done, b);
-					for (i, &c) in b.iter().enumerate() {
+					let take = block(text, s, &piece, done, &mut buf);
+					let mut i = 0usize;
+					while i < take {
+						let (c, len) = decode(&buf, i, take);
 						let p = at + done + i as u32;
+						i += len;
 						if c == 0x0D {
 							if p == line_start {
 								// An empty paragraph takes its height from the mark's font.
@@ -487,7 +534,7 @@ where
 							});
 						}
 					}
-					done += take as u32;
+					done += i as u32;
 				}
 			});
 			let (end_kind, line_end, lw, la, ld) =
@@ -599,15 +646,14 @@ where
 		}
 		let (fr, _, _) = font_ref(doc, s, piece.cfmt);
 		let slot = cache.slot(m, &fr);
-		let mut buf = [0u8; 64];
+		let mut buf = [0u8; BLOCK];
 		let mut at = 0u32;
 		while at < piece.len && !done {
-			let take = (piece.len - at).min(64) as usize;
-			let Some(b) = buf.get_mut(..take) else {
-				return;
-			};
-			text.read_piece(s, &piece, at, b);
-			for &c in b.iter() {
+			let take = block(text, s, &piece, at, &mut buf);
+			let mut i = 0usize;
+			while i < take {
+				let (c, len) = decode(&buf, i, take);
+				i += len;
 				if c == 0x09 || c == 0x0D || c == 0x0B {
 					done = true;
 					break;
@@ -617,13 +663,14 @@ where
 				}
 				total += cache.width(slot, c);
 			}
-			at += take as u32;
+			at += i as u32;
 		}
 	});
 	(total, dec.unwrap_or(total))
 }
 
-/// Calls `f(position, character, x, width, leader, cfmt)` for each character of a laid-out line, with the x a character is drawn at
+/// Calls `f(position, character, x, width, leader, cfmt)` for each character of a laid-out line, where `character` is the Windows-1252
+/// byte the painters draw (`?` for one that code page lacks) and `position` the byte offset it starts at, with the x a character is drawn at
 /// (from the left margin, the line's alignment included). Tabs take the width layout gave them, so a painter and the layout agree.
 pub fn walk_line<S, M, F>(doc: &Doc, s: &S, m: &mut M, kind: StoryKind, line: &Line, mut f: F)
 where
@@ -648,16 +695,15 @@ where
 	text.for_each_run(s, line.start, line.len, |at, piece| {
 		let (fr, _, _) = font_ref(doc, s, piece.cfmt);
 		let slot = cache.slot(m, &fr);
-		let mut buf = [0u8; 64];
+		let mut buf = [0u8; BLOCK];
 		let mut done = 0u32;
 		while done < piece.len {
-			let take = (piece.len - done).min(64) as usize;
-			let Some(b) = buf.get_mut(..take) else {
-				return;
-			};
-			text.read_piece(s, &piece, done, b);
-			for (i, &c) in b.iter().enumerate() {
+			let take = block(text, s, &piece, done, &mut buf);
+			let mut i = 0usize;
+			while i < take {
+				let (c, len) = decode(&buf, i, take);
 				let p = at + done + i as u32;
+				i += len;
 				let (w, leader) = if c == 0x09 {
 					let cur = line.indent + (x - line.x);
 					let stop = stops.next(cur);
@@ -681,7 +727,7 @@ where
 				f(p, c, x, w, leader, piece.cfmt);
 				x += w;
 			}
-			done += take as u32;
+			done += i as u32;
 		}
 	});
 }
@@ -705,24 +751,25 @@ where
 	writeln!(w, "# quill layout dump 1")?;
 	writeln!(w, "# measure {name}, {rx} x {ry} units per inch")?;
 	let text = doc.story(kind);
-	let (mut lines, mut chars) = (0u32, 0u32);
-	let pages = layout_story(doc, s, m, kind, |l| {
-		lines += 1;
-		chars = chars.max(l.start + l.len);
-	});
+	let mut lines = 0u32;
+	let pages = layout_story(doc, s, m, kind, |_| lines += 1);
 	writeln!(
 		w,
 		"# {} characters, {} lines, {} pages",
-		text.len(),
+		text.chars_between(s, 0, text.len()),
 		lines,
 		pages
 	)?;
+	// Positions are written as character counts, so the dump reads the same whatever the story stores.
 	let mut result = Ok(());
+	let mut seen = (0u32, 0u32);
 	layout_story(doc, s, m, kind, |l| {
 		if result.is_err() {
 			return;
 		}
-		result = write_line(text, s, l, w);
+		let start = seen.1 + text.chars_between(s, seen.0, l.start);
+		seen = (l.start, start);
+		result = write_line(text, s, l, start, w);
 	});
 	result
 }
@@ -731,25 +778,34 @@ fn write_line<S: ReadStore + ?Sized, W: core::fmt::Write>(
 	text: &crate::doc::StoryText,
 	s: &S,
 	l: &Line,
+	start: u32,
 	w: &mut W,
 ) -> core::fmt::Result {
 	write!(
 		w,
 		"page {} y {} para {} line {} start {} len {} x {} width {} ascent {} descent {} | ",
-		l.page, l.y, l.para, l.line, l.start, l.len, l.x, l.width, l.ascent, l.descent
+		l.page,
+		l.y,
+		l.para,
+		l.line,
+		start,
+		text.chars_between(s, l.start, l.start + l.len),
+		l.x,
+		l.width,
+		l.ascent,
+		l.descent
 	)?;
 	let mut at = 0u32;
 	let mut buf = [0u8; 64];
 	while at < l.len {
-		let take = ((l.len - at) as usize).min(64);
-		let Some(b) = buf.get_mut(..take) else {
-			break;
-		};
-		let n = text.read(s, l.start + at, b);
-		if n == 0 {
+		let want = ((l.len - at) as usize).min(buf.len());
+		let (n, used) = buf
+			.get_mut(..want)
+			.map_or((0, 0), |b| text.read_1252(s, l.start + at, b));
+		if used == 0 {
 			break;
 		}
-		for &c in b.iter().take(n) {
+		for &c in buf.iter().take(n) {
 			w.write_char(match c {
 				0x09 => '\u{2192}',
 				0x0b => '\u{21b5}',
@@ -757,7 +813,7 @@ fn write_line<S: ReadStore + ?Sized, W: core::fmt::Write>(
 				_ => '.',
 			})?;
 		}
-		at += n as u32;
+		at += used;
 	}
 	writeln!(w)
 }

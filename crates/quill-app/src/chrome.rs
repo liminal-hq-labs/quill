@@ -336,10 +336,11 @@ impl<M: Measure + Clone> App<M> {
 				tabset: old.tabset,
 			};
 			if let Ok(idx) = self.doc.pfmts.intern(s, new) {
-				let _ =
-					self.doc
-						.body
-						.set_pfmt(s, at, mark + 1 - at, idx, crate::label::PARA_FORMAT);
+				let range = self.span(s, at, mark + 1);
+				let _ = self
+					.doc
+					.body
+					.set_pfmt_range(s, range, idx, crate::label::PARA_FORMAT);
 			}
 			let mut pos = at;
 			while pos < mark + 1 {

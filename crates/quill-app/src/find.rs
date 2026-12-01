@@ -4,6 +4,7 @@
 // SPDX-License-Identifier: Apache-2.0 OR MIT
 
 use quill_core::store::{ReadStore, Store};
+use quill_core::text::widen_1252;
 
 use quill_core::layout::Measure;
 
@@ -103,7 +104,20 @@ impl FindState {
 	pub(crate) fn needle(&self) -> &[u8] {
 		self.find.get(..self.flen).unwrap_or(&[])
 	}
+
+	/// The text to find as the story holds it, in `out`, and its length in bytes.
+	pub(crate) fn needle_utf8(&self, out: &mut Wide) -> usize {
+		widen_1252(self.needle(), out).len()
+	}
+
+	/// The replacement as the story holds it, in `out`, and its length in bytes.
+	pub(crate) fn with_utf8(&self, out: &mut Wide) -> usize {
+		widen_1252(self.with.get(..self.wlen).unwrap_or(&[]), out).len()
+	}
 }
+
+/// Room for a field's text as UTF-8: a byte of Windows-1252 is at most three bytes of it.
+pub(crate) type Wide = [u8; 3 * FIELD];
 
 fn same(a: u8, b: u8, case: bool) -> bool {
 	if case {
@@ -122,11 +136,13 @@ impl<M: Measure + Clone> App<M> {
 		limit: u32,
 		st: &FindState,
 	) -> Option<u32> {
-		let needle = st.needle();
-		let m = needle.len() as u32;
+		let mut wide = [0u8; 3 * FIELD];
+		let m = st.needle_utf8(&mut wide) as u32;
+		let needle = wide.get(..m as usize)?;
 		if m == 0 {
 			return None;
 		}
+		// UTF-8 needs no decoding to match: a needle starts and ends on a character, so it can only match on one.
 		let t = &self.doc.body;
 		let mut p = from;
 		let mut buf = [0u8; 320];
@@ -166,7 +182,7 @@ impl<M: Measure + Clone> App<M> {
 	/// Finds the next match from the caret (or the end of the selection), wrapping once, and selects it.
 	pub(crate) fn find_next<S: ReadStore + ?Sized>(&mut self, s: &S, st: &FindState) -> bool {
 		let len = self.doc.body.len();
-		let m = st.flen as u32;
+		let m = st.needle_utf8(&mut [0u8; 3 * FIELD]) as u32;
 		let start = self.selection().map_or(self.caret, |(_, hi)| hi);
 		let hit = self.search(s, start, len, st).or_else(|| {
 			let r = self.search(s, 0, (start + m).min(len), st);
@@ -190,31 +206,46 @@ impl<M: Measure + Clone> App<M> {
 
 	/// True when the selection is exactly a match for `st`, so Replace may replace it.
 	pub(crate) fn selection_matches<S: ReadStore + ?Sized>(&self, s: &S, st: &FindState) -> bool {
-		self.selection().is_some_and(|(lo, hi)| {
-			hi - lo == st.flen as u32 && self.search(s, lo, hi, st) == Some(lo)
-		})
+		let m = st.needle_utf8(&mut [0u8; 3 * FIELD]) as u32;
+		self.selection()
+			.is_some_and(|(lo, hi)| hi - lo == m && self.search(s, lo, hi, st) == Some(lo))
+	}
+
+	/// Replaces `[lo, hi)` with the replacement text as one edit in the open group, in the formats at `lo`; true when it was made.
+	pub(crate) fn replace_span<S: Store + ?Sized>(
+		&mut self,
+		s: &mut S,
+		lo: u32,
+		hi: u32,
+		with: &str,
+	) -> bool {
+		let t = &self.doc.body;
+		let cfmt = t.cfmt_at(s, lo).unwrap_or(0);
+		let pfmt = t.pfmt_at(s, lo).unwrap_or(0);
+		let range = self.span(s, lo, hi);
+		self.doc.body.delete_range(s, range, label::TYPING).is_ok()
+			&& (with.is_empty() || {
+				let at = self.doc.body.snap(s, lo);
+				self.doc
+					.body
+					.insert_str(s, at, with, cfmt, pfmt, label::TYPING)
+					.is_ok()
+			})
 	}
 
 	pub(crate) fn replace_here<S: Store + ?Sized>(&mut self, s: &mut S, st: &FindState) -> bool {
 		let Some((lo, hi)) = self.selection() else {
 			return false;
 		};
-		let t = &self.doc.body;
-		let cfmt = t.cfmt_at(s, lo).unwrap_or(0);
-		let pfmt = t.pfmt_at(s, lo).unwrap_or(0);
-		let with = st.with.get(..st.wlen).unwrap_or(&[]);
+		let mut wide = [0u8; 3 * FIELD];
+		let n = st.with_utf8(&mut wide);
+		let with = core::str::from_utf8(wide.get(..n).unwrap_or(&[])).unwrap_or("");
 		self.doc.body.begin_group(label::TYPING);
-		let ok = self.doc.body.delete(s, lo, hi - lo, label::TYPING).is_ok()
-			&& (with.is_empty()
-				|| self
-					.doc
-					.body
-					.insert(s, lo, with, cfmt, pfmt, label::TYPING)
-					.is_ok());
+		let ok = self.replace_span(s, lo, hi, with);
 		self.doc.body.end_group();
-		self.spell_note_edit(s, lo, hi - lo, with.len() as u32);
+		self.spell_note_edit(s, lo, hi - lo, n as u32);
 		self.anchor = None;
-		self.caret = lo + with.len() as u32;
+		self.caret = lo + n as u32;
 		self.modified = true;
 		ok
 	}
@@ -222,34 +253,20 @@ impl<M: Measure + Clone> App<M> {
 	pub(crate) fn replace_all<S: Store + ?Sized>(&mut self, s: &mut S, st: &FindState) {
 		let mut n = 0u32;
 		let mut from = 0u32;
+		let m = st.needle_utf8(&mut [0u8; 3 * FIELD]) as u32;
+		let mut wide = [0u8; 3 * FIELD];
+		let wn = st.with_utf8(&mut wide);
+		let with = core::str::from_utf8(wide.get(..wn).unwrap_or(&[])).unwrap_or("");
 		self.doc.body.begin_group(label::TYPING);
 		loop {
 			let len = self.doc.body.len();
 			let Some(p) = self.search(s, from, len, st) else {
 				break;
 			};
-			let t = &self.doc.body;
-			let cfmt = t.cfmt_at(s, p).unwrap_or(0);
-			let pfmt = t.pfmt_at(s, p).unwrap_or(0);
-			let with = st.with.get(..st.wlen).unwrap_or(&[]);
-			if self
-				.doc
-				.body
-				.delete(s, p, st.flen as u32, label::TYPING)
-				.is_err()
-			{
+			if !self.replace_span(s, p, p + m, with) {
 				break;
 			}
-			if !with.is_empty()
-				&& self
-					.doc
-					.body
-					.insert(s, p, with, cfmt, pfmt, label::TYPING)
-					.is_err()
-			{
-				break;
-			}
-			from = p + with.len() as u32;
+			from = p + wn as u32;
 			n += 1;
 		}
 		self.doc.body.end_group();
@@ -257,7 +274,9 @@ impl<M: Measure + Clone> App<M> {
 		self.anchor = None;
 		if n > 0 {
 			self.modified = true;
-			self.caret = self.caret.min(self.doc.body.len().saturating_sub(1));
+			// The text moved under the caret: it stays on the character it was in.
+			let at = self.caret.min(self.doc.body.len().saturating_sub(1));
+			self.caret = self.doc.body.snap(s, at).raw();
 		}
 		self.msg.set("Quill made ");
 		let mut digits = [0u8; 10];

@@ -1,4 +1,4 @@
-// Plain text: ANSI, with CRLF, LF or CR ending a paragraph.
+// Plain text: ANSI (held as UTF-8 in the document), with CRLF, LF or CR ending a paragraph.
 //
 // (c) Copyright 2026 Liminal HQ, Scott Morris
 // SPDX-License-Identifier: Apache-2.0 OR MIT
@@ -54,7 +54,7 @@ pub fn read<S: Store + ?Sized, R: Source + ?Sized>(
 			if total > MAX_TEXT {
 				return Err(FormatError::TooLarge);
 			}
-			body.append_original(s, out.get(..o).unwrap_or(&[]), 0, 0)?;
+			body.append_original_1252(s, out.get(..o).unwrap_or(&[]), 0, 0)?;
 		}
 		if n < buf.len() {
 			break;
@@ -75,8 +75,8 @@ pub fn write<S: ReadStore + ?Sized, K: Sink>(doc: &Doc, s: &S, k: &mut K) -> Res
 	let mut buf = [0u8; 256];
 	let mut out = [0u8; 512];
 	while at < t.len() {
-		let n = t.read(s, at, &mut buf);
-		if n == 0 {
+		let (n, used) = t.read_1252(s, at, &mut buf);
+		if used == 0 {
 			break;
 		}
 		let mut o = 0;
@@ -97,7 +97,7 @@ pub fn write<S: ReadStore + ?Sized, K: Sink>(doc: &Doc, s: &S, k: &mut K) -> Res
 		if !k.write(out.get(..o).unwrap_or(&[])) {
 			return Err(FormatError::Write);
 		}
-		at += n as u32;
+		at += used;
 	}
 	Ok(())
 }

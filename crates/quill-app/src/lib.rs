@@ -1223,6 +1223,18 @@ impl<M: Measure + Clone> App<M> {
 		t.snap(s, lo)..t.snap(s, hi)
 	}
 
+	/// The start of the character after the one at `at`, or `at` itself at the end of the story.
+	pub(crate) fn after<S: ReadStore + ?Sized>(&self, s: &S, at: u32) -> u32 {
+		let t = &self.doc.body;
+		t.next(s, t.snap(s, at)).map_or(at, Pos::raw)
+	}
+
+	/// The start of the character before `at`, or `at` itself at the start of the story.
+	pub(crate) fn before<S: ReadStore + ?Sized>(&self, s: &S, at: u32) -> u32 {
+		let t = &self.doc.body;
+		t.prev(s, t.snap(s, at)).map_or(at, Pos::raw)
+	}
+
 	/// Deletes the bytes `[lo, hi)` as one edit; true when it was made.
 	fn delete_span<S: Store + ?Sized>(&mut self, s: &mut S, lo: u32, hi: u32, label: u8) -> bool {
 		let range = self.span(s, lo, hi);
@@ -1280,9 +1292,11 @@ impl<M: Measure + Clone> App<M> {
 			&& c != '\r'
 			&& self.caret + 1 < self.doc.body.len()
 			&& self.doc.body.char_at_raw(s, self.caret) != Some('\r')
-			&& self.delete_span(s, self.caret, self.caret + 1, label::TYPING)
 		{
-			self.spell_note_edit(s, self.caret, 1, 0);
+			let next = self.after(s, self.caret);
+			if self.delete_span(s, self.caret, next, label::TYPING) {
+				self.spell_note_edit(s, self.caret, next - self.caret, 0);
+			}
 		}
 		let at = self.doc.body.snap(s, self.caret);
 		let mut one = [0u8; 4];
@@ -1292,8 +1306,8 @@ impl<M: Measure + Clone> App<M> {
 			.insert_str(s, at, c.encode_utf8(&mut one), cfmt, pfmt, label::TYPING)
 		{
 			Ok(()) => {
-				self.spell_note_edit(s, self.caret, 0, 1);
-				self.caret += 1;
+				self.spell_note_edit(s, self.caret, 0, c.len_utf8() as u32);
+				self.caret += c.len_utf8() as u32;
 				self.modified = true;
 			}
 			Err(Error::NoMemory) => self
@@ -1340,10 +1354,11 @@ impl<M: Measure + Clone> App<M> {
 		}
 		pf.flags &= !START_ONLY;
 		if let Ok(idx) = self.doc.pfmts.intern(s, pf) {
+			let range = self.span(s, from, mark_at + 1);
 			let _ = self
 				.doc
 				.body
-				.set_pfmt(s, from, mark_at + 1 - from, idx, label::PARA_FORMAT);
+				.set_pfmt_range(s, range, idx, label::PARA_FORMAT);
 		}
 	}
 
@@ -1365,8 +1380,9 @@ impl<M: Measure + Clone> App<M> {
 			self.delete_selection(s);
 			return;
 		}
-		if self.delete_span(s, pos, pos + 1, label::DELETE) {
-			self.spell_note_edit(s, pos, 1, 0);
+		let next = self.after(s, pos);
+		if self.delete_span(s, pos, next, label::DELETE) {
+			self.spell_note_edit(s, pos, next - pos, 0);
 			self.caret = pos;
 			self.modified = true;
 		}
@@ -1387,7 +1403,8 @@ impl<M: Measure + Clone> App<M> {
 	/// and Write; at the start of any other paragraph it joins it to the one before; elsewhere it removes the character before the caret.
 	fn backspace<S: Store + ?Sized>(&mut self, s: &mut S) {
 		if self.caret != self.para_start(s, self.caret) {
-			self.delete(s, self.caret - 1);
+			let prev = self.before(s, self.caret);
+			self.delete(s, prev);
 			return;
 		}
 		self.end_typing();
@@ -1395,7 +1412,7 @@ impl<M: Measure + Clone> App<M> {
 		if self.para_pfmt(s, self.caret).flags & 5 != 0 {
 			self.end_list(s);
 		} else if self.caret > 0 {
-			self.join_paragraphs(s, self.caret - 1);
+			self.join_paragraphs(s, self.caret - 1); // the mark before it is one byte
 		}
 	}
 
@@ -1435,10 +1452,11 @@ impl<M: Measure + Clone> App<M> {
 					.set_cfmt_range(s, range, cf, label::PARA_FORMAT);
 			}
 			if let (Some(pf), Some(end)) = (keep, self.para_mark(s, first)) {
+				let range = self.span(s, first, end + 1);
 				let _ = self
 					.doc
 					.body
-					.set_pfmt(s, first, end + 1 - first, pf, label::PARA_FORMAT);
+					.set_pfmt_range(s, range, pf, label::PARA_FORMAT);
 			}
 		}
 		self.doc.body.end_group();
@@ -1880,10 +1898,11 @@ impl<M: Measure + Clone> App<M> {
 				.and_then(|i| self.doc.pfmts.get(s, i))
 				.unwrap_or(PFmt::DEFAULT);
 			if let Ok(idx) = self.doc.pfmts.intern(s, f(old)) {
+				let range = self.span(s, start, mark + 1);
 				let _ = self
 					.doc
 					.body
-					.set_pfmt(s, start, mark + 1 - start, idx, label::PARA_FORMAT);
+					.set_pfmt_range(s, range, idx, label::PARA_FORMAT);
 			}
 			start = mark + 1;
 			if start > hi || start >= t_len {
@@ -2022,12 +2041,12 @@ impl<M: Measure + Clone> App<M> {
 		let len = self.doc.body.len();
 		match d {
 			Dir::Left => {
-				self.caret = self.caret.saturating_sub(1);
+				self.caret = self.before(s, self.caret);
 				self.want_x = -1;
 				self.eol_at = NO_EOL;
 			}
 			Dir::Right => {
-				self.caret = (self.caret + 1).min(len.saturating_sub(1));
+				self.caret = self.after(s, self.caret).min(len.saturating_sub(1));
 				self.want_x = -1;
 				self.eol_at = NO_EOL;
 			}

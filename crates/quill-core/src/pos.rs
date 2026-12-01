@@ -6,8 +6,9 @@
 //! A [`Pos`] is a byte offset into a story that is known to start a character. Only this crate makes one from a number
 //! ([`Text::check`] and [`Text::snap`]), so a caller that holds one never has to ask whether it splits a character.
 //!
-//! The text is Windows-1252 today, one byte a character, so every offset is a boundary; [`UTF8`] is the one switch the storage
-//! change (U2) flips, and the `_utf8` variants take the mode as a parameter so the same rules are tested on UTF-8 now.
+//! The text is UTF-8 (CORE-103): a character is one to four bytes and a position is a byte offset that starts one. Every entry
+//! point still narrows to Windows-1252, so a story holds only characters that code page has until the doors open (WP-UNI-3 onward).
+//! [`UTF8`] is the storage mode; the `_in` variants take it as a parameter so the tests can run the rules for Windows-1252 as well.
 
 use core::ops::Range;
 
@@ -18,10 +19,7 @@ use crate::text::Text;
 use crate::{Error, Result};
 
 /// True when a story holds UTF-8 rather than Windows-1252.
-pub const UTF8: bool = false;
-
-/// The longest text [`Text::insert_str`] narrows to Windows-1252 in one call.
-const NARROW_MAX: usize = 256;
+pub const UTF8: bool = true;
 
 /// A byte offset into a story that starts a character (or is the story's end).
 #[repr(transparent)]
@@ -98,11 +96,7 @@ impl<const PC: usize, const BC: usize, const UC: usize> Text<PC, BC, UC> {
 
 	/// The character at `pos`; `None` at the end. An inline object reads as U+0001.
 	pub fn char_at<S: ReadStore + ?Sized>(&self, s: &S, pos: Pos) -> Option<char> {
-		if UTF8 {
-			self.char_in(s, pos, true)
-		} else {
-			self.read_byte(s, pos.0).map(cp1252::to_char)
-		}
+		self.char_in(s, pos, UTF8)
 	}
 
 	/// The character at the byte offset `raw`, for the callers that keep offsets as numbers (the caret, a line's start, a stored range):
@@ -150,8 +144,8 @@ impl<const PC: usize, const BC: usize, const UC: usize> Text<PC, BC, UC> {
 			.unwrap_or("")
 	}
 
-	/// Inserts `text` at `pos`. Every character must be one Windows-1252 holds and the text at most 256 bytes while the story is
-	/// Windows-1252; otherwise `Err(Range)` or `Err(TooLarge)` and nothing changes.
+	/// Inserts `text` at `pos`. Every character must be one Windows-1252 holds (the doors are still shut, CORE-103); otherwise
+	/// `Err(Range)` or `Err(TooLarge)` and nothing changes.
 	pub fn insert_str<S: Store + ?Sized>(
 		&mut self,
 		s: &mut S,
@@ -161,17 +155,10 @@ impl<const PC: usize, const BC: usize, const UC: usize> Text<PC, BC, UC> {
 		pfmt: u16,
 		label: u8,
 	) -> Result<()> {
-		if UTF8 {
-			return self.insert(s, pos.0, text.as_bytes(), cfmt, pfmt, label);
+		if !text.chars().all(|c| cp1252::from_char(c).is_some()) {
+			return Err(Error::Range);
 		}
-		let mut buf = [0u8; NARROW_MAX];
-		let mut n = 0usize;
-		for c in text.chars() {
-			let b = cp1252::from_char(c).ok_or(Error::Range)?;
-			*buf.get_mut(n).ok_or(Error::TooLarge)? = b;
-			n += 1;
-		}
-		self.insert(s, pos.0, buf.get(..n).unwrap_or(&[]), cfmt, pfmt, label)
+		self.insert(s, pos.0, text.as_bytes(), cfmt, pfmt, label)
 	}
 
 	/// Inserts UTF-8 `text` as it is, whatever the story's mode: how the tests put multi-byte characters in before the buffers hold UTF-8.
@@ -214,6 +201,23 @@ impl<const PC: usize, const BC: usize, const UC: usize> Text<PC, BC, UC> {
 			range.start.0,
 			range.end.0.saturating_sub(range.start.0),
 			cfmt,
+			label,
+		)
+	}
+
+	/// Sets the paragraph format of the characters in `range`.
+	pub fn set_pfmt_range<S: Store + ?Sized>(
+		&mut self,
+		s: &mut S,
+		range: Range<Pos>,
+		pfmt: u16,
+		label: u8,
+	) -> Result<()> {
+		self.set_pfmt(
+			s,
+			range.start.0,
+			range.end.0.saturating_sub(range.start.0),
+			pfmt,
 			label,
 		)
 	}

@@ -86,7 +86,8 @@ impl Sink for VecSink {
 /// The body of a document as code points: each byte is its Windows-1252 character and a paragraph mark stays U+000D.
 fn body(s: &HostStore, d: &Doc) -> Vec<u32> {
 	let mut bytes = vec![0u8; d.body.len() as usize];
-	d.body.read(s, 0, &mut bytes);
+	let (got_len, _) = d.body.read_1252(s, 0, &mut bytes);
+	bytes.truncate(got_len);
 	bytes
 		.iter()
 		.map(|&b| {

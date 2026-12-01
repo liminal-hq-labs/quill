@@ -208,7 +208,13 @@ fn scenario_prompt(name: &str) -> (quill_host::script::MemFiles, String) {
 
 #[test]
 fn the_scenarios_the_windows_builds_play_with_the_name_box_match_their_prompt_goldens() {
-	for name in ["m1-edit", "m2-letter", "m4-about", "m7-picture"] {
+	for name in [
+		"m1-edit",
+		"m2-letter",
+		"m20-french",
+		"m4-about",
+		"m7-picture",
+	] {
 		let (files, frames) = scenario_prompt(name);
 		compare(&format!("tests/golden/prompt/{name}.frames.txt"), &frames);
 		if name == "m4-about" {
@@ -300,6 +306,13 @@ fn m2_letter_script_matches_its_golden_screens_and_file() {
 	let (files, frames) = scenario("m2-letter");
 	compare("tests/golden/screens/m2-letter.frames.txt", &frames);
 	compare_bytes("tests/golden/files/m2-letter.rtf", saved(&files, "OUT.RTF"));
+}
+
+#[test]
+fn m20_french_script_matches_its_golden_screens_and_file() {
+	let (files, frames) = scenario("m20-french");
+	compare("tests/golden/screens/m20-french.frames.txt", &frames);
+	compare_bytes("tests/golden/files/m20-french.rtf", saved(&files, "FR.RTF"));
 }
 
 #[test]

@@ -110,7 +110,7 @@ One line per package of [work-packages.md](work-packages.md), in its order; a pa
 | WP-ED-8 Page Break, Shift+Enter, list Tab (review PR 6) | Waits for WP-ARCH-5 and WP-ED-7 |
 | WP-ED-9 Edit menu state | Waits for WP-ARCH-5 |
 | WP-ED-10 Unicode U1b (freeze) | Done: CORE-100 continued, DOS-113 |
-| WP-ED-11 Unicode U2 (freeze) | Waits for WP-ED-10 |
+| WP-ED-11 Unicode U2 (freeze) | Done: CORE-103, CORE-104, CORE-210, DOS-112, W9X-126 |
 | WP-ED-12 Default tab stops in the document | Waits for WP-ED-11 |
 | WP-ED-13 Settings by id | Replaced by WP-PREF-2 ([plans/preferences.md](plans/preferences.md)) |
 | WP-ED-14 Win16 profile functions | Replaced by WP-PREF-3 |
@@ -429,7 +429,18 @@ The paragraph Enter creates no longer carries "page break before" or "restart nu
 - **Reading.** `Text::char_at_raw` and `chars`; `App::caret_column` for the status line. A one-byte `char_at` while the text is Windows-1252.
 - **Keys.** `Key::Char(char)`, `Key::ansi(byte)` at the BIOS and Windows edges, `Key::narrow(char)` where the editor types; the terminal and GTK hand the character.
 - **Sizes.** `QUILLDOS.EXE` 457,216 to 459,776 (the budget is now 462,848, DOS-113); Win16 `QUILL.EXE` 452,384 to 453,600 with the data segment 28,908 to 28,756; `QUILL32.EXE` 456,192 to 457,728.
-- **Not done.** Find and spelling replacement inserts, `set_pfmt` and picture deletes still take offsets and bytes (WP-ED-11 and WP-UNI-5 to WP-UNI-7).
+- **Not done.** Find and spelling replacement inserts, `set_pfmt` and picture deletes still take offsets and bytes (done in WP-ED-11).
+
+### The buffers hold UTF-8 (CORE-103, CORE-104, CORE-210, DOS-112, W9X-126)
+
+The text of every story is UTF-8 in memory (`pos::UTF8` is `true`), and every way in still narrows to Windows-1252, so no document holds a character that code page lacks and every golden, saved file and frame is byte-identical. A new scenario, `m20-french` (a Canadian French RTF edited at its accents, Find and Replace, Undo, saved as RTF), has goldens made by the code before this change and equal after it, on the host, DOS, Windows 95 under Wine and the terminal.
+
+- **Doors.** In: `Text::append_original_1252` (the `.QLD`, RTF and plain-text readers), `insert_str` (keys, Find, spelling; refuses what Windows-1252 lacks). Out: `Text::read_1252` (the three writers, the layout dump, `quill-cli`). A file counts characters: the `.QLD` writer and the recovery caret use `chars_between` and the reader and recovery use `skip_chars`.
+- **Layout and painters.** Three loops read 64-byte blocks cut at a character, take ASCII as it is and decode the rest; `walk_line` still gives the painters one Windows-1252 byte, so none changed (WP-UNI-3 widens it to `char`).
+- **Editor.** `App::after` and `App::before` step by character (Left, Right, Backspace, Delete, overtype); Find and Replace, the spelling check and its marks and every format and delete take `Pos` ranges and `insert_str`.
+- **Sizes.** `QUILLDOS.EXE` 460,288 to 463,872 (+3,584; the budget is now 466,944, DOS-112); Win16 `QUILL.EXE` 454,016 to 457,648 with the code 366,768 to 369,553 and the data segment 28,756 to 28,756; `QUILL32.EXE` 457,728 to 462,336 (the budget is now 466,944, W9X-126).
+- **Speed.** A host proxy for the key-to-paint run (`crates/quill-host/examples/key_bench.rs`): English 103.3 to 102.6 microseconds a key (−0.6 %), Canadian French 100.6 to 105.4 (+4.7 %); Windows 3.11 in DOSBox-X: the call counts are identical and the `type` phase is 60.9 ms a key before and after (French 60.8 and 61.7).
+- **Not done.** No character outside Windows-1252 can be typed, pasted or read (WP-UNI-3 first, then WP-UNI-4 to WP-UNI-7); `insert(&[u8])`, `delete` and `set_pfmt` on `u32` stay for the core and the formats.
 
 ### Text positions have their own type (CORE-100, CORE-211)
 
@@ -438,7 +449,7 @@ The paragraph Enter creates no longer carries "page break before" or "restart nu
 - **API.** `quill_core::pos`: `Pos` (`raw`), and on `Text` `start`, `end`, `check`, `snap`, `next`, `prev`, `char_at`, `chars(Range<Pos>)`, `read_str`, `insert_str`, `delete_range`, `set_cfmt_range` and `ends_with_mark` (used by the `.QLD` and RTF readers). `pos::UTF8` is `false` until U2; `read_byte` is `#[doc(hidden)]`.
 - **Tests.** `quill-core/tests/pos.rs`: three properties against a `str` model (the boundary rules at every offset of multi-byte text put in with the test-only `insert_utf8_for_tests`, edits between boundaries with Undo, and every offset a boundary in Windows-1252). Every golden and every saved file unchanged.
 - **Sizes.** `QUILLDOS.EXE` 457,216 to 457,216 bytes (budget 458,752); Win16 `QUILL.EXE` 447,472 to 447,584 with the data segment 29,196 to 29,196; `QUILL32.EXE` 455,680 to 455,680. The first draft used `char_at` in the readers and grew the Win16 data segment by 128 bytes (the code page's table), so `ends_with_mark` reads the one byte instead.
-- **Not done.** The callers outside the core (WP-ED-10, done) and the buffers (WP-ED-11).
+- **Not done.** The callers outside the core (WP-ED-10, done) and the buffers (WP-ED-11, done).
 
 ### End at a soft wrap stays on its line (CORE-42)
 

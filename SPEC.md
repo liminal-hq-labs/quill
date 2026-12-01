@@ -50,7 +50,7 @@ Quill is the companion application to the Liminal HQ blog series *Cross-compilin
 
 - **Windows 3.0, Standard mode or real mode.** 386 Enhanced mode is the floor (D4).
 - **Win32s.** The Win32 build targets Windows 9x's own Win32, not the Win32s subset on Windows 3.1.
-- **Wide-character (Unicode) Windows APIs and Unicode text.** Documents are Windows ANSI (code page 1252), and both Windows builds use ANSI entry points only, because Windows 9x lacks most `...W` functions (D11).
+- **Wide-character (Unicode) Windows APIs and Unicode text.** Documents hold UTF-8 in memory (CORE-103, which supersedes D11), but every way in still narrows to Windows ANSI (code page 1252), so a document holds no character that code page lacks and every file is what it was; both Windows builds use ANSI entry points only, because Windows 9x lacks most `...W` functions.
 - **Being Word.** No tables, columns, footnotes, user-defined style sheets (the formatting bar's style box applies eight built-in paragraph presets as direct formatting), fields beyond the four header and footer fields, mail merge, revision marks, OLE or DDE.
 - **Grammar checking, hyphenation and a thesaurus.**
 - **Network, macros or scripting.** Quill never opens a socket and never runs code from a document. Help file macros are limited to the standard WinHelp browse and button macros Quill's own help uses.
@@ -459,7 +459,7 @@ A RIFF file (little-endian, chunks padded to even length) with form type `QLD1`.
 | `PICT` | One per picture, in order: kind (`u8`: 0 BMP, 1 PNG), width and height in pixels (`u16` each), shown width and height (`i32` twips each), then the original file bytes |
 | `LIST` container, form type `STRY` | One per story, in the order body, header, footer, first-page header, first-page footer (empty header and footer stories are left out), each holding the chunks below. A reader tells it from the list definitions chunk by its first bytes: the form type `STRY`, where a definitions chunk starts with a count of at most 64 |
 | `STHD` | Inside a story: story kind (`u8`: 0 body, 1 header, 2 footer, 3 first header, 4 first footer) and character count (`u32`) |
-| `TEXT` | Inside a story: ANSI text. Paragraphs end with `0x0D`, a line break is `0x0B`, a tab `0x09`, and `0x01` marks an inline object. The last paragraph has its `0x0D` |
+| `TEXT` | Inside a story: ANSI text, one byte a character (the program holds UTF-8 and writes Windows-1252 here, counting characters in `STHD`, `RUNS` and the recovery caret). Paragraphs end with `0x0D`, a line break is `0x0B`, a tab `0x09`, and `0x01` marks an inline object. The last paragraph has its `0x0D` |
 | `RUNS` | Inside a story: count (`u32`), then per run a length in characters (`u32`) and a `CFMT` index (`u16`). Lengths sum to the character count |
 | `PARA` | Inside a story: one `PFMT` index (`u16`) per paragraph |
 | `OBJS` | Inside a story: one entry per `0x01` in its text, in order: kind (`u8`: 0 picture, 1 page number, 2 page count, 3 date, 4 file name) and a picture index (`u16`, zero for fields) |
@@ -588,8 +588,8 @@ Settings live in `QUILL.INI` in the Windows directory (both Windows builds share
 
 | Limit | Value | At the limit |
 |---|---|---|
-| Body text | 1,048,575 characters | The edit or open is refused: `The document is too large for Quill.` |
-| Header and footer text | 4,096 characters each | As above, in the header view |
+| Body text | 1,048,575 bytes of UTF-8 (CORE-104): about a million characters of English, fewer with accented letters (a Canadian French text is about 4 % longer in bytes than in characters) | The edit or open is refused: `The document is too large for Quill.` |
+| Header and footer text | 4,096 characters each in a file | As above, in the header view |
 | Paragraphs | 32,767 | As above |
 | Characters in one paragraph | 65,535 | Typing or pasting past it is refused with the same message |
 | Fonts in one document | 64 | Further fonts map to the nearest family in the table |

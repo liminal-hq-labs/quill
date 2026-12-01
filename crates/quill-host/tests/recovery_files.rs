@@ -960,3 +960,23 @@ fn the_scripted_clock_moves_by_seconds() {
 	let t = dos_add(quill_host::script::dos_time(2026, 12, 31, 23, 59, 58), 4);
 	assert_eq!(t, quill_host::script::dos_time(2027, 1, 1, 0, 0, 2));
 }
+
+#[test]
+fn the_recovered_caret_counts_characters_in_the_file_and_bytes_in_the_story() {
+	let mut r = Rig::new();
+	r.open(LETTER);
+	for c in "é€x".chars() {
+		r.app.key(&mut r.s, &mut r.f, Key::Char(c));
+	}
+	let caret = r.app.caret();
+	assert_eq!(caret, 2 + 3 + 1, "two bytes, three and one");
+	assert!(r.autosave());
+	let file = r.f.files[&cur(LETTER)].clone();
+	let head =
+		quill_formats::qld::read_header(&mut quill_formats::io::SliceSource::new(&file)).unwrap();
+	assert_eq!(head.caret, 3, "the file counts characters");
+	r.kill();
+	assert!(r.app.recovery_check_launch(&mut r.s, &mut r.f));
+	r.answer(Answer::Yes);
+	assert_eq!(r.app.caret(), caret, "the story counts bytes");
+}

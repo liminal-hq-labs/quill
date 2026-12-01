@@ -163,6 +163,10 @@ const RUNS: &[(&str, &[(&str, &str)])] = &[
 		"m2-letter",
 		&[("out.rtf", "tests/golden/files/m2-letter.rtf")],
 	),
+	(
+		"m20-french",
+		&[("fr.rtf", "tests/golden/files/m20-french.rtf")],
+	),
 	("m2-find", &[]),
 	("m2-lists", &[]),
 	("m2-headers", &[]),
@@ -194,7 +198,13 @@ const RUNS: &[(&str, &[(&str, &str)])] = &[
 
 /// The scripts whose host screens show the file dialog, which the terminal client does not have yet: it keeps the name prompt, so its
 /// screens are not compared for these, only the files they leave behind (and not the settings, which hold the dialog's last folder).
-const SHOWS_THE_DIALOG: &[&str] = &["m1-edit", "m2-letter", "m4-about", "m7-picture"];
+const SHOWS_THE_DIALOG: &[&str] = &[
+	"m1-edit",
+	"m2-letter",
+	"m20-french",
+	"m4-about",
+	"m7-picture",
+];
 
 fn frames_golden(name: &str) -> String {
 	String::from_utf8(golden(&format!("tests/golden/screens/{name}.frames.txt"))).unwrap()

@@ -10,8 +10,11 @@ use crate::farvec::FarVec;
 use crate::store::{ChunkId, ReadStore, Store, MAX_CHUNK};
 use crate::{Error, Result};
 
-/// The most characters a body story holds.
+/// The most bytes of UTF-8 a body story holds (CORE-104).
 pub const MAX_TEXT: u32 = 1_048_575;
+
+/// How many Windows-1252 bytes `append_original_1252` widens at a time.
+const WIDEN_STEP: usize = 128;
 
 /// Where a piece's characters come from.
 pub const SRC_ORIGINAL: u8 = 0;
@@ -27,7 +30,7 @@ pub struct Piece {
 	pub source: u8,
 	/// Offset in the buffer (or the object index).
 	pub start: u32,
-	/// Characters.
+	/// Bytes of UTF-8 (CORE-103); a piece never starts or ends inside a character.
 	pub len: u32,
 	/// Character format index.
 	pub cfmt: u16,
@@ -527,7 +530,8 @@ impl<const PC: usize, const BC: usize, const UC: usize> Text<PC, BC, UC> {
 		}
 	}
 
-	/// Copies characters from `pos` into `out` and returns how many there were. Inline objects read as `0x01`.
+	/// Copies the stored bytes (UTF-8) from byte offset `pos` into `out` and returns how many there were. Inline objects read as `0x01`.
+	/// A character cut at the end of `out` is cut: a caller that decodes uses [`Text::read_1252`] or [`Text::chars`].
 	pub fn read<S: ReadStore + ?Sized>(&self, s: &S, pos: u32, out: &mut [u8]) -> usize {
 		let mut done = 0usize;
 		let Some((mut i, mut p, mut at)) = self.find(s, pos) else {
@@ -557,6 +561,79 @@ impl<const PC: usize, const BC: usize, const UC: usize> Text<PC, BC, UC> {
 			}
 		}
 		done
+	}
+
+	/// Copies the characters from byte offset `pos` into `out` as Windows-1252, a character that code page lacks as `?`, and returns
+	/// `(written, consumed)`: how many bytes of `out` are filled and how many bytes of the story they came from. A writer's loop
+	/// advances by `consumed`. Inline objects read as `0x01`.
+	pub fn read_1252<S: ReadStore + ?Sized>(
+		&self,
+		s: &S,
+		pos: u32,
+		out: &mut [u8],
+	) -> (usize, u32) {
+		let n = self.read(s, pos, out);
+		let (written, used) = quill_text::utf8::narrow_in_place(out, n);
+		(written, used as u32)
+	}
+
+	/// How many characters start in `[from, to)`, for a count a file or a report keeps (a code point, whatever the bytes).
+	pub fn chars_between<S: ReadStore + ?Sized>(&self, s: &S, from: u32, to: u32) -> u32 {
+		let mut at = from;
+		let mut count = 0u32;
+		let mut buf = [0u8; 64];
+		let to = to.min(self.len);
+		while at < to {
+			let want = ((to - at) as usize).min(buf.len());
+			let n = buf.get_mut(..want).map_or(0, |b| self.read(s, at, b));
+			if n == 0 {
+				break;
+			}
+			count += buf.iter().take(n).filter(|b| **b & 0xC0 != 0x80).count() as u32;
+			at += n as u32;
+		}
+		count
+	}
+
+	/// The byte offset `count` characters after the character boundary `from`, or the end of the story when fewer remain: how a file's
+	/// character counts (a `.QLD`'s run lengths, the recovery caret) become offsets.
+	pub fn skip_chars<S: ReadStore + ?Sized>(&self, s: &S, from: u32, count: u32) -> u32 {
+		let mut at = from.min(self.len);
+		let mut seen = 0u32;
+		let mut buf = [0u8; 64];
+		while at < self.len {
+			let n = self.read(s, at, &mut buf);
+			if n == 0 {
+				break;
+			}
+			for (i, b) in buf.iter().take(n).enumerate() {
+				if *b & 0xC0 != 0x80 {
+					if seen == count {
+						return at + i as u32;
+					}
+					seen += 1;
+				}
+			}
+			at += n as u32;
+		}
+		self.len
+	}
+
+	/// Appends Windows-1252 `bytes` as UTF-8 to the original buffer, without recording history: the readers' door while every file is
+	/// still narrowed to that code page.
+	pub fn append_original_1252<S: Store + ?Sized>(
+		&mut self,
+		s: &mut S,
+		bytes: &[u8],
+		cfmt: u16,
+		pfmt: u16,
+	) -> Result<()> {
+		let mut wide = [0u8; 3 * WIDEN_STEP];
+		for part in bytes.chunks(WIDEN_STEP) {
+			let utf8 = quill_text::utf8::widen_1252(part, &mut wide);
+			self.append_original(s, utf8, cfmt, pfmt)?;
+		}
+		Ok(())
 	}
 
 	/// The `start` of the inline object at `pos` (its kind in the high half), when the character there is one.
@@ -772,7 +849,8 @@ impl<const PC: usize, const BC: usize, const UC: usize> Text<PC, BC, UC> {
 		}
 	}
 
-	/// Inserts `bytes` at `pos` in format `cfmt`. On error the text is as it was.
+	/// Inserts `bytes`, which must be UTF-8, at the character boundary `pos` in format `cfmt`. On error the text is as it was. Callers
+	/// outside the core and the formats use [`Text::insert_str`].
 	pub fn insert<S: Store + ?Sized>(
 		&mut self,
 		s: &mut S,
@@ -1271,4 +1349,10 @@ impl<const PC: usize, const BC: usize, const UC: usize> Text<PC, BC, UC> {
 enum Change {
 	Char(u16),
 	Para(u16),
+}
+
+/// Windows-1252 `src` as UTF-8 in `out` (three times as long at most), for the doors that still narrow: see
+/// [`quill_text::utf8::widen_1252`].
+pub fn widen_1252<'a>(src: &[u8], out: &'a mut [u8]) -> &'a [u8] {
+	quill_text::utf8::widen_1252(src, out)
 }

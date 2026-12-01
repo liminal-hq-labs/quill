@@ -116,6 +116,16 @@ fn write_with<W: ClipWrite>(
 	}
 }
 
+/// How far to read from `at` in one step: at most `STEP` bytes, cut back to a character boundary, and not past `end`.
+pub(crate) fn step<S: ReadStore + ?Sized>(
+	t: &quill_core::doc::StoryText,
+	s: &S,
+	at: u32,
+	end: u32,
+) -> u32 {
+	t.snap(s, (at + STEP).min(end)).raw().saturating_sub(at)
+}
+
 /// Fills `scratch` with the selection and returns how many characters (not pictures) it holds.
 #[inline(never)]
 pub(crate) fn build<S: Store + ?Sized>(
@@ -141,7 +151,7 @@ pub(crate) fn build<S: Store + ?Sized>(
 	while at < range.end {
 		let mut run = None;
 		doc.body
-			.for_each_run(s, at, (range.end - at).min(STEP), |p, piece| {
+			.for_each_run(s, at, step(&doc.body, s, at, range.end), |p, piece| {
 				if run.is_none() {
 					run = Some((p, piece));
 				}

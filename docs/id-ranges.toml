@@ -129,7 +129,7 @@ prefix = "CORE"
 first = 100
 last = 139
 owner = "Editor track (WP-ED)"
-status = "reserved"
+status = "in use"
 source = "docs/work-packages.md#decision-ids"
 
 [[block]]
@@ -465,7 +465,7 @@ prefix = "DOS"
 first = 110
 last = 114
 owner = "Unicode (WP-UNI)"
-status = "reserved"
+status = "in use"
 source = "docs/plans/unicode.md"
 
 [[block]]
@@ -481,7 +481,7 @@ prefix = "W9X"
 first = 125
 last = 129
 owner = "Unicode (WP-UNI)"
-status = "reserved"
+status = "in use"
 source = "docs/plans/unicode.md"
 
 [[block]]
