@@ -96,7 +96,7 @@ One line per package of [work-packages.md](work-packages.md), in its order; a pa
 | WP-ARCH-3 `quill-session` | Built: `Pump` (the idle cadence, which the DOS loop now runs on) and `end` (the end-of-session verdict) are in `quill-session` (ARCH-13); pull request open |
 | WP-ARCH-4 `quill-input` | Built: `Key`, `Dir`, the INT 16h decoder, the virtual-key table and the scenario key tokens are in `quill-input` (ARCH-14); pull request open |
 | WP-ARCH-5 `quill-menu` | Built: `Command`, the menu tree, the tips and hints and the command numbers of the Windows menus are in `quill-menu`; Win16's `CMDS` and Windows 95's command `Vec` are gone (ARCH-15); pull request open |
-| WP-ARCH-6 `quill-settings` | Waits for WP-ARCH-5 |
+| WP-ARCH-6 `quill-settings` | Built: the INI text, `Profile`, the recent list and the key names are in `quill-settings`; Windows 95 reads and writes `QUILL.INI` through a `Profile` (ARCH-16); pull request open |
 | WP-ARCH-7 `quill-flow` | Waits for WP-ARCH-6 |
 | WP-ARCH-8 `quill-a11y` | Waits for WP-ARCH-1, WP-ED-11 and WP-GTK-5; lands before or with WP-WINUI-9 |
 | WP-ARCH-9 Win16 hints from string resources | Waits for WP-ARCH-5 |

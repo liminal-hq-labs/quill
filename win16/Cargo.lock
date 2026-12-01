@@ -16,6 +16,7 @@ dependencies = [
  "quill-job",
  "quill-menu",
  "quill-mouse",
+ "quill-settings",
  "quill-spell",
 ]
 
@@ -113,6 +114,10 @@ version = "0.0.0"
 dependencies = [
  "quill-app",
 ]
+
+[[package]]
+name = "quill-settings"
+version = "0.0.0"
 
 [[package]]
 name = "quill-spell"
