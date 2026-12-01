@@ -1,0 +1,243 @@
+<!doctype html>
+<!--
+	The player shell's test page: every group, panel, the drawer, the cover, the status strip and the tip card, driven by QuillPlayer with a still
+	picture for the screen. Open it from a checkout, or let site-ui-1's harness (site/try-reactos/harness/player-shell.ts) serve it. Not published.
+	?page=reactos|dos, ?state=idle|loading|running|shutdown|error, ?theme=light|dark. window.fixture drives it by hand.
+
+	(c) Copyright 2026 Liminal HQ, Scott Morris
+	SPDX-License-Identifier: Apache-2.0 OR MIT
+-->
+<html lang="en-CA">
+	<head>
+		<meta charset="utf-8">
+		<meta name="viewport" content="width=device-width, initial-scale=1">
+		<title>Player shell fixture</title>
+		<link rel="stylesheet" href="../../site/css/site.css">
+		<link rel="stylesheet" href="../../site/css/player.css">
+		<script src="../../site/js/player.js" defer></script>
+	</head>
+	<body>
+		<header class="site-header">
+			<div class="wrap">
+				<a class="brand" href="#main">Quill</a>
+				<button class="theme-toggle" type="button" id="theme">Dark</button>
+			</div>
+		</header>
+		<main id="main" class="wrap">
+			<h1 id="title">Quill on ReactOS</h1>
+			<p class="lede">The fixture for the player shell. The screen is a still picture.</p>
+
+			<section class="qp" id="player" data-power="idle" aria-label="The player">
+				<div class="qp-bar" role="toolbar" aria-label="Player controls">
+					<div class="qp-group" data-group="power">
+						<button class="qp-btn qp-primary" type="button" id="start" data-start data-tip="Start the emulated PC"><svg aria-hidden="true"><use href="#i-play"/></svg><span>Start</span></button>
+						<button class="qp-btn qp-primary" type="button" id="turnon" data-turnon data-tip="Turn the PC on again, at the saved desktop" hidden><svg aria-hidden="true"><use href="#i-power"/></svg><span>Turn on</span></button>
+						<button class="qp-btn" type="button" id="power" aria-expanded="false" aria-controls="p-power" data-tip="Shut down, restart or stop" hidden><svg aria-hidden="true"><use href="#i-power"/></svg><span>Power</span><svg class="qp-caret" aria-hidden="true"><use href="#i-caret"/></svg></button>
+						<div class="qp-pop" id="p-power" role="dialog" aria-label="Power" hidden>
+							<p class="qp-title">Power</p>
+							<button class="qp-item" type="button" id="m-shutdown" data-reactos><svg aria-hidden="true"><use href="#i-power"/></svg><span>Shut down the PC<small>Closes ReactOS the way Windows does.</small></span></button>
+							<button class="qp-item" type="button" id="m-restart" data-restart><svg aria-hidden="true"><use href="#i-restart"/></svg><span>Restart<small>Back to the saved desktop. What you typed is not kept.</small></span></button>
+							<hr>
+							<button class="qp-item" type="button" id="m-stop" data-stop><svg aria-hidden="true"><use href="#i-stop"/></svg><span>Stop<small>Turns the emulator off and frees its memory.</small></span></button>
+						</div>
+					</div>
+					<div class="qp-group" data-group="sound">
+						<button class="qp-btn" type="button" id="sound" aria-expanded="false" aria-controls="p-sound" data-tip="Sound and microphone" hidden><svg aria-hidden="true"><use href="#i-sound"/></svg><span>Sound</span><svg class="qp-caret" aria-hidden="true"><use href="#i-caret"/></svg></button>
+						<span class="qp-pill" id="mic-live" hidden><span class="qp-dot" data-tone="live" aria-hidden="true"></span>Mic on</span>
+						<div class="qp-pop" id="p-sound" role="dialog" aria-label="Sound" hidden>
+							<p class="qp-title">Sound</p>
+							<label class="qp-switch">Sound<input type="checkbox" role="switch" id="s-on" checked></label>
+							<div class="qp-volume"><label for="s-vol">Volume</label><input type="range" id="s-vol" min="0" max="100" step="5" value="70"><output for="s-vol">70</output></div>
+							<hr>
+							<label class="qp-switch"><span>Microphone<small>Lets a program in the PC hear you. Off until you turn it on.</small></span><input type="checkbox" role="switch" id="s-mic"></label>
+							<p class="qp-note">The microphone's sound stays in this tab. It turns off when you stop, restart or leave.</p>
+						</div>
+					</div>
+					<div class="qp-group" data-group="clipboard">
+						<button class="qp-btn" type="button" id="clip" aria-expanded="false" aria-controls="p-clip" data-tip="Copy and paste with the PC" hidden><svg aria-hidden="true"><use href="#i-clip"/></svg><span>Clipboard</span><span class="qp-dot" data-tone="ok" aria-hidden="true"></span><svg class="qp-caret" aria-hidden="true"><use href="#i-caret"/></svg></button>
+						<div class="qp-pop" id="p-clip" role="dialog" aria-label="Clipboard" hidden>
+							<p class="qp-title">Clipboard</p>
+							<p class="qp-state"><span class="qp-dot" data-tone="ok" aria-hidden="true"></span>Shared with the PC</p>
+							<button class="qp-item" type="button" id="m-copy" data-autofocus><svg aria-hidden="true"><use href="#i-to-host"/></svg><span>Copy from the PC<small>Puts what the PC last copied on your computer's clipboard.</small></span></button>
+							<button class="qp-item" type="button" id="m-paste"><svg aria-hidden="true"><use href="#i-to-pc"/></svg><span>Paste into the PC<small>Sends your clipboard to the PC. Then paste there as usual.</small></span></button>
+							<hr>
+							<label class="qp-switch">Share the clipboard<input type="checkbox" role="switch" checked></label>
+						</div>
+					</div>
+					<div class="qp-group" data-group="disc">
+						<button class="qp-btn" type="button" id="disc" aria-expanded="false" aria-controls="p-disc" data-tip="The PC's CD drive" hidden><svg aria-hidden="true"><use href="#i-disc"/></svg><span>CD</span><svg class="qp-caret" aria-hidden="true"><use href="#i-caret"/></svg></button>
+						<div class="qp-pop" id="p-disc" role="dialog" aria-label="CD drive" hidden>
+							<p class="qp-title">CD drive</p>
+							<p class="qp-state">Empty</p>
+							<button class="qp-item" type="button" id="m-insert"><svg aria-hidden="true"><use href="#i-disc"/></svg><span>Insert the Host Link Kit CD<small>The PC's helper programs, for this desktop or another.</small></span></button>
+							<button class="qp-item" type="button" id="m-eject" disabled><svg aria-hidden="true"><use href="#i-eject"/></svg><span>Eject the CD</span></button>
+						</div>
+					</div>
+					<div class="qp-group" data-group="view">
+						<button class="qp-btn" type="button" id="display" aria-expanded="false" aria-controls="p-display" data-tip="Graphics or text" hidden><svg aria-hidden="true"><use href="#i-display"/></svg><span>Display</span><svg class="qp-caret" aria-hidden="true"><use href="#i-caret"/></svg></button>
+						<div class="qp-pop" id="p-display" role="dialog" aria-label="Display" hidden>
+							<p class="qp-title">Display</p>
+							<label class="qp-radio"><input type="radio" name="mode" value="gfx" checked><span>Graphics, 256 colours<small>640 by 480. The default.</small></span></label>
+							<label class="qp-radio"><input type="radio" name="mode" value="g16"><span>Graphics, 16 colours<small>The plain VGA mode.</small></span></label>
+							<label class="qp-radio"><input type="radio" name="mode" value="text"><span>Text<small>80 by 25, the blue DOS screen.</small></span></label>
+							<p class="qp-note">Changing it while Quill runs starts Quill again. Saved files are lost.</p>
+						</div>
+						<button class="qp-btn qp-phone-only" type="button" id="keys" aria-pressed="true" hidden><svg aria-hidden="true"><use href="#i-keys"/></svg><span>Keys</span></button>
+						<button class="qp-btn" type="button" id="full" data-tip="Full screen (Esc to leave)" hidden><svg aria-hidden="true"><use href="#i-full"/></svg><span>Full screen</span></button>
+					</div>
+					<span class="qp-spacer"></span>
+					<div class="qp-group" data-group="more">
+						<button class="qp-btn qp-wide-only" type="button" id="help" data-drawer-open="help" data-tip="Keys and tips"><svg aria-hidden="true"><use href="#i-help"/></svg><span>Help</span></button>
+						<button class="qp-btn" type="button" id="settings" data-drawer-open="settings" data-tip="Mouse, screen and sharing"><svg aria-hidden="true"><use href="#i-settings"/></svg><span class="qp-wide-only">Settings</span><span class="qp-phone-only">More</span></button>
+					</div>
+				</div>
+
+				<div class="qp-stage" id="stage" tabindex="0" aria-label="The emulated PC's screen. Select it to give it the keyboard and the mouse.">
+					<img class="qp-still" alt="" width="1024" height="768" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 640 480'%3E%3Crect width='640' height='480' fill='%23008080'/%3E%3Crect x='90' y='50' width='460' height='330' fill='%23fff'/%3E%3Crect x='90' y='50' width='460' height='22' fill='%23000080'/%3E%3Cg fill='%23888'%3E%3Crect x='120' y='100' width='400' height='6'/%3E%3Crect x='120' y='122' width='360' height='6'/%3E%3Crect x='120' y='144' width='400' height='6'/%3E%3Crect x='120' y='166' width='300' height='6'/%3E%3C/g%3E%3Crect y='450' width='640' height='30' fill='%23c0c0c0'/%3E%3C/svg%3E">
+					<div class="qp-cover" data-cover>
+						<div class="qp-card" data-cover-state="idle"><p class="qp-cover-title" data-cover-name>Quill on ReactOS</p><button class="qp-start" type="button" data-start-cover><svg aria-hidden="true"><use href="#i-play"/></svg>Start</button><p data-cover-size>Downloads about 16 MB, then the desktop is up in a few seconds.</p><p>Runs only in this tab. Nothing is uploaded.</p></div>
+						<div class="qp-card" data-cover-state="loading"><p class="qp-cover-title">Starting the PC</p><div class="qp-meter" role="progressbar" aria-label="Downloading" aria-valuemin="0" aria-valuemax="100"><span></span></div><p data-cover-progress>Starting</p></div>
+						<div class="qp-card" data-cover-state="shutdown"><p class="qp-cover-title">The PC is off</p><p>ReactOS was shut down.</p><button class="qp-start" type="button" data-turnon-cover><svg aria-hidden="true"><use href="#i-power"/></svg>Turn on</button><button class="qp-ghost" type="button">Restart</button></div>
+						<div class="qp-card" data-cover-state="error"><p class="qp-cover-title">The PC could not start</p><p class="qp-err">The disk did not finish downloading. Check your connection, then try again.</p><button class="qp-start" type="button" data-start-cover><svg aria-hidden="true"><use href="#i-restart"/></svg>Try again</button></div>
+					</div>
+				</div>
+
+				<div class="qp-status">
+					<p id="status" aria-live="polite"></p>
+					<p class="qp-link" id="link" hidden><span class="qp-dot" data-tone="ok" aria-hidden="true"></span>PC connected</p>
+				</div>
+				<div class="qp-keys" id="keybar" role="group" aria-label="Keys for a phone or tablet" hidden>
+					<button type="button">F10 menu</button><button type="button">Esc</button><button type="button">Enter</button><button type="button">Tab</button>
+					<button type="button" aria-label="Up arrow">↑</button><button type="button" aria-label="Down arrow">↓</button><button type="button" aria-label="Left arrow">←</button><button type="button" aria-label="Right arrow">→</button>
+				</div>
+				<aside class="qp-tip" id="tip" aria-label="Tip" hidden>
+					<svg aria-hidden="true"><use href="#i-bulb"/></svg>
+					<div class="qp-tip-body">
+						<p data-tip-text></p>
+						<div class="qp-tip-actions"><span data-tip-count></span><button type="button" data-tip-next>Next tip</button><button type="button" data-tip-hide>Hide tips</button></div>
+					</div>
+				</aside>
+			</section>
+			<p><button type="button" id="after-player">A control after the player</button></p>
+		</main>
+
+		<dialog class="qp-drawer" id="drawer" aria-labelledby="drawer-title">
+			<div class="qp-drawer-head">
+				<h2 id="drawer-title" data-drawer-title>Settings</h2>
+				<button class="qp-close" type="button" data-drawer-close aria-label="Close">✕</button>
+			</div>
+			<div class="qp-tabs" role="tablist" aria-label="Panels">
+				<button type="button" role="tab" id="tab-settings" data-tab="settings" aria-selected="true" aria-controls="panel-settings">Settings</button>
+				<button type="button" role="tab" id="tab-help" data-tab="help" aria-selected="false" aria-controls="panel-help">Help</button>
+			</div>
+			<div class="qp-drawer-body">
+				<div role="tabpanel" id="panel-settings" aria-labelledby="tab-settings">
+					<fieldset>
+						<legend>Mouse</legend>
+						<label class="qp-radio"><input type="radio" name="mouse" value="follow" checked><span>Follow<small>The PC's pointer stays under yours. Best for most mice.</small></span></label>
+						<label class="qp-radio"><input type="radio" name="mouse" value="capture"><span>Capture<small>Locks the mouse to the screen. Esc lets it go.</small></span></label>
+						<div class="qp-volume"><label for="speed">Pointer speed</label><input type="range" id="speed" min="0.5" max="2" step="0.1" value="1"><output for="speed">1.0</output></div>
+						<p class="qp-hint">Speed applies in Capture and on touch.</p>
+					</fieldset>
+					<fieldset data-reactos>
+						<legend>What the PC's helper may do</legend>
+						<label class="qp-switch">Share the clipboard<input type="checkbox" role="switch" checked></label>
+						<label class="qp-switch">Play sound through the page<input type="checkbox" role="switch" checked></label>
+						<label class="qp-switch">Shut down from the page<input type="checkbox" role="switch" checked></label>
+					</fieldset>
+					<fieldset>
+						<legend>Tips</legend>
+						<button class="qp-item" type="button" id="tips-reset">Show the tips again</button>
+					</fieldset>
+				</div>
+				<div role="tabpanel" id="panel-help" aria-labelledby="tab-help" hidden>
+					<p>Select the screen, then type. <kbd>Esc</kbd> gives your mouse back.</p>
+					<dl class="qp-keylist"><dt><kbd>F10</kbd></dt><dd>Open the menus.</dd><dt><kbd>F7</kbd></dt><dd>Check the spelling.</dd></dl>
+				</div>
+			</div>
+		</dialog>
+
+		<script>
+			window.addEventListener("DOMContentLoaded", () => {
+				const $ = (id) => document.getElementById(id);
+				const query = new URLSearchParams(location.search);
+				const root = $("player");
+				const drawer = QuillPlayer.drawer($("drawer"));
+				const toolbar = QuillPlayer.toolbar(root, { drawer });
+				const cover = QuillPlayer.cover($("stage"));
+				const status = QuillPlayer.status($("status"));
+				const reactosTips = ["Select the screen to type. `Esc` gives your mouse back.", { text: "Copy in the PC with `Ctrl`+`C` and paste on your computer. It works the other way too.", after: "screen" }, "The Sound button has the volume, and the microphone if a program in the PC needs one.", "Restart under Power puts the saved desktop back. Nothing you typed is kept.", "The Windows 3.x, slow icon runs inside WineVDM, emulation inside emulation, so it takes a few seconds."];
+				const dosTips = ["Select the screen to type. `F10` opens the menus.", "The wheel over the screen scrolls the document, not the page.", "Display changes between 256 colours, 16 colours and text. It starts Quill again."];
+				let page = "reactos";
+				let tips = null;
+				const narrow = matchMedia("(max-width: 40rem)");
+				const show = (id, on) => { $(id).hidden = !on; };
+
+				function setPage(name) {
+					page = name;
+					const dos = name === "dos";
+					$("title").textContent = dos ? "Try Quill" : "Quill on ReactOS";
+					document.querySelectorAll("[data-reactos]").forEach((el) => { el.hidden = dos; });
+					root.querySelector("[data-cover-name]").textContent = dos ? "Quill on FreeDOS" : "Quill on ReactOS";
+					tips = QuillPlayer.tips($("tip"), dos ? dosTips : reactosTips, "quill-try-tips-fixture", { onHide: () => status.echo("Tips hidden. Settings can show them again.") });
+					api.tips = tips;
+				}
+
+				function setState(power) {
+					const dos = page === "dos";
+					const running = power === "running";
+					root.dataset.power = power;
+					toolbar.close(false);
+					const start = $("start");
+					start.hidden = !["idle", "loading", "error"].includes(power);
+					start.disabled = power === "loading";
+					start.querySelector("span").textContent = power === "error" ? "Try again" : power === "loading" ? "Starting…" : "Start";
+					show("turnon", power === "shutdown" && !dos);
+					show("power", running);
+					show("sound", running && !dos);
+					show("mic-live", running && !dos && $("s-mic").checked);
+					show("clip", running && !dos);
+					show("disc", running && !dos);
+					show("display", dos);
+					show("keys", running && dos);
+					show("full", running);
+					show("link", running && !dos);
+					show("keybar", running && dos && narrow.matches && $("keys").getAttribute("aria-pressed") === "true");
+					cover.show(running ? "" : power);
+					if (power === "loading") cover.progress(0.375, "6 of 16 MB");
+					tips.setActive(running);
+					status.say({ idle: "Not started.", loading: "Starting ReactOS from its disk. This takes a few minutes.", running: "Running. Select the screen to type.", shutdown: "The PC is off. Turn on brings the saved desktop back.", error: "Could not start: the disk did not download." }[power]);
+					toolbar.refresh();
+				}
+
+				const api = { toolbar, drawer, cover, status, tips, setPage, setState };
+				window.fixture = api;
+				$("keys").addEventListener("click", (event) => {
+					const on = event.currentTarget.getAttribute("aria-pressed") !== "true";
+					event.currentTarget.setAttribute("aria-pressed", String(on));
+					show("keybar", on && narrow.matches);
+				});
+				$("s-mic").addEventListener("change", (event) => show("mic-live", event.target.checked));
+				$("tips-reset").addEventListener("click", () => api.tips.show());
+				$("stage").addEventListener("click", () => api.tips.ready("screen"));
+				for (const selector of ["[data-start]", "[data-start-cover]"]) root.querySelectorAll(selector).forEach((el) => el.addEventListener("click", () => {
+					setState("loading");
+					setTimeout(() => { setState("running"); $("stage").focus(); }, 300);
+				}));
+				for (const selector of ["[data-turnon]", "[data-turnon-cover]"]) root.querySelectorAll(selector).forEach((el) => el.addEventListener("click", () => setState("running")));
+				$("m-shutdown").addEventListener("click", () => setState("shutdown"));
+				$("m-stop").addEventListener("click", () => setState("idle"));
+				$("m-restart").addEventListener("click", () => { toolbar.close(false); status.echo("Restarting."); });
+				$("theme").addEventListener("click", (event) => {
+					const dark = document.documentElement.getAttribute("data-theme") === "dark";
+					document.documentElement.setAttribute("data-theme", dark ? "light" : "dark");
+					event.currentTarget.textContent = dark ? "Dark" : "Light";
+				});
+				if (query.get("theme")) document.documentElement.setAttribute("data-theme", query.get("theme"));
+				setPage(query.get("page") === "dos" ? "dos" : "reactos");
+				setState(query.get("state") || "idle");
+				document.documentElement.setAttribute("data-ready", "");
+			});
+		</script>
+	</body>
+</html>

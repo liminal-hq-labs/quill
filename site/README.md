@@ -66,6 +66,28 @@ env -u WAYLAND_DISPLAY DISPLAY=:99 node jsdos-units.ts         # js-dos's pointe
 
 The browser run needs Playwright's Firefox (`PLAYWRIGHT_SKIP_BROWSER_GC=1 node node_modules/playwright-core/cli.js install firefox`, so the installer keeps the other cached builds) and Chromium at `/usr/bin/chromium`. Capture under the Firefox-on-Wayland model is expected to fail the pass lines; the run fails if it does not.
 
+## The player
+
+`css/player.css` and `js/player.js` are the shell both try pages share (SITE-130, SITE-131, SITE-133; `docs/plans/try-pages-ui.md` has the design): a toolbar framing the screen, disclosure panels, a cover over the screen, a status line, a tip card and one Settings and Help drawer. `player.js` is a classic script setting `QuillPlayer`; every call is given the element it works on and queries only inside it. A page changes state with attributes (`hidden`, `disabled`, `aria-*`, `data-power`) and the shell follows; the shell never knows about v86 or js-dos. Every class is prefixed `qp-`. Budgets: 10 KB of CSS, 14 KB of script with its icon sprite.
+
+| Call | What it does |
+|---|---|
+| `QuillPlayer.toolbar(root, { drawer })` | `root` holds a `[role="toolbar"]` of `.qp-group[data-group]` groups. The toolbar is one tab stop (roving `tabindex`; arrows wrap, Home and End). A group whose buttons are all `hidden` is hidden itself, and the first drawn group gets `data-first` (no divider). A button with `aria-controls` naming a `role="dialog"` panel opens it: focus moves to the first enabled item (or the one with `data-autofocus`), Esc and a click outside close it, Esc returns focus to the button, one panel is open at a time, and a panel that would leave the screen is aligned with `data-align="end"`. A button with `data-drawer-open="settings"` or `"help"` opens the drawer. Returns `{ refresh, open, close }`; `refresh` runs by itself when a button's `hidden` or `disabled` changes |
+| `QuillPlayer.drawer(dialog)` | A `dialog` with `[role="tab"][data-tab]` tabs, `[data-drawer-title]` and `[data-drawer-close]`. Tab and Shift+Tab stay inside it, the tabs take the arrow keys, Esc, the close button and the backdrop close it, and focus returns to the opener. Returns `{ open(tab, opener), close, select }` |
+| `QuillPlayer.tips(card, list, key, options)` | One tip at a time in a fixed order into `[data-tip-text]`, `[data-tip-count]`, `[data-tip-next]` and `[data-tip-hide]`. An item is a string (with `` `Esc` `` becoming a `kbd`, built as a node) or `{ text, after }`, which waits for `ready(name)`. Hiding is kept in `localStorage` under `key`, guarded; `options.storage`, `options.format` and `options.onHide` replace the defaults. Returns `{ setActive, next, hide, show, ready }`; the card is hidden until `setActive(true)` |
+| `QuillPlayer.status(el)` | The polite line: `say(text)` sets it, `echo(text, ms)` shows a short result and then puts the line back |
+| `QuillPlayer.cover(stage)` | `[data-cover]` holds `[data-cover-state]` cards; `show(name)` shows one, or hides the layer when none matches (running). `progress(value, label)` drives a `[role="progressbar"]` and `[data-cover-progress]`; `null` is indeterminate |
+| `QuillPlayer.icons.ensure(document)` | Injects the sprite once (it runs when the script loads); use `<svg><use href="#i-play"/></svg>` with `play`, `power`, `restart`, `stop`, `sound`, `mute`, `mic`, `clip`, `to-host`, `to-pc`, `disc`, `eject`, `full`, `display`, `keys`, `settings`, `help`, `caret` or `bulb` |
+
+The tokens `--tool-bg`, `--tool-hover`, `--tool-pressed`, `--live`, `--live-bg` and `--scrim` are defined for both themes with `light-dark()` (the site sets `color-scheme` with the theme). Under 40rem the toolbar moves under the screen as icons over short labels (at least 44 by 44 pixels) and panels and the drawer become bottom sheets; the markup stays in one order, so the toolbar comes before the screen in the tab order on both. Motion exists only inside `prefers-reduced-motion: no-preference`.
+
+`scripts/player/fixture.html` is the test page (`?page=reactos|dos`, `?state=idle|loading|running|shutdown|error`, `?theme=light|dark`), not published.
+
+```sh
+node --test scripts/player/*.test.mjs                                          # the shell on a stand-in DOM, and the CSS rules
+cd site/try-reactos/harness && env -u WAYLAND_DISPLAY node player-shell.ts     # the fixture in Chromium and Firefox at both widths (--browser, --shots DIR)
+```
+
 ## Screenshots
 
 The files in `img/shots/` are real captures of Quill, copied from `docs/media/` (where `docs/media/README.md` says where each was taken), reduced to 256 colours and run through `optipng`. The Windows 3.11 captures come from the play harness (`win16/tools`, `docs/play.md`) and the Windows 95 ones from Liminal Installer's test bed (`scripts/win95`), each on a private display. Each caption on the page says where its screenshot was taken. Add a screenshot only if it shows Quill running with nothing else of anyone's in frame (no other program's icons, no product key, no personal name such as a registered owner on a Windows system screen), and retake it when the program it shows has changed.
