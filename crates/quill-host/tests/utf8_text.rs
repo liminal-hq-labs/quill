@@ -7,6 +7,7 @@
 use quill_app::{App, Command, FindAction, Key};
 use quill_core::doc::{Doc, StoryKind};
 use quill_core::layout::{FontMetrics, FontRef, Measure, GLYPHS};
+use quill_core::repertoire::Show;
 use quill_formats::io::SliceSource;
 use quill_host::docs::VecSink;
 use quill_host::script::MemFiles;
@@ -376,7 +377,13 @@ fn walking_a_line_hands_the_painters_one_byte_of_windows_1252_a_character() {
 	app.walk_chars(&s, &line, |p, c, _, _, _, _| seen.push((p, c)));
 	assert_eq!(
 		seen,
-		[(0, b'a'), (1, 0x80), (4, 0xE9), (6, 0x93), (9, b'b')]
+		[
+			(0, Show::Byte(b'a')),
+			(1, Show::Byte(0x80)),
+			(4, Show::Byte(0xE9)),
+			(6, Show::Byte(0x93)),
+			(9, Show::Byte(b'b'))
+		]
 	);
 }
 

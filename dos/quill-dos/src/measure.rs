@@ -8,6 +8,7 @@
 //! mode lays out exactly as `App<GridMeasure>` did.
 
 use quill_core::layout::{FontMetrics, FontRef, Measure, GLYPHS};
+use quill_core::repertoire::Level;
 use quill_grid::GridMeasure;
 use quill_strike::StrikeMeasure;
 
@@ -39,6 +40,20 @@ impl Measure for ScreenMeasure {
 		match self {
 			ScreenMeasure::Grid(m) => m.widths(font, out),
 			ScreenMeasure::Strikes(m) => m.widths(font, out),
+		}
+	}
+
+	fn advance(&mut self, font: &FontRef, ch: char) -> Option<u16> {
+		match self {
+			ScreenMeasure::Grid(m) => m.advance(font, ch),
+			ScreenMeasure::Strikes(m) => m.advance(font, ch),
+		}
+	}
+
+	fn level(&self) -> Level {
+		match self {
+			ScreenMeasure::Grid(m) => m.level(),
+			ScreenMeasure::Strikes(m) => m.level(),
 		}
 	}
 }

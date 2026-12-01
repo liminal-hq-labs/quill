@@ -52,6 +52,8 @@ noalias = []
 diag = []
 # A build that counts every Win16 import call in far memory and runs the windowed `/BENCH` driver (examples/quill/bench.rs); it is built as QUILLB.EXE and never shipped.
 bench = []
+# The test entry point that opens a `*.U8T` file as UTF-8 (CORE-210): the placeholder goldens' program, built as `out-u/QUILL.EXE`, never shipped.
+unicode-test = ["quill-app/unicode-test"]
 
 [[bin]]
 name = "stackprobe"

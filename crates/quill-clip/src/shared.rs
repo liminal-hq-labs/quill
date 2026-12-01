@@ -32,6 +32,14 @@ impl ReadStore for Shared<'_, '_> {
 			Err(_) => '?',
 		}
 	}
+
+	fn uni(&self, q: quill_text::unitab::Query) -> u32 {
+		self.0.try_borrow().map_or(0, |s| s.uni(q))
+	}
+
+	fn uni_text(&self, id: u8, out: &mut [u8]) -> usize {
+		self.0.try_borrow().map_or(0, |s| s.uni_text(id, out))
+	}
 }
 
 impl Store for Shared<'_, '_> {

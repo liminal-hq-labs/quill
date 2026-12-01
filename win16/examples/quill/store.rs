@@ -19,6 +19,11 @@ const GMEM_MOVEABLE_ZEROINIT: u32 = 0x0042;
 /// The code page tables of `quill-text` (`assets/codepages/CPAGES.BIN`), an `RCDATA` resource: the data segment has no room for
 /// 1,536 bytes of tables (D200), and a resource is read through its own far pointer like a store chunk is.
 const CPAGES_ID: u32 = 100;
+/// The Unicode tables of `quill-text` (`assets/unicode/UNITAB.BIN`), the same way (W16-116): none of them is linked as data.
+const UNITAB_ID: u32 = 101;
+/// The first string resource of the Unicode words: text `n` of `ReadStore::uni_text` (a block's label, `Cyrillic`, or a sentence) is string
+/// `UNI_TEXT + n`.
+const UNI_TEXT: u32 = 100;
 const RT_RCDATA: u32 = 10;
 /// `FarStore::cpages` before the first lookup, and after a lookup that found no resource.
 const CP_UNLOADED: u32 = 0;
@@ -93,6 +98,19 @@ pub struct FarStore {
 	len: [u16; CHUNKS],
 	/// The far pointer to the code page tables (after the resource's 4-byte length), once found.
 	cpages: Cell<u32>,
+	/// The far pointer to the Unicode tables, the same way.
+	unitab: Cell<u32>,
+}
+
+/// `UNITAB.BIN` in far memory, for `quill_text::unitab::answer_blob`.
+struct FarBlob(u32);
+
+impl quill_text::unitab::Blob for FarBlob {
+	fn le32(&self, at: usize) -> u32 {
+		let mut four = [0u8; 4];
+		unsafe { far_read(self.0 + at as u32, four.as_mut_ptr(), 4) };
+		u32::from_le_bytes(four)
+	}
 }
 
 impl FarStore {
@@ -102,15 +120,16 @@ impl FarStore {
 			ptr: [0; CHUNKS],
 			len: [0; CHUNKS],
 			cpages: Cell::new(CP_UNLOADED),
+			unitab: Cell::new(CP_UNLOADED),
 		}
 	}
 
-	/// Finds, loads and locks the table resource. The lock is never released: the program needs it until it ends.
-	fn load_cpages() -> u32 {
+	/// Finds, loads and locks the table resource `id`. The lock is never released: the program needs it until it ends.
+	fn load_table(id: u32) -> u32 {
 		unsafe {
 			let h = FindResource(
 				w16::HINST,
-				far(0, int_resource(CPAGES_ID)),
+				far(0, int_resource(id)),
 				far(0, int_resource(RT_RCDATA)),
 			);
 			if h == 0 {
@@ -141,13 +160,38 @@ impl FarStore {
 }
 
 impl ReadStore for FarStore {
+	fn uni(&self, q: quill_text::unitab::Query) -> u32 {
+		let mut base = self.unitab.get();
+		if base == CP_UNLOADED {
+			base = Self::load_table(UNITAB_ID);
+			self.unitab.set(base);
+		}
+		if base == CP_MISSING {
+			// No table: every character starts a cluster, breaks nowhere and is drawn as itself, which is what the program did before.
+			return 0;
+		}
+		quill_text::unitab::answer_blob(&FarBlob(base), q)
+	}
+
+	fn uni_text(&self, id: u8, out: &mut [u8]) -> usize {
+		let n = unsafe {
+			w16::LoadString(
+				w16::HINST,
+				UNI_TEXT + u32::from(id),
+				crate::gdi::np(out.as_mut_ptr()),
+				out.len() as u32,
+			)
+		};
+		n as usize
+	}
+
 	fn to_unicode(&self, cp: CodePage, byte: u8) -> char {
 		if byte < 0x80 {
 			return char::from(byte);
 		}
 		let mut base = self.cpages.get();
 		if base == CP_UNLOADED {
-			base = Self::load_cpages();
+			base = Self::load_table(CPAGES_ID);
 			self.cpages.set(base);
 		}
 		if base == CP_MISSING {

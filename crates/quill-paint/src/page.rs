@@ -17,9 +17,12 @@ use quill_core::doc::{cflag, CFmt, Doc, StoryKind};
 use quill_core::layout::{
 	font_ref, layout_story, picture_size, to_units, walk_line, Line, Measure,
 };
+use quill_core::repertoire::Show;
 use quill_core::store::Store;
 use quill_image::scale::MAX_OUT;
 use quill_picture::WINDOW;
+
+use quill_core::placeholder::Boxed;
 
 use crate::{Rect, Rgb, Surface};
 
@@ -297,7 +300,7 @@ impl<'a, M: Measure + Clone, St: Store + ?Sized> LinePainter<'a, M, St> {
 		&mut self,
 		sf: &mut Sf,
 		p: u32,
-		c: u8,
+		show: Show,
 		x: i32,
 		w: i32,
 		leader: u8,
@@ -313,6 +316,16 @@ impl<'a, M: Measure + Clone, St: Store + ?Sized> LinePainter<'a, M, St> {
 				m.3 = m.3.max(ex);
 			}
 		}
+		let c = match show {
+			Show::Byte(b) | Show::Composed(b) => b,
+			// A format character draws nothing.
+			Show::Invisible => return,
+			Show::Glyph(ch) | Show::Placeholder(ch) => {
+				self.flush(sf);
+				self.placeholder(sf, ch, ax, w, cf, selected);
+				return;
+			}
+		};
 		let text = self.doc.story(self.kind);
 		if c == 0x01 {
 			self.flush(sf);
@@ -403,6 +416,30 @@ impl<'a, M: Measure + Clone, St: Store + ?Sized> LinePainter<'a, M, St> {
 			self.n += 1;
 		}
 		self.run_end = ex;
+	}
+
+	/// Draws the box of a character this surface has no glyph for, filling the cell the layout gave it.
+	fn placeholder<Sf: Surface>(
+		&mut self,
+		sf: &mut Sf,
+		ch: char,
+		ax: i32,
+		w: i32,
+		cf: u16,
+		selected: bool,
+	) {
+		let (_, _, cfmt) = font_ref(self.doc, self.s, cf);
+		let paper = if selected { Rgb::NAVY } else { Rgb::WHITE };
+		let ink = if selected {
+			Rgb::WHITE
+		} else {
+			colour_of(self.doc, self.s, &cfmt)
+		};
+		let h = self.ascent + self.descent;
+		if selected {
+			sf.fill_rect(Rect::new(ax, self.y_top, ax + w, self.y_top + h), paper);
+		}
+		crate::placeholder::draw(sf, &Boxed::new(ch, ax, self.y_top, w, h), ink, paper);
 	}
 
 	/// Draws the picture at `p` if there is one: a silver box first, then its rows.

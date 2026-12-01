@@ -11,6 +11,7 @@ use proptest::prelude::*;
 use quill_app::{Command, Key};
 use quill_chrome::view::{page_x0, PAGE_GAP};
 use quill_core::layout::{font_ref, to_units, FontRef, Line};
+use quill_core::repertoire::Show;
 use quill_host::HostStore;
 use quill_paint::page::{paint_page, paint_sheet, PageView};
 use quill_paint::palette::{rgb256, WINDOWS16};
@@ -228,7 +229,11 @@ fn expected_glyphs(app: &TApp, s: &HostStore, tx: i32) -> Vec<(u8, i32)> {
 	let mut out = Vec::new();
 	let mut rec = Rec::new();
 	app.for_each_line(s, |_, l| {
-		app.walk_chars(s, l, |_, c, x, w, leader, cf| {
+		app.walk_chars(s, l, |_, show, x, w, leader, cf| {
+			let c = match show {
+				Show::Byte(b) | Show::Composed(b) => b,
+				_ => return,
+			};
 			if c == 0x01 {
 				return;
 			}
@@ -316,7 +321,11 @@ proptest! {
 		let step = lines.len().div_ceil(4).max(1);
 		for l in lines.into_iter().step_by(step) {
 			let mut chars: Vec<(u32, u8, i32, i32)> = Vec::new();
-			app.walk_chars(&s, &l, |p, c, x, w, _, _| chars.push((p, c, x, w)));
+			app.walk_chars(&s, &l, |p, c, x, w, _, _| {
+				if let Show::Byte(b) | Show::Composed(b) = c {
+					chars.push((p, b, x, w));
+				}
+			});
 			let page = &app.doc().page;
 			let y = (l.page as i32 - 1) * st + to_units(page.margin_t, 96) + l.y + (l.ascent + l.descent) / 2;
 			let mut prev_w = 1;

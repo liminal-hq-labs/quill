@@ -4,7 +4,8 @@
 // SPDX-License-Identifier: Apache-2.0 OR MIT
 
 use quill_core::layout::Measure;
-use quill_core::store::ReadStore;
+use quill_core::repertoire::Show;
+use quill_core::store::{words, ReadStore};
 use quill_grid::{ansi_to_cp437, attr, Grid, COLS};
 
 use quill_core::doc::cflag;
@@ -185,6 +186,21 @@ impl Row {
 			self.n += 1;
 		}
 	}
+	/// A code point in capital hex digits: four, or as many as it takes above U+FFFF.
+	fn hex(&mut self, v: u32) -> &mut Self {
+		let digits = if v > 0xF_FFFF {
+			6
+		} else if v > 0xFFFF {
+			5
+		} else {
+			4
+		};
+		for i in (0..digits).rev() {
+			let d = ((v >> (4 * i)) & 0xF) as u8;
+			self.byte(if d < 10 { b'0' + d } else { b'A' - 10 + d });
+		}
+		self
+	}
 	fn dec(&mut self, mut v: u32) -> &mut Self {
 		let mut tmp = [0u8; 10];
 		let mut i = 0;
@@ -226,6 +242,16 @@ fn status_into<M: Measure + Clone, S: ReadStore + ?Sized>(
 		st.s(" ").bytes(pic.get(..pn).unwrap_or(&[]));
 	} else if app.msg.is_empty() {
 		st.s(" ");
+		// Beside a character this build draws as a box, the line names it (CORE-213).
+		if let Some(c) = app.placeholder_beside(s) {
+			let mut text = [0u8; 56];
+			let n = s.uni_text(quill_core::repertoire::block(s, c), &mut text);
+			st.s("U+").hex(u32::from(c)).s(" ");
+			st.bytes(text.get(..n).unwrap_or(&[]));
+			let n = s.uni_text(words::TAIL, &mut text);
+			st.bytes(text.get(..n).unwrap_or(&[]));
+			return;
+		}
 		match app.view {
 			1 => {
 				st.s("[Header] ");
@@ -387,7 +413,7 @@ pub fn draw_rows<M: Measure + Clone, S: ReadStore + ?Sized, const ROWS: usize>(
 			if !selected && marks.iter().take(marked).any(|m| p >= m.0 && p < m.1) {
 				a = misspelt_attr(app.scheme, a);
 			}
-			if c == 0x09 {
+			if matches!(c, Show::Byte(0x09)) {
 				let fill = match leader {
 					1 => b'.',
 					2 => b'-',
@@ -397,7 +423,7 @@ pub fn draw_rows<M: Measure + Clone, S: ReadStore + ?Sized, const ROWS: usize>(
 				for k in 0..w as usize {
 					g.put(col + k, row, fill, a);
 				}
-			} else if c == 0x01 {
+			} else if matches!(c, Show::Byte(0x01)) {
 				if let Some((pw, ph)) =
 					quill_core::layout::picture_size(&app.doc, s, &app.doc.body, p, 10, 6)
 				{
@@ -437,7 +463,9 @@ pub fn draw_rows<M: Measure + Clone, S: ReadStore + ?Sized, const ROWS: usize>(
 					g.put(col + 1, row, letter, a);
 				}
 			} else {
-				g.put(col, row, ansi_to_cp437(c), a);
+				if let Some(b) = quill_grid::cell(c) {
+					g.put(col, row, b, a);
+				}
 			}
 		});
 		if caret.is_some_and(|(ci, _)| ci == i) {

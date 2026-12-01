@@ -9,6 +9,9 @@
 #   dos/quill-dos (Rust, no_std)     --cargo -Zbuild-std, target dos-elf.json, linked by rust-lld with link.ld--> ELF
 #   the ELF + CWSDPMI's CWSDSTUB.EXE --dos/tools/elf2go32.py-------------------------------------------------> dist/QUILLDOS.EXE
 #
+# QUILL_FEATURES names cargo features of quill-dos to build with (the placeholder goldens use `unicode-test`) and QUILL_OUT the file to write
+# in dist/ (default QUILLDOS.EXE); a build with a feature is for tests and is never shipped.
+#
 # CWSDSTUB.EXE is a go32 stub with the CWSDPMI DPMI host inside it, so QUILLDOS.EXE needs no CWSDPMI.EXE beside it. Set
 # CARGO_TARGET_DIR to keep the build output out of the checkout.
 set -euo pipefail
@@ -24,9 +27,10 @@ export QUILL_BUILD_ID
 
 # Only the program: building the whole workspace would turn on `rt`'s `module` feature for it too (rt-test needs it), and an unreferenced
 # loader still moves the linker's layout. `quill-dos` asks for the feature itself, in the package that first loads a module.
-RUSTC_BOOTSTRAP=1 cargo build --release --locked -p quill-dos
+RUSTC_BOOTSTRAP=1 cargo build --release --locked -p quill-dos ${QUILL_FEATURES:+--features "$QUILL_FEATURES"}
 TARGET_DIR="${CARGO_TARGET_DIR:-$PWD/target}"
 mkdir -p dist
-tools/elf2go32.py "$STUB" "$TARGET_DIR/dos-elf/release/quill-dos" dist/QUILLDOS.EXE
-echo "build: dist/QUILLDOS.EXE ($(wc -c < dist/QUILLDOS.EXE) bytes)"
+OUT="${QUILL_OUT:-QUILLDOS.EXE}"
+tools/elf2go32.py "$STUB" "$TARGET_DIR/dos-elf/release/quill-dos" "dist/$OUT"
+echo "build: dist/$OUT ($(wc -c < "dist/$OUT") bytes)"
 tools/build-mods.sh

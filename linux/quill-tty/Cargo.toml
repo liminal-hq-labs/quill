@@ -11,7 +11,7 @@ name = "quill-tty"
 path = "src/main.rs"
 
 [dependencies]
-quill-app = { path = "../../crates/quill-app", features = ["dot-files"] }
+quill-app = { path = "../../crates/quill-app", features = ["dot-files", "cp437-glyphs"] }
 quill-grid = { path = "../../crates/quill-grid" }
 quill-formats = { path = "../../crates/quill-formats" }
 quill-host = { path = "../../crates/quill-host" }
@@ -19,6 +19,8 @@ crossterm = "0.29"
 
 [dev-dependencies]
 tempfile = "3"
+# The scenarios of boxes and clusters open a UTF-8 document through the test entry point (CORE-210).
+quill-app = { path = "../../crates/quill-app", features = ["dot-files", "cp437-glyphs", "unicode-test"] }
 
 [package.metadata.quill]
 layer = "shell"

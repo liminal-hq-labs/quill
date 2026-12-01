@@ -9,6 +9,8 @@ use core::ptr::null_mut;
 use quill_app::{line_label, App, ListCounters};
 use quill_core::doc::{cflag, CFmt, Doc, StoryKind};
 use quill_core::layout::{font_ref, to_units, FontMetrics, FontRef, Measure, GLYPHS};
+use quill_core::placeholder::Boxed;
+use quill_core::repertoire::{Level, Show};
 use quill_heap::HeapStore;
 
 use crate::sys::*;
@@ -176,6 +178,20 @@ impl Measure for GdiMeasure {
 			return screen_font(font, || self.measure_font(font)).metrics;
 		}
 		self.ask_metrics(font)
+	}
+
+	/// A cell of the self-check's text screen holds any character (`/PLAY` lays out as the text screen does); a window's fonts answer the
+	/// 224 only, and the rest take a placeholder's width.
+	fn advance(&mut self, _font: &FontRef, _ch: char) -> Option<u16> {
+		self.grid.then_some(1)
+	}
+
+	fn level(&self) -> Level {
+		if self.grid {
+			Level::Cells437
+		} else {
+			Level::Ansi1252
+		}
 	}
 
 	fn widths(&mut self, font: &FontRef, out: &mut [u16; GLYPHS]) {
@@ -679,7 +695,7 @@ unsafe fn draw_line(
 			}
 		}
 	}
-	quill_core::layout::walk_line(doc, s, &mut m, cx.kind, l, |p, c, x, w, leader, cf| {
+	quill_core::layout::walk_line(doc, s, &mut m, cx.kind, l, |p, show, x, w, leader, cf| {
 		for m in marks.iter_mut().take(nmarks) {
 			if p >= m.0 && p < m.1 {
 				m.2 = m.2.min(x);
@@ -687,6 +703,27 @@ unsafe fn draw_line(
 			}
 		}
 		let selected = sel.is_some_and(|(lo, hi)| p >= lo && p < hi);
+		// A character the system's font has no glyph for goes out as a box with its code point (W9X-125): the run before it first.
+		let c = match show {
+			Show::Byte(b) | Show::Composed(b) => b,
+			Show::Invisible => return,
+			Show::Glyph(ch) | Show::Placeholder(ch) => {
+				flush(&mut n, &run, &adv, run_x, run_cf, run_sel);
+				let (_, _, cfmt) = font_ref(doc, s, cf);
+				let (left, right) = (px(tx + x), px(tx + x + w));
+				let (top, bottom) = (py(y_top), py(y_top + l.ascent + l.descent));
+				let (ink, paper) = if selected {
+					(crate::scheme::select_text(), crate::scheme::select())
+				} else {
+					(colour_of(app, s, &cfmt), 0x00FF_FFFF)
+				};
+				if selected {
+					fill(dc, left, top, right, bottom, paper);
+				}
+				draw_box(dc, &Boxed::new(ch, left, top, right - left, bottom - top), ink, paper);
+				return;
+			}
+		};
 		if c == 0x01 {
 			flush(&mut n, &run, &adv, run_x, run_cf, run_sel);
 			if let Some((pw, ph)) = quill_core::layout::picture_size(doc, s, text, p, dpi, dpi) {
@@ -893,6 +930,23 @@ unsafe fn fill(dc: Handle, left: i32, top: i32, right: i32, bottom: i32, colour:
 	let b = CreateSolidBrush(colour);
 	FillRect(dc, &r, b);
 	DeleteObject(b);
+}
+
+/// The colour halfway between two (`0x00BBGGRR`) colours.
+fn half(ink: u32, paper: u32) -> u32 {
+	let mid = |shift: u32| (((ink >> shift & 0xFF) + (paper >> shift & 0xFF)) / 2) << shift;
+	mid(0) | mid(8) | mid(16)
+}
+
+/// Draws a placeholder's box: its frame at half intensity and the digits of its code point in `ink` (CORE-213).
+unsafe fn draw_box(dc: Handle, b: &Boxed, ink: u32, paper: u32) {
+	let [left, top, right, bottom] = b.outer;
+	let frame = half(ink, paper);
+	fill(dc, left, top, right, top + 1, frame);
+	fill(dc, left, bottom - 1, right, bottom, frame);
+	fill(dc, left, top, left + 1, bottom, frame);
+	fill(dc, right - 1, top, right, bottom, frame);
+	b.digit_rects(|x0, y0, x1, y1| fill(dc, x0, y0, x1, y1, ink));
 }
 
 /// Draws one sheet of paper in device pixels: a black edge, a shadow below and to the right, and the white page.

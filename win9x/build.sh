@@ -5,6 +5,7 @@
 # SPDX-License-Identifier: Apache-2.0 OR MIT
 #
 # usage: win9x/build.sh [--bench]       (set CARGO_TARGET_DIR to keep the build output outside the tree)
+#   --unicode-test  builds with the `unicode-test` feature (a `*.U8T` file opens as UTF-8) into dist/QUILL32-U.EXE, and leaves dist/QUILL32.EXE alone
 #   --bench  builds with the `bench` feature (it counts the GDI and USER calls of the paint and key paths, times the phases and writes a
 #            log; see docs/progress.md) into dist/QUILL32-BENCH.EXE, and leaves dist/QUILL32.EXE alone
 #
@@ -27,6 +28,11 @@ if [ "${1:-}" = "--bench" ]; then
 	bench=1
 	cargo build --release --locked -p quill-win9x --features bench
 	out=dist/QUILL32-BENCH.EXE
+elif [ "${1:-}" = "--unicode-test" ]; then
+	# The program of the placeholder goldens: a `*.U8T` file opens as UTF-8 (CORE-210). It is a test build and is never shipped.
+	bench=1
+	cargo build --release --locked -p quill-win9x --features unicode-test
+	out=dist/QUILL32-U.EXE
 else
 	cargo build --release --locked -p quill-win9x
 	out=dist/QUILL32.EXE

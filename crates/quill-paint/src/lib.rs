@@ -33,6 +33,7 @@ pub mod page;
 pub mod palette;
 #[cfg(feature = "pixel")]
 pub mod pixel;
+pub mod placeholder;
 pub mod pointer;
 pub mod raster;
 pub mod scroll;

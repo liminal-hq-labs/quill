@@ -4,54 +4,113 @@
 // SPDX-License-Identifier: Apache-2.0 OR MIT
 
 use crate::doc::{cflag, CFmt, Doc, Font, PFmt, StoryKind, MAX_STOPS, NO_TABS};
+use crate::repertoire::{ascii_brk, step, Level, Packed, Show};
 use crate::store::ReadStore;
 use crate::text::Piece;
-use quill_text::utf8::{first_1252, seq_len};
+use quill_text::breaks::{break_between, Brk};
 
 /// Bytes of a piece read at a time.
 const BLOCK: usize = 64;
+/// Bytes read past a block, so the cluster a block ends in is seen whole: a ZWJ family of four takes 25.
+const LOOK: usize = 32;
+/// A block and what follows it.
+type Buf = [u8; BLOCK + LOOK];
 
-/// Reads the next block of the trimmed piece `p` from `done` into `buf` and returns how many bytes of it to take. Whole characters only:
-/// when the block ends inside one, it stops before it and the next block starts there (a piece never ends inside a character).
+/// Reads the next block of the trimmed piece `p` from `done` into `buf` and returns how many bytes of it to take and how many bytes are
+/// valid in all (the lookahead after the block, up to the piece's end). Whole characters only: when the block ends inside one, it stops
+/// before it and the next block starts there (a piece never ends inside a character).
 #[inline(never)]
 fn block<S: ReadStore + ?Sized>(
 	text: &crate::doc::StoryText,
 	s: &S,
 	p: &Piece,
 	done: u32,
-	buf: &mut [u8; BLOCK],
-) -> usize {
-	let left = p.len - done;
-	let take = (left as usize).min(BLOCK);
-	if let Some(b) = buf.get_mut(..take) {
+	buf: &mut Buf,
+) -> (usize, usize) {
+	let left = (p.len - done) as usize;
+	let valid = left.min(BLOCK + LOOK);
+	if let Some(b) = buf.get_mut(..valid) {
 		text.read_piece(s, p, done, b);
 	}
-	if take as u32 == left {
-		return take;
+	let mut take = left.min(BLOCK);
+	// Back up over the bytes of a character the block cuts (at most three).
+	while take < valid && take > 0 && buf.get(take).is_some_and(|b| b & 0xC0 == 0x80) {
+		take -= 1;
 	}
-	// Look back over at most three bytes for the start of a character the block cuts.
-	for back in 1..=3usize {
-		let Some(at) = take.checked_sub(back) else {
-			break;
-		};
-		let Some(&b) = buf.get(at) else {
-			break;
-		};
-		if b & 0xC0 != 0x80 {
-			return if at + seq_len(b) > take { at } else { take };
-		}
-	}
-	take
+	(take, valid)
 }
 
-/// The Windows-1252 byte of the character at `buf[i..take]` (the byte itself for ASCII) and the bytes it takes.
+/// The item at `buf[i..]`, of which `valid` bytes are real. An ASCII character that no multi-byte character follows is the common case and
+/// asks nothing.
 #[inline(always)]
-fn decode(buf: &[u8; BLOCK], i: usize, take: usize) -> (u8, usize) {
+fn item_at<S: ReadStore + ?Sized>(
+	s: &S,
+	level: Level,
+	buf: &Buf,
+	i: usize,
+	valid: usize,
+) -> Packed {
 	let b = buf.get(i).copied().unwrap_or(0);
-	if b < 0x80 {
-		(b, 1)
+	let next = if i + 1 < valid {
+		buf.get(i + 1).copied().unwrap_or(0)
 	} else {
-		first_1252(buf.get(i..take).unwrap_or(&[]))
+		0
+	};
+	if b < 0x80 && next < 0x80 {
+		return Packed::ascii(b, ascii_brk(b));
+	}
+	slow_item(s, level, buf.get(i..valid).unwrap_or(&[]))
+}
+
+/// `step`, out of line: a line of ASCII never calls it.
+#[cold]
+#[inline(never)]
+fn slow_item<S: ReadStore + ?Sized>(s: &S, level: Level, bytes: &[u8]) -> Packed {
+	Packed::of(step(s, level, bytes))
+}
+
+/// Whether a line may break between an item of class `before` and one of class `after` (the numbers of their [`Brk`]): after a letter
+/// only before an ideograph, which the common case answers without a call.
+#[inline(always)]
+fn may_break(before: u8, after: u8) -> bool {
+	if before == Brk::Other as u8 {
+		after == Brk::Ideo as u8
+	} else {
+		break_between(Brk::from_u8(before), Brk::from_u8(after))
+	}
+}
+
+/// The width of what a font draws for an item whose [`Packed::byte`] is `c`; a Windows-1252 byte, the common case, is a table read.
+#[inline(always)]
+fn show_width<M: Measure + ?Sized>(
+	cache: &FontCache,
+	slot: usize,
+	m: &mut M,
+	font: &FontRef,
+	c: u16,
+	it: Packed,
+) -> i32 {
+	if c < 0x100 {
+		cache.width(slot, c as u8)
+	} else {
+		other_width(cache, slot, m, font, it.show())
+	}
+}
+
+/// The width of a character outside the 224: nothing for a format character, the font's own advance or a placeholder's.
+#[inline(never)]
+fn other_width<M: Measure + ?Sized>(
+	cache: &FontCache,
+	slot: usize,
+	m: &mut M,
+	font: &FontRef,
+	show: Show,
+) -> i32 {
+	match show {
+		Show::Glyph(c) | Show::Placeholder(c) => m
+			.advance(font, c)
+			.map_or_else(|| cache.placeholder(slot), i32::from),
+		_ => 0,
 	}
 }
 
@@ -92,6 +151,24 @@ pub trait Measure {
 	fn metrics(&mut self, font: &FontRef) -> FontMetrics;
 	/// Advance widths of ANSI characters 0x20 to 0xFF, in device units.
 	fn widths(&mut self, font: &FontRef, out: &mut [u16; GLYPHS]);
+	/// The advance of a character outside the 224 that the font is asked to draw (a placeholder's box, or a glyph at
+	/// [`Level::Unicode`]), in device units, or `None` for a placeholder's width: three quarters of the font's em, or one cell
+	/// on a text screen (CORE-213). The retro builds have no other answer, so they make no call.
+	fn advance(&mut self, font: &FontRef, ch: char) -> Option<u16> {
+		let _ = (font, ch);
+		None
+	}
+	/// What this device can draw. Windows-1252, unless it says otherwise.
+	fn level(&self) -> Level {
+		Level::Ansi1252
+	}
+}
+
+/// A placeholder's advance on a device with `rx` units to the inch: three quarters of the em of a font of `size` half points.
+fn placeholder_advance(size: u16, rx: u16) -> u16 {
+	// em = size / 2 points = size / 144 inch; three quarters of it, rounded to a unit, and never less than one.
+	let units = (u32::from(size) * u32::from(rx) * 3 + 288) / 576;
+	units.clamp(1, u32::from(u16::MAX)) as u16
 }
 
 #[derive(Copy, Clone)]
@@ -99,6 +176,8 @@ struct Entry {
 	key: FontRef,
 	widths: [u16; GLYPHS],
 	metrics: FontMetrics,
+	/// The advance of a placeholder in this font.
+	ph: u16,
 	used: u32,
 }
 
@@ -146,11 +225,13 @@ impl FontCache {
 		let mut widths = [0u16; GLYPHS];
 		m.widths(key, &mut widths);
 		let metrics = m.metrics(key);
+		let ph = placeholder_advance(key.size, m.resolution().0);
 		if let Some(slot) = self.ents.get_mut(oldest.0) {
 			*slot = Some(Entry {
 				key: *key,
 				widths,
 				metrics,
+				ph,
 				used: self.tick,
 			});
 		}
@@ -164,6 +245,14 @@ impl FontCache {
 			.and_then(|e| e.as_ref())
 			.and_then(|e| e.widths.get(i))
 			.map_or(0, |w| i32::from(*w))
+	}
+
+	/// The advance of a placeholder in the font of `slot`.
+	fn placeholder(&self, slot: usize) -> i32 {
+		self.ents
+			.get(slot)
+			.and_then(|e| e.as_ref())
+			.map_or(0, |e| i32::from(e.ph))
 	}
 
 	fn metrics(&self, slot: usize) -> FontMetrics {
@@ -390,6 +479,7 @@ where
 	G: FnMut(&LayoutCursor) -> bool,
 {
 	let (rx, ry) = m.resolution();
+	let level = m.level();
 	let text = doc.story(kind);
 	let total = text.len();
 	let text_w = to_units(doc.page.text_w(), rx);
@@ -436,6 +526,8 @@ where
 			let mut asc = 0i32;
 			let mut desc = 0i32;
 			let mut bp: Option<LineBreak> = None;
+			// The break class of the character before, which decides whether a line may break before the next.
+			let mut prev = Brk::Other as u8;
 			let mut result: Option<(End, u32, i32, i32, i32)> = None; // end, line end position, width, ascent, descent
 			let span = end - line_start;
 			text.for_each_run(s, line_start, span, |at, piece: Piece| {
@@ -462,15 +554,16 @@ where
 						d += shift;
 					}
 				}
-				let mut buf = [0u8; BLOCK];
+				let mut buf: Buf = [0u8; BLOCK + LOOK];
 				let mut done = 0u32;
 				while done < piece.len && result.is_none() {
-					let take = block(text, s, &piece, done, &mut buf);
+					let (take, valid) = block(text, s, &piece, done, &mut buf);
 					let mut i = 0usize;
 					while i < take {
-						let (c, len) = decode(&buf, i, take);
+						let it = item_at(s, level, &buf, i, valid);
 						let p = at + done + i as u32;
-						i += len;
+						i += it.len();
+						let c = it.byte();
 						if c == 0x0D {
 							if p == line_start {
 								// An empty paragraph takes its height from the mark's font.
@@ -486,6 +579,16 @@ where
 							result = Some((End::Next(p + 1), p, cw, asc, desc));
 							return;
 						}
+						// A line may break before this item (CORE-215), and never between a character and what joins it.
+						if p > line_start && !it.joined() && may_break(prev, it.brk()) {
+							bp = Some(LineBreak {
+								pos: p,
+								cw,
+								asc,
+								desc,
+							});
+						}
+						prev = it.brk();
 						let mut pic_h = 0;
 						let w = if c == 0x09 {
 							let cur = x0 + width;
@@ -508,9 +611,12 @@ where
 								}
 							}
 						} else {
-							cache.width(slot, c)
+							show_width(&cache, slot, m, &fr, c, it)
 						};
-						if width + w > avail && p > line_start && c != b' ' {
+						if width + w > avail
+							&& p > line_start && it.brk() != Brk::Space as u8
+							&& !it.joined()
+						{
 							match bp.take() {
 								Some(b) => {
 									result = Some((End::Next(b.pos), b.pos, b.cw, b.asc, b.desc))
@@ -522,16 +628,8 @@ where
 						width += w;
 						asc = asc.max(a).max(pic_h);
 						desc = desc.max(d);
-						if c != b' ' {
+						if it.brk() != Brk::Space as u8 {
 							cw = width;
-						}
-						if c == b' ' || c == b'-' {
-							bp = Some(LineBreak {
-								pos: p + 1,
-								cw,
-								asc,
-								desc,
-							});
 						}
 					}
 					done += i as u32;
@@ -637,6 +735,7 @@ where
 	M: Measure + ?Sized,
 {
 	let text = &doc.body;
+	let level = m.level();
 	let (mut total, mut dec) = (0i32, None::<i32>);
 	let mut done = false;
 	let span = (end.saturating_sub(from)).min(200);
@@ -646,22 +745,23 @@ where
 		}
 		let (fr, _, _) = font_ref(doc, s, piece.cfmt);
 		let slot = cache.slot(m, &fr);
-		let mut buf = [0u8; BLOCK];
+		let mut buf: Buf = [0u8; BLOCK + LOOK];
 		let mut at = 0u32;
 		while at < piece.len && !done {
-			let take = block(text, s, &piece, at, &mut buf);
+			let (take, valid) = block(text, s, &piece, at, &mut buf);
 			let mut i = 0usize;
 			while i < take {
-				let (c, len) = decode(&buf, i, take);
-				i += len;
+				let it = item_at(s, level, &buf, i, valid);
+				i += it.len();
+				let c = it.byte();
 				if c == 0x09 || c == 0x0D || c == 0x0B {
 					done = true;
 					break;
 				}
-				if c == b'.' && dec.is_none() {
+				if c == u16::from(b'.') && dec.is_none() {
 					dec = Some(total);
 				}
-				total += cache.width(slot, c);
+				total += show_width(cache, slot, m, &fr, c, it);
 			}
 			at += i as u32;
 		}
@@ -669,17 +769,18 @@ where
 	(total, dec.unwrap_or(total))
 }
 
-/// Calls `f(position, character, x, width, leader, cfmt)` for each character of a laid-out line, where `character` is the Windows-1252
-/// byte the painters draw (`?` for one that code page lacks) and `position` the byte offset it starts at, with the x a character is drawn at
+/// Calls `f(position, show, x, width, leader, cfmt)` for each item of a laid-out line, where `show` is how the build draws it (a Windows-1252
+/// byte, a placeholder, nothing) and `position` the byte offset it starts at, with the x a character is drawn at
 /// (from the left margin, the line's alignment included). Tabs take the width layout gave them, so a painter and the layout agree.
 pub fn walk_line<S, M, F>(doc: &Doc, s: &S, m: &mut M, kind: StoryKind, line: &Line, mut f: F)
 where
 	S: ReadStore + ?Sized,
 	M: Measure + ?Sized,
-	F: FnMut(u32, u8, i32, i32, u8, u16),
+	F: FnMut(u32, Show, i32, i32, u8, u16),
 {
 	let text = doc.story(kind);
 	let (rx, ry) = m.resolution();
+	let level = m.level();
 	let total = text.len();
 	let end = para_end(text, s, line.start, total);
 	let mark = end
@@ -695,15 +796,16 @@ where
 	text.for_each_run(s, line.start, line.len, |at, piece| {
 		let (fr, _, _) = font_ref(doc, s, piece.cfmt);
 		let slot = cache.slot(m, &fr);
-		let mut buf = [0u8; BLOCK];
+		let mut buf: Buf = [0u8; BLOCK + LOOK];
 		let mut done = 0u32;
 		while done < piece.len {
-			let take = block(text, s, &piece, done, &mut buf);
+			let (take, valid) = block(text, s, &piece, done, &mut buf);
 			let mut i = 0usize;
 			while i < take {
-				let (c, len) = decode(&buf, i, take);
+				let it = item_at(s, level, &buf, i, valid);
 				let p = at + done + i as u32;
-				i += len;
+				i += it.len();
+				let c = it.byte();
 				let (w, leader) = if c == 0x09 {
 					let cur = line.indent + (x - line.x);
 					let stop = stops.next(cur);
@@ -722,9 +824,9 @@ where
 						),
 					}
 				} else {
-					(cache.width(slot, c), 0)
+					(show_width(&cache, slot, m, &fr, c, it), 0)
 				};
-				f(p, c, x, w, leader, piece.cfmt);
+				f(p, it.show(), x, w, leader, piece.cfmt);
 				x += w;
 			}
 			done += i as u32;
