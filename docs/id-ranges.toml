@@ -829,3 +829,19 @@ last = 141
 owner = "Try pages UI accessibility pass (WP-SITE-UI-8)"
 status = "in use"
 source = "docs/plans/try-pages-ui.md"
+
+[[block]]
+prefix = "W9X"
+first = 147
+last = 147
+owner = "QUILLPIC.DLL (WP-MOD-9, second pull request)"
+status = "in use"
+source = "docs/id-ranges.toml"
+
+[[block]]
+prefix = "INS"
+first = 32
+last = 32
+owner = "QUILLPIC.DLL component (WP-MOD-9, second pull request)"
+status = "in use"
+source = "docs/id-ranges.toml"
