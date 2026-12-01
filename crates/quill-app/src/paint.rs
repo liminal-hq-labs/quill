@@ -20,7 +20,7 @@ pub use quill_menu::{
 /// Rows of text between the menu bar and the status line on an 80 by 25 screen.
 pub const TEXT_ROWS: usize = 23;
 
-#[cfg(feature = "text-file-dialog")]
+#[cfg(all(feature = "text-file-dialog", not(feature = "dlg-module")))]
 #[path = "filepaint.rs"]
 pub(crate) mod filepaint;
 
@@ -789,7 +789,12 @@ pub fn draw_rows<M: Measure + Clone, S: ReadStore + ?Sized, const ROWS: usize>(
 			cursor = None;
 		}
 		#[cfg(feature = "text-file-dialog")]
-		Mode::File => cursor = filepaint::draw(app, s, g, rows),
+		Mode::File => {
+			if let Some(sess) = app.fd.session.as_ref() {
+				cursor =
+					sess.paint_text(s, g, rows, (app.scheme, app.fd.date_pattern(), app.fd.h24));
+			}
+		}
 		Mode::Edit => {}
 	}
 	cursor

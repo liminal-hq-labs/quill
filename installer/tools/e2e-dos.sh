@@ -95,13 +95,15 @@ if [ -n "${SHOTS:-}" ]; then
 fi
 
 APP="$DISK/QUILL"
-for f in QUILLDOS.EXE QUILLPIC.DMD QUILLDOS.BAT EN_CA.DIC EN_GB.DIC EN_US.DIC README.TXT LICENCE.TXT INSTALL.LIR \
+for f in QUILLDOS.EXE QUILLPIC.DMD QUILLDLG.DMD QUILLDOS.BAT EN_CA.DIC EN_GB.DIC EN_US.DIC README.TXT LICENCE.TXT INSTALL.LIR \
 	SAMPLES/DEMO.QLD SAMPLES/DEMO.RTF SAMPLES/PICTURES.RTF SAMPLES/PLAIN.QLD; do
 	[ -f "$APP/$f" ] || { find "$DISK" | sort >&2; fail "QUILL/$f was not installed"; }
 done
 cmp "$APP/QUILLDOS.EXE" "$DIST/dos-x86/QUILLDOS.EXE" || fail "QUILLDOS.EXE differs from the staged program"
 cmp "$APP/QUILLPIC.DMD" "$DIST/dos-x86/QUILLPIC.DMD" || fail "QUILLPIC.DMD differs from the staged module"
+cmp "$APP/QUILLDLG.DMD" "$DIST/dos-x86/QUILLDLG.DMD" || fail "QUILLDLG.DMD differs from the staged module"
 grep -a -q "QUILLPIC.DMD" "$APP/INSTALL.LIR" || fail "INSTALL.LIR does not list QUILLPIC.DMD, so the uninstall would not remove it"
+grep -a -q "QUILLDLG.DMD" "$APP/INSTALL.LIR" || fail "INSTALL.LIR does not list QUILLDLG.DMD, so the uninstall would not remove it"
 for f in EN_CA.DIC EN_GB.DIC EN_US.DIC; do cmp "$APP/$f" "$DIST/dict/$f" || fail "$f differs from the staged file"; done
 for f in DEMO.QLD DEMO.RTF PICTURES.RTF PLAIN.QLD; do cmp "$APP/SAMPLES/$f" "$DIST/samples/$f" || fail "SAMPLES/$f differs"; done
 cmp "$APP/README.TXT" "$DIST/common/README.TXT" || fail "README.TXT differs"

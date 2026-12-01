@@ -34,11 +34,14 @@ use core::alloc::Layout;
 use core::mem::size_of;
 use core::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use desk_module::{load_into, FormatError, LoadError, Module as Image, KIND_MODULE};
+use quill_modabi::dlg::DlgTableV1;
 pub use quill_modabi::Policy;
 use quill_modabi::{self as abi, Accepted, ModInfo, ModStart, PicTableV1, Status};
 
-/// The service table version this loader binds (`desk_log`, `desk_panic`, `desk_alloc`, `desk_free`: Desk's SDK 1).
-pub const SDK: u16 = 1;
+/// The service table version this loader binds: Desk's SDK 1 (`desk_log`, `desk_panic`, `desk_alloc`, `desk_free`), and SDK 2 for the
+/// dialog module, whose services (the file system, the store, the surface) come as tables with each call (DOS-50.1), so it binds
+/// nothing more at load; its number only keeps a loader that predates the dialog kind from running it.
+pub const SDK: u16 = 2;
 
 /// The largest module file read (docs/plans/modules.md section 5.3: a module is at most 256 KB in Quill).
 pub const MAX_FILE: u32 = 256 * 1024;
@@ -245,6 +248,29 @@ impl Module {
 			table.open.map(|f| f as usize),
 			table.rows.map(|f| f as usize),
 			table.close.map(|f| f as usize),
+		];
+		all.iter()
+			.all(|entry| matches!(entry, Some(a) if inside(*a as u32)))
+			.then_some(table)
+	}
+}
+
+impl Module {
+	/// The dialog table, if this is a dialog module whose table is the whole of `DlgTableV1` with every entry set and inside the module.
+	/// Valid until the module is dropped.
+	pub fn dlg(&self) -> Option<&DlgTableV1> {
+		if self.kind != abi::KIND_DLG || (self.table_len as usize) < size_of::<DlgTableV1>() {
+			return None;
+		}
+		// SAFETY: as `pic`.
+		let table = unsafe { &*(self.table as usize as *const DlgTableV1) };
+		let inside = |address: u32| address >= self.base && address - self.base < self.mem_size;
+		let all = [
+			table.info.map(|f| f as usize),
+			table.open.map(|f| f as usize),
+			table.call.map(|f| f as usize),
+			table.text.map(|f| f as usize),
+			table.gfx.map(|f| f as usize),
 		];
 		all.iter()
 			.all(|entry| matches!(entry, Some(a) if inside(*a as u32)))

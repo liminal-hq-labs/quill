@@ -11,7 +11,7 @@
 #   --stand-ins   write tiny placeholder files instead, for `liminst check` and `liminst preview`, which read the project but never
 #                 the programs; the placeholders are not programs and nothing built from them is shipped
 #
-# The programs come from win16/out/QUILL.EXE and QUILL.HLP, win9x/dist/QUILL32.EXE and QUILLPDF.DLL and dos/dist/QUILLDOS.EXE (and QUILLPIC.DMD, or QUILLPIC_DMD) unless
+# The programs come from win16/out/QUILL.EXE and QUILL.HLP, win9x/dist/QUILL32.EXE and QUILLPDF.DLL and dos/dist/QUILLDOS.EXE (and QUILLPIC.DMD and QUILLDLG.DMD, or QUILLPIC_DMD and QUILLDLG_DMD) unless
 # QUILL16_EXE, QUILL16_HLP, QUILL32_EXE, QUILLPDF_DLL or QUILLDOS_EXE name other files, and the dictionaries from QUILL_DICT_DIR (default: made by quill-dict).
 # Build output goes under $QUILL_BUILD_DIR (default ~/.cache/quill16-installer-build), not into /tmp.
 set -euo pipefail
@@ -49,7 +49,7 @@ cp "$ROOT/samples/demo.rtf" "$DIST/samples/DEMO.RTF"
 cp "$ROOT/tests/docs/pictures.rtf" "$DIST/samples/PICTURES.RTF"
 
 if [ "$mode" = stand-in ]; then
-	for f in dos-x86/QUILLDOS.EXE dos-x86/QUILLPIC.DMD win16-x86/QUILL.EXE windows-x86/QUILL32.EXE windows-x86/QUILLPDF.DLL help/QUILL.HLP dict/EN_CA.DIC dict/EN_GB.DIC dict/EN_US.DIC; do
+	for f in dos-x86/QUILLDOS.EXE dos-x86/QUILLPIC.DMD dos-x86/QUILLDLG.DMD win16-x86/QUILL.EXE windows-x86/QUILL32.EXE windows-x86/QUILLPDF.DLL help/QUILL.HLP dict/EN_CA.DIC dict/EN_GB.DIC dict/EN_US.DIC; do
 		printf 'STAND-IN %s: a placeholder, not a program.\r\n' "${f##*/}" >"$DIST/$f"
 	done
 	echo "stage: stand-ins in $DIST"
@@ -77,14 +77,16 @@ q32="${QUILL32_EXE:-$ROOT/win9x/dist/QUILL32.EXE}"
 qpdf32="${QUILLPDF_DLL:-$ROOT/win9x/dist/QUILLPDF.DLL}"
 qdos="${QUILLDOS_EXE:-$ROOT/dos/dist/QUILLDOS.EXE}"
 qpic="${QUILLPIC_DMD:-$ROOT/dos/dist/QUILLPIC.DMD}"
+qdlg="${QUILLDLG_DMD:-$ROOT/dos/dist/QUILLDLG.DMD}"
 dicts="${QUILL_DICT_DIR:-$BUILD_DIR/dic}"
-for f in "$q16" "$hlp" "$q32" "$qpdf32" "$qdos" "$qpic" "$dicts/EN_CA.DIC" "$dicts/EN_GB.DIC" "$dicts/EN_US.DIC"; do need "$f"; done
+for f in "$q16" "$hlp" "$q32" "$qpdf32" "$qdos" "$qpic" "$qdlg" "$dicts/EN_CA.DIC" "$dicts/EN_GB.DIC" "$dicts/EN_US.DIC"; do need "$f"; done
 
 cp "$q16" "$DIST/win16-x86/QUILL.EXE"
 cp "$q32" "$DIST/windows-x86/QUILL32.EXE"
 cp "$qpdf32" "$DIST/windows-x86/QUILLPDF.DLL"
 cp "$qdos" "$DIST/dos-x86/QUILLDOS.EXE"
 cp "$qpic" "$DIST/dos-x86/QUILLPIC.DMD"
+cp "$qdlg" "$DIST/dos-x86/QUILLDLG.DMD"
 cp "$hlp" "$DIST/help/QUILL.HLP"
 for d in EN_CA EN_GB EN_US; do cp "$dicts/$d.DIC" "$DIST/dict/$d.DIC"; done
 echo "stage: staged in $DIST"

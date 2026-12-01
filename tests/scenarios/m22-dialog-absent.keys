@@ -1,0 +1,6 @@
+# M22: Open with no QUILLDLG.DMD beside the program (CORE-93, WP-MOD-4). The file dialog is not shown: the name prompt takes over, with the
+# status line saying why, and a typed name still opens its file. The host links the dialog in, so there are no host frames for this scenario: the
+# screens are the program's own, recorded from DOS (`E2E_RECORD=1`), and a module of another build, refused in a release build, gives the same.
+@copy plain.qld
+f10 down enter                # File > Open...: the prompt, and the reason on the status line
+p l a i n period q l d enter  # a typed name opens its file

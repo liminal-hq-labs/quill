@@ -260,14 +260,19 @@ impl<M: Measure + Clone> crate::App<M> {
 	fn file_overlay(&self, o: &mut Overlay) {
 		use crate::filedialog::FileBox;
 		// A message box: two lines, and the buttons from `names` (the first `n` of them), the focused one the default.
-		let (l1, l2, names, n, focus) = match self.fd.boxed {
+		let boxed = self
+			.fd
+			.session
+			.as_ref()
+			.map_or(FileBox::None, |s| s.boxed());
+		let new_folder = self.fd.session.as_ref().and_then(|s| s.new_folder());
+		let (l1, l2, names, n, focus) = match boxed {
 			FileBox::Ask(focus, l1, l2) => (l1, l2, [&b"Yes"[..], b"No"], 2, focus),
 			FileBox::Say(Some(_), focus, l1, l2) => (l1, l2, [&b"Retry"[..], b"Cancel"], 2, focus),
 			FileBox::Say(None, _, l1, l2) => (l1, l2, [&b"OK"[..], b""], 1, 0),
 			FileBox::None => {
-				if let Some(f) = self.fd.dlg.as_ref().and_then(|d| d.new_folder()) {
-					let name = (f.cursor(), f.selection());
-					o.name_box(b"New Folder", b"Folder name:", f.as_bytes(), name);
+				if let Some((text, cursor, selection)) = new_folder {
+					o.name_box(b"New Folder", b"Folder name:", text, (cursor, selection));
 				} else {
 					let kind = self.fd.kind;
 					let screen = quill_dlg::filelayout::Screen::Graphics;

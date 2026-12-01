@@ -1,0 +1,31 @@
+# quill-moddlg: the dialog module's logic, the file dialog's session with its painters behind the `quill-modabi` dialog kind.
+#
+# (c) Copyright 2026 Liminal HQ, Scott Morris
+# SPDX-License-Identifier: Apache-2.0 OR MIT
+
+[package]
+name = "quill-moddlg"
+version = "0.0.0"
+edition = "2021"
+license = "Apache-2.0 OR MIT"
+publish = false
+description = "The dialog module's logic: the file dialog's session and painters over caller-given services (no_std, no alloc)"
+
+[dependencies]
+quill-app = { path = "../quill-app", features = ["text-file-dialog", "text-recovery", "cp437-glyphs"] }
+quill-core = { path = "../quill-core" }
+quill-dlg = { path = "../quill-dlg" }
+quill-grid = { path = "../quill-grid", default-features = false }
+quill-modabi = { path = "../quill-modabi" }
+quill-paint = { path = "../quill-paint" }
+
+[dev-dependencies]
+quill-dlg = { path = "../quill-dlg", features = ["fake"] }
+quill-heap = { path = "../quill-heap" }
+quill-input = { path = "../quill-input" }
+
+[package.metadata.quill]
+layer = "kit"
+no_std = true
+alloc = false
+float = true

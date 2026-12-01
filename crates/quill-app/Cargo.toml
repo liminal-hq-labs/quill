@@ -16,6 +16,7 @@ quill-image = { path = "../quill-image" }
 quill-input = { path = "../quill-input" }
 quill-job = { path = "../quill-job" }
 quill-menu = { path = "../quill-menu" }
+quill-modabi = { path = "../quill-modabi", optional = true }
 quill-mouse = { path = "../quill-mouse" }
 quill-settings = { path = "../quill-settings" }
 quill-spell = { path = "../quill-spell" }
@@ -26,6 +27,10 @@ long-names = ["quill-settings/long-names"]
 # The text screen shows CP437's own letters and symbols (the Greek and maths letters, box drawing) as themselves: DOS, the host and the terminal;
 # the Windows builds have no room for the table and draw them as boxes.
 cp437-glyphs = ["quill-grid/cp437-glyphs"]
+
+# The file dialog runs from `QUILLDLG.DMD` (`fileremote.rs`) instead of being linked in (`filesession.rs`, `filepaint.rs`): the DOS program turns it
+# on, and the module itself and everything else keep the linked-in dialog (WP-MOD-4).
+dlg-module = ["text-file-dialog", "dep:quill-modabi", "quill-dlg/host"]
 
 # Recovery copies may be named as dot-files (`.~Quill-NAME.rcv`), as the Linux builds keep them; without it the code for those names is not linked.
 dot-files = []

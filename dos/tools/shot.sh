@@ -17,7 +17,7 @@
 # directives and keys alike, played by QUILLDOS.EXE in place of the driver), and the program holds on the last frame for the picture:
 # a menu open under the pointer, a button held down, a tip, a thumb mid-drag. SHOT_MOUSE_WAIT_S says how long to wait for it (default 30).
 #
-# SHOT_NO_MODULE=1 leaves QUILLPIC.DMD off the disk.
+# SHOT_NO_MODULE=1 leaves QUILLPIC.DMD off the disk; SHOT_NO_DLG=1 leaves QUILLDLG.DMD off.
 #
 # The X server is started here on a free display number, its PID recorded and only that PID stopped at the end; no other display
 # or emulator is touched, and nothing is captured from the desktop. DOSBox draws into a window of exactly 640 by 480, so the picture
@@ -41,6 +41,7 @@ mkdir -p "$disk"
 cp "$HERE/dist/QUILLDOS.EXE" "$disk/"
 # The picture module goes beside the program unless SHOT_NO_MODULE=1 (a shot of the grey box and the status line without it).
 [ -n "${SHOT_NO_MODULE:-}" ] || ! [ -f "$HERE/dist/QUILLPIC.DMD" ] || cp "$HERE/dist/QUILLPIC.DMD" "$disk/"
+[ -n "${SHOT_NO_DLG:-}" ] || ! [ -f "$HERE/dist/QUILLDLG.DMD" ] || cp "$HERE/dist/QUILLDLG.DMD" "$disk/"
 cp "$ROOT/tests/fonts/QUILLTST.FNT" "$disk/QUILL.FNT"
 [ -z "${SHOT_FNT:-}" ] || cp "$SHOT_FNT" "$disk/QUILL.FNT"
 while read -r d a; do

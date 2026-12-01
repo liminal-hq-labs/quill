@@ -40,6 +40,10 @@ impl Files for DosFiles {
 	type R = DosSource;
 	type W = DosSink;
 
+	fn dialog_module(&mut self) -> Option<&'static quill_modabi::dlg::DlgTableV1> {
+		crate::modules::dialog()
+	}
+
 	fn open(&mut self, name: &[u8]) -> Option<DosSource> {
 		File::open(core::str::from_utf8(name).ok()?, Mode::Read).ok().map(DosSource)
 	}

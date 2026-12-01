@@ -33,6 +33,7 @@ same "$DIST/windows-x86/QUILL32.EXE" "${QUILL32_EXE:-$ROOT/win9x/dist/QUILL32.EX
 same "$DIST/windows-x86/QUILLPDF.DLL" "${QUILLPDF_DLL:-$ROOT/win9x/dist/QUILLPDF.DLL}" "staged QUILLPDF.DLL"
 same "$DIST/dos-x86/QUILLDOS.EXE" "${QUILLDOS_EXE:-$ROOT/dos/dist/QUILLDOS.EXE}" "staged QUILLDOS.EXE"
 same "$DIST/dos-x86/QUILLPIC.DMD" "${QUILLPIC_DMD:-$ROOT/dos/dist/QUILLPIC.DMD}" "staged QUILLPIC.DMD"
+same "$DIST/dos-x86/QUILLDLG.DMD" "${QUILLDLG_DMD:-$ROOT/dos/dist/QUILLDLG.DMD}" "staged QUILLDLG.DMD"
 
 # The runtime each disk's SETUP.EXE must be.
 eval "$(bash "$LIMINST" runtimes)"

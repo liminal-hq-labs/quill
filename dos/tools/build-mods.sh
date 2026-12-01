@@ -30,7 +30,7 @@ case "${1:-}" in
 esac
 
 # The shipped modules: crate:file pairs. QUILLPIC.DMD is WP-MOD-3's; WP-MOD-4 adds QUILLDLG.DMD.
-SHIPPED=(quillpic:QUILLPIC.DMD)
+SHIPPED=(quillpic:QUILLPIC.DMD quilldlg:QUILLDLG.DMD:2)
 if [ -z "$TEST_DIR" ] && [ ${#SHIPPED[@]} -eq 0 ]; then
 	echo "build-mods: no modules to build yet"
 	exit 0
@@ -56,12 +56,12 @@ mkdir -p "$TARGET_DIR/mods"
 
 # build NAME FILE BASE [FEATURES]: link the crate NAME at BASE, keep the ELF, pack it as FILE into $OUT.
 build() {
-	local name="$1" file="$2" base="$3" features="${4:-}" elf
+	local name="$1" file="$2" base="$3" features="${4:-}" sdk="${5:-1}" elf
 	(cd "$HERE/mods" && DESK_LINK_BASE="$base" RUSTC_BOOTSTRAP=1 cargo build --release --locked --quiet \
 		--target-dir "$TARGET_DIR/modules" -p "$name" ${features:+--features "$features"})
 	elf="$TARGET_DIR/mods/${file%.DMD}.elf"
 	cp "$TARGET_DIR/modules/dos-elf/release/$name" "$elf"
-	"$DMDPACK" pack --link-base "$base" "$elf" "$OUT/$file"
+	"$DMDPACK" pack --link-base "$base" --sdk "$sdk" "$elf" "$OUT/$file"
 }
 
 if [ -n "$TEST_DIR" ]; then
@@ -83,13 +83,12 @@ if [ -z "$TEST_DIR" ]; then
 	CROSS="$(mktemp -d "${TMPDIR:-/tmp}/quill-mods.XXXXXX")"
 	trap 'rm -rf "$CROSS"' EXIT
 	for pair in "${SHIPPED[@]}"; do
-		name="${pair%%:*}"
-		file="${pair##*:}"
-		build "$name" "$file" 0x400000
+		IFS=: read -r name file sdk <<< "$pair"
+		build "$name" "$file" 0x400000 "" "${sdk:-1}"
 		# The same sources linked at another base: `dmdpack cross` fails the build if any absolute word is not in the file's table.
-		OUT="$CROSS" build "$name" "${file%.DMD}8.DMD" 0x800000
+		OUT="$CROSS" build "$name" "${file%.DMD}8.DMD" 0x800000 "" "${sdk:-1}"
 		"$DMDPACK" cross "$OUT/$file" "$CROSS/${file%.DMD}8.DMD"
 	done
 	echo "build-mods: build id $QUILL_BUILD_ID"
-	for pair in "${SHIPPED[@]}"; do echo "build-mods: ${pair##*:} ($(wc -c < "$SHIP_DIR/${pair##*:}") bytes)"; done
+	for pair in "${SHIPPED[@]}"; do f="$(cut -d: -f2 <<< "$pair")"; echo "build-mods: $f ($(wc -c < "$SHIP_DIR/$f") bytes)"; done
 fi

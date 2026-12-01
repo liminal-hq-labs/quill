@@ -10,7 +10,6 @@
 // and list body 0x07, the selection 0x1F with focus and 0x70 without (0x70 and 0x0F in monochrome), a focused button 0x07, the
 // default button's brackets 0x7F.
 
-use quill_core::layout::Measure;
 use quill_core::store::ReadStore;
 use quill_dlg::filedlg::{
 	Entry, EntryKind, FileDlg, PlaceKind, Point, SortBy, CANCEL, LIST, LOOK_IN, NAME, NEW_FOLDER,
@@ -26,8 +25,16 @@ use quill_grid::Grid;
 
 use super::{put_label, shadow, Cursor, HOT};
 use crate::filedialog::{FileBox, Line};
+use crate::filesession::Session;
 use crate::filetext::{counts, date_text, field_window, icon_of, size_text, time_text, type_name};
-use crate::{recent, App, Scheme};
+use crate::{recent, Scheme};
+
+/// How the painters write dates and times: the country's date pattern and whether the clock shows 24 hours.
+#[derive(Copy, Clone)]
+pub(crate) struct Fmt<'a> {
+	pub date: &'a [u8],
+	pub h24: bool,
+}
 
 const CHROME: u8 = 0x70;
 const BODY: u8 = 0x07;
@@ -130,19 +137,20 @@ fn button<const R: usize>(
 /// The mnemonic's attribute on a focused (black) button.
 const HOT_FOCUSED: u8 = 0x0E;
 
-pub(super) fn draw<M: Measure + Clone, S: ReadStore + ?Sized, const ROWS: usize>(
-	app: &App<M>,
+pub(crate) fn draw<S: ReadStore + ?Sized, const ROWS: usize>(
+	sess: &Session,
 	s: &S,
 	g: &mut Grid<ROWS>,
 	rows: usize,
+	(scheme, fmt): (Scheme, Fmt<'_>),
 ) -> Option<Cursor> {
-	let dlg = app.fd.dlg.as_ref()?;
+	let dlg = &sess.dlg;
 	let kind = dlg.kind();
 	let l = Layout::new(Screen::Text(rows as u16), kind)?;
-	let roles = Roles::of(app.scheme);
+	let roles = Roles::of(scheme);
 	let d = l.dialog;
 	let focus = dlg.focus().focused();
-	let boxed = app.fd.boxed;
+	let boxed = sess.boxed;
 	let quiet = boxed != FileBox::None || dlg.new_folder().is_some();
 
 	// The frame, the title and the shadow.
@@ -169,8 +177,8 @@ pub(super) fn draw<M: Measure + Clone, S: ReadStore + ?Sized, const ROWS: usize>
 
 	look_in(g, &l, dlg, &roles, focus);
 	places(g, &l, dlg, s, &roles, focus);
-	list(g, &l, dlg, s, app, &roles, focus);
-	preview(g, &l, dlg, s, app);
+	list(g, &l, dlg, s, &fmt, &roles, focus);
+	preview(g, &l, dlg, s, &fmt);
 	bottom(g, &l, dlg, s, &roles, focus);
 	let mut cursor = None;
 	if !quiet && focus == NAME {
@@ -337,12 +345,12 @@ fn places<const R: usize, S: ReadStore + ?Sized>(
 	}
 }
 
-fn list<const R: usize, M: Measure + Clone, S: ReadStore + ?Sized>(
+fn list<const R: usize, S: ReadStore + ?Sized>(
 	g: &mut Grid<R>,
 	l: &Layout,
 	dlg: &FileDlg,
 	s: &S,
-	app: &App<M>,
+	fmt: &Fmt<'_>,
 	roles: &Roles,
 	focus: u8,
 ) {
@@ -407,7 +415,7 @@ fn list<const R: usize, M: Measure + Clone, S: ReadStore + ?Sized>(
 			EntryKind::Up => {}
 			EntryKind::Folder => {
 				put_right(g, c.size_x + c.size_w - 1, y, text::DIR_MARK, bar);
-				stamp(g, app, &e, c.date_x, y, bar);
+				stamp(g, fmt, &e, c.date_x, y, bar);
 			}
 			EntryKind::File => {
 				let mut sz = [0u8; 12];
@@ -419,7 +427,7 @@ fn list<const R: usize, M: Measure + Clone, S: ReadStore + ?Sized>(
 					sz.get(..n).unwrap_or(&[]),
 					bar,
 				);
-				stamp(g, app, &e, c.date_x, y, bar);
+				stamp(g, fmt, &e, c.date_x, y, bar);
 			}
 		}
 	}
@@ -448,28 +456,21 @@ fn list<const R: usize, M: Measure + Clone, S: ReadStore + ?Sized>(
 }
 
 /// A file's date in its column, with two-digit years.
-fn stamp<const R: usize, M: Measure + Clone>(
-	g: &mut Grid<R>,
-	app: &App<M>,
-	e: &Entry,
-	x: u16,
-	y: u16,
-	a: u8,
-) {
+fn stamp<const R: usize>(g: &mut Grid<R>, fmt: &Fmt<'_>, e: &Entry, x: u16, y: u16, a: u8) {
 	if e.date() == 0 {
 		return;
 	}
 	let mut out = [0u8; 16];
-	let n = date_text(app.fd.date_pattern(), e.date(), true, &mut out);
+	let n = date_text(fmt.date, e.date(), true, &mut out);
 	put(g, x, y, out.get(..n).unwrap_or(&[]), a, 8);
 }
 
-fn preview<const R: usize, M: Measure + Clone, S: ReadStore + ?Sized>(
+fn preview<const R: usize, S: ReadStore + ?Sized>(
 	g: &mut Grid<R>,
 	l: &Layout,
 	dlg: &FileDlg,
 	s: &S,
-	app: &App<M>,
+	fmt: &Fmt<'_>,
 ) {
 	let pane = l.preview_pane;
 	g.frame(
@@ -520,10 +521,10 @@ fn preview<const R: usize, M: Measure + Clone, S: ReadStore + ?Sized>(
 	}
 	if e.date() != 0 {
 		let mut out = [0u8; 16];
-		let n = date_text(app.fd.date_pattern(), e.date(), true, &mut out);
+		let n = date_text(fmt.date, e.date(), true, &mut out);
 		put(g, x, y + 4, out.get(..n).unwrap_or(&[]), CHROME, w);
 		let mut t = [0u8; 16];
-		let m = time_text(app.fd.h24, e.time(), &mut t);
+		let m = time_text(fmt.h24, e.time(), &mut t);
 		put(
 			g,
 			x + n as u16 + 2,

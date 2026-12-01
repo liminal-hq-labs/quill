@@ -31,6 +31,12 @@ if [ -f "$exe" ]; then
 	echo "QUILLDOS.EXE: $bytes bytes of $BUDGET ($((BUDGET - bytes)) left)"
 fi
 
+# Known bad program sizes (DOS-62): a program whose text section is exactly 456,192 or 458,240 bytes does not start under CWSDSTUB in DOSBox.
+text="$(size "$ELF" | awk 'NR == 2 { print $1 }')"
+case "$text" in
+456192 | 458240) echo "WARNING: the text section is $text bytes, a size at which the program has not started (DOS-62); add or remove 512 bytes" ;;
+esac
+
 echo
 echo "== modules (dos/dist/*.DMD against installer/budgets.toml)"
 modules=0

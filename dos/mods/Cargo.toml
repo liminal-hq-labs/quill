@@ -5,9 +5,9 @@
 # (c) Copyright 2026 Liminal HQ, Scott Morris
 # SPDX-License-Identifier: Apache-2.0 OR MIT
 #
-# `quilltst` is the loader's test module; `quillpic` is the first shipped module (WP-MOD-3) and `quilldlg` joins it as its package lands (docs/plans/modules.md).
+# `quilltst` is the loader's test module; `quillpic` is the first shipped module (WP-MOD-3) and `quilldlg` (WP-MOD-4) is the dialog module (docs/plans/modules.md).
 [workspace]
-members = ["quilltst", "quillpic"]
+members = ["quilltst", "quillpic", "quilldlg"]
 resolver = "2"
 
 [workspace.package]

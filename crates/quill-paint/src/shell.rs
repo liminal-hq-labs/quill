@@ -434,7 +434,7 @@ fn over<F: Copy, M: Measure + Clone, St: Store + ?Sized>(
 	let mut ov = Overlay::default();
 	if let Some(v) = app.file_view() {
 		// The file dialog is its window and parts; a box over it (a question, a notice, the new folder's name) is the app's overlay.
-		let win = filedlg::window(v.dlg.kind(), app.dialog_off());
+		let win = filedlg::window(v.kind(), app.dialog_off());
 		dialog::draw_dialog(sf, ui, &win);
 		filedlg::draw(sf, ui, &win, &v, s, (view.widget, view.bar.map(|b| b.1)));
 		if v.covered() && app.overlay(s, &mut ov) {

@@ -30,6 +30,9 @@ WORK="$(mktemp -d "${TMPDIR:-/tmp}/quill-e2e.XXXXXX")"
 trap 'rm -rf "$WORK"' EXIT
 fail() { echo "e2e: FAIL: $*" >&2; exit 1; }
 
+# The dialog module sits beside the program (WP-MOD-4); NO_DLG=1 leaves it off, for the scenario that has none.
+put_dlg() { [ -n "${NO_DLG:-}" ] || cp "${DLG_FILE:-$HERE/dist/QUILLDLG.DMD}" "$1/"; }
+
 export DOS_ENV='QUILL_DUMP=D:\DUMP.TXT'
 export DOS_KEEP="$WORK/keep"
 # Each scenario (tests/scenarios/NAME.keys) is played into QUILLDOS.EXE through AUTOTYPE; the same file is played on the host through the
@@ -43,6 +46,7 @@ run_scenario() { # <name> <saved file on the disk or -> <golden saved file or ->
 	rm -rf "$disk" "$WORK/keep"
 	mkdir -p "$disk"
 	cp "$HERE/dist/${EXE:-QUILLDOS.EXE}" "$disk/QUILLDOS.EXE"
+	put_dlg "$disk"
 	local args=""
 	while read -r d a; do
 		case "$d" in
@@ -187,6 +191,7 @@ run_mouse_text() { # <name> <arguments> [normalise]
 		mkdir -p "$prog"
 	fi
 	cp "$HERE/dist/${EXE:-QUILLDOS.EXE}" "$prog/QUILLDOS.EXE"
+	put_dlg "$prog"
 	cp "$file" "$prog/MOUSE.TXT"
 	stage_disk "$file" "$disk"
 	cwd="$(grep '^@cwd' "$file" | sed 's/#.*//' | awk '{print $2}' | sed 's/^C:\\*//' || true)"
@@ -206,10 +211,20 @@ run_mouse_text() { # <name> <arguments> [normalise]
 		python3 "$HERE/tools/normalise-clock.py" "$WORK/$name-frames.txt" "$ROOT/tests/golden/screens/$name.frames.txt" > "$WORK/$name-norm.txt"
 		mv "$WORK/$name-norm.txt" "$WORK/$name-frames.txt"
 	fi
+	# A scenario the host cannot play (the dialog module absent) records the program's own frames the first time (E2E_RECORD=1).
+	if [ -n "${E2E_RECORD:-}" ] && [ ! -f "$ROOT/tests/golden/screens/$name.frames.txt" ]; then cp "$WORK/$name-frames.txt" "$ROOT/tests/golden/screens/$name.frames.txt"; fi
 	diff -u "$ROOT/tests/golden/screens/$name.frames.txt" "$WORK/$name-frames.txt" > "$WORK/$name.diff" || { head -60 "$WORK/$name.diff" >&2; fail "$name: the screens differ from the host's"; }
 	echo "e2e: $name: every screen matches the host's, with the keys and pointer played from a file"
 }
 run_mouse_text g8-mouse "LETTER.RTF"
+# M22: the dialog module absent or from another build (CORE-93): the name prompt, the reason on the status line, a typed name opens its file. The frames
+# are the program's own (tests/golden/screens/m22-dialog-absent.frames.txt, recorded from DOS); both runs give the same ones.
+NO_DLG=1 run_mouse_text m22-dialog-absent ""
+if [ -z "${E2E_ONLY:-}" ] || [ "$E2E_ONLY" = m22-dialog-absent-otherbuild ]; then
+	QUILL_BUILD_ID=$((QUILL_BUILD_ID + 1)) "$HERE/tools/build-mods.sh" --to "$WORK/other-dlg" > "$WORK/other-dlg.log" 2>&1 || { cat "$WORK/other-dlg.log" >&2; fail "m22: the other build's QUILLDLG.DMD was not built"; }
+	cmp -s "$WORK/other-dlg/QUILLDLG.DMD" "$HERE/dist/QUILLDLG.DMD" && fail "m22: the other build's module is the same file"
+	E2E_ONLY=m22-dialog-absent DLG_FILE="$WORK/other-dlg/QUILLDLG.DMD" run_mouse_text m22-dialog-absent ""
+fi
 # Check Spelling as You Type (tests/scenarios/m10-spell-text*.keys): `@spell` turns it on; after each step the program runs the whole scan, as
 # the host's drain does, and the misspelt words show in the screens' attributes (a red background, reverse in mono).
 run_mouse_text m10-spell-text ""
@@ -221,6 +236,7 @@ if [ -z "${E2E_ONLY:-}" ] || [ "$E2E_ONLY" = m10-spell-idle ]; then
 	rm -rf "$disk" "$WORK/keep"
 	mkdir -p "$disk"
 	cp "$HERE/dist/${EXE:-QUILLDOS.EXE}" "$disk/QUILLDOS.EXE"
+	put_dlg "$disk"
 	cp "$ROOT/tests/docs/en_ca.dic" "$disk/EN_CA.DIC"
 	printf '[Quill]\r\nAsYouType=1\r\n' > "$disk/QUILL.INI"
 	export DOS_ENV='QUILL_DUMP=D:\DUMP.TXT'
@@ -278,6 +294,7 @@ if [ -z "${E2E_ONLY:-}" ] || [ "$E2E_ONLY" = m17-autosave ]; then
 	rm -rf "$disk" "$WORK/keep"
 	mkdir -p "$disk"
 	cp "$HERE/dist/${EXE:-QUILLDOS.EXE}" "$disk/QUILLDOS.EXE"
+	put_dlg "$disk"
 	printf '[Quill]\r\nAutosaveSeconds=3\r\n' > "$disk/QUILL.INI"
 	export DOS_ENV='QUILL_DUMP=D:\DUMP.TXT'
 	export DOS_KEEP="$WORK/keep"
@@ -311,6 +328,7 @@ if [ -z "${E2E_ONLY:-}" ] || [ "$E2E_ONLY" = m17-autosave-work ]; then
 	rm -rf "$disk" "$WORK/keep"
 	mkdir -p "$disk"
 	cp "$HERE/dist/${EXE:-QUILLDOS.EXE}" "$disk/QUILLDOS.EXE"
+	put_dlg "$disk"
 	printf '[Quill]\r\nAutosaveMode=work\r\nAutosavePause=2\r\n' > "$disk/QUILL.INI"
 	export DOS_ENV='QUILL_DUMP=D:\DUMP.TXT'
 	export DOS_KEEP="$WORK/keep"
@@ -353,6 +371,7 @@ run_gfx_scenario() { # <label> <machine> <arguments> <16|256> [scenario, default
 	rm -rf "$disk" "$WORK/keep"
 	mkdir -p "$disk"
 	cp "$HERE/dist/${EXE:-QUILLDOS.EXE}" "$disk/QUILLDOS.EXE"
+	put_dlg "$disk"
 	cp "$ROOT/tests/fonts/QUILLTST.FNT" "$disk/QUILL.FNT"
 	local open=""
 	while read -r d a; do
@@ -399,6 +418,7 @@ run_mouse_gfx() { # <label> <machine> <arguments> <16|256> [scenario, default g8
 	rm -rf "$disk" "$WORK/keep"
 	mkdir -p "$disk"
 	cp "$HERE/dist/${EXE:-QUILLDOS.EXE}" "$disk/QUILLDOS.EXE"
+	put_dlg "$disk"
 	# MODULE_FILE is the picture module this run has beside the program (none when unset); SUMS_TAG names the golden of a run that has
 	# none or a refused one (`.absent`), whose frames are the grey box and the status line's message, recorded from DOS itself.
 	if [ -n "${MODULE_FILE:-}" ]; then cp "$MODULE_FILE" "$disk/QUILLPIC.DMD"; fi
@@ -488,6 +508,7 @@ run_dialog_gfx() { # <label> <machine> <arguments> <16|256> <scenario>
 	rm -rf "$disk" "$WORK/keep"
 	mkdir -p "$disk/QUILL"
 	cp "$HERE/dist/${EXE:-QUILLDOS.EXE}" "$disk/QUILL/QUILLDOS.EXE"
+	put_dlg "$disk/QUILL"
 	cp "$ROOT/tests/fonts/QUILLTST.FNT" "$disk/QUILL/QUILL.FNT"
 	cp "$file" "$disk/QUILL/MOUSE.TXT"
 	stage_disk "$file" "$disk"
@@ -546,6 +567,7 @@ if [ -z "${E2E_ONLY:-}" ] || [ "$E2E_ONLY" = g6-gfx-nofont ]; then
 	rm -rf "$disk"
 	mkdir -p "$disk"
 	cp "$HERE/dist/${EXE:-QUILLDOS.EXE}" "$disk/QUILLDOS.EXE"
+	put_dlg "$disk"
 	rc=0
 	DOS_AUTOTYPE="-w 2 -p 0.3 f10 end enter" "$HERE/tools/dosrun.sh" "$disk" 'QUILLDOS.EXE /G' > "$WORK/nofont.out" || rc=$?
 	[ "$rc" = 0 ] || fail "g6-gfx-nofont: QUILLDOS.EXE exited with $rc"
