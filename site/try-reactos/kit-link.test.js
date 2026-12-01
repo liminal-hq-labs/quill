@@ -7,12 +7,15 @@
 import { describe, expect, test } from "bun:test";
 import {
 	ECHO_MS,
+	GROUPS,
+	HELLO_WAIT_MS,
 	T,
 	capsFor,
 	channelOf,
 	createLogBuffer,
 	createPoller,
 	describePc,
+	driveText,
 	fill,
 	initialSwitches,
 	offsetText,
@@ -28,6 +31,7 @@ import {
 	mixerToSlider,
 	playTracker,
 	sliderMoved,
+	shutdownReason,
 	sliderToMixer,
 	speakerVolume,
 	switchedOff,
@@ -341,5 +345,45 @@ describe("the words", () => {
 
 	test("fill puts values in {names}", () => {
 		expect(fill("{n} of {total}", { n: 1, total: 2 })).toBe("1 of 2");
+	});
+});
+
+describe("the Power and CD panels' words", () => {
+	const ready = { off: false, switchOn: true, state: "ready", hasPeer: true, canShutDown: true, waited: 100 };
+
+	test("Shut down the PC works with a ready helper that has the power module and its switch on", () => {
+		expect(shutdownReason(ready)).toBe("");
+	});
+
+	test("each way it is greyed says why, in one line", () => {
+		expect(shutdownReason({ ...ready, off: true })).toBe(T.shutdownOff);
+		expect(shutdownReason({ ...ready, switchOn: false })).toBe(T.shutdownSwitchOff);
+		expect(shutdownReason({ ...ready, canShutDown: false })).toBe(T.shutdownNoModule);
+		expect(shutdownReason({ ...ready, state: "waiting", hasPeer: false })).toBe(T.shutdownWaiting);
+		expect(shutdownReason({ ...ready, state: "waiting", hasPeer: false, waited: HELLO_WAIT_MS })).toBe(T.shutdownNoHelper);
+		expect(shutdownReason({ ...ready, state: "mismatch", hasPeer: true })).toBe(T.shutdownNoHelper);
+	});
+
+	test("the switch outranks a missing hello, and the PC being off outranks both", () => {
+		expect(shutdownReason({ ...ready, state: "waiting", hasPeer: false, switchOn: false })).toBe(T.shutdownSwitchOff);
+		expect(shutdownReason({ ...ready, off: true, switchOn: false })).toBe(T.shutdownOff);
+	});
+
+	test("the visitor's reasons use no machinery words", () => {
+		for (const text of [T.shutdownWaiting, T.shutdownNoHelper, T.shutdownNoModule, T.shutdownSwitchOff, T.shutdownOff, T.shutdownHint, T.insertHint, T.ejectEmpty, T.inserted, T.driveKit]) {
+			expect(text).not.toMatch(/guest|bridge|manifest|credit/i);
+		}
+	});
+
+	test("the drive's line", () => {
+		expect(driveText("empty")).toBe("Empty");
+		expect(driveText("inserting")).toBe("Inserting…");
+		expect(driveText("kit")).toBe("Host Link Kit CD in drive D:");
+		expect(driveText("other")).toBe("A CD is in drive D:");
+		expect(driveText("nonsense")).toBe("Empty");
+	});
+
+	test("the four switches carry the settings' words", () => {
+		expect(GROUPS.map((group) => T.groups[group.key])).toEqual(["Share the clipboard", "Play sound through the page", "Send its system details and log", "Shut down from the page"]);
 	});
 });

@@ -8,7 +8,7 @@
 // The ?v= is the first 8 hex of the module's SHA-256; tools/stamp-web.py keeps it current (SITE-14).
 import { attachAc97, isAc97State, micReason } from "./lib/ac97.js?v=e45d5443";
 // kit: begin
-import * as kit from "./kit.js?v=1e9363ff";
+import * as kit from "./kit.js?v=8c312c36";
 // kit: end
 
 const STORE = "quill-try-reactos-sound";

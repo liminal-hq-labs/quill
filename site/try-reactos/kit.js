@@ -1,5 +1,5 @@
-// The Host Link Kit's page side, as far as the sound card goes: the Audio row in Diagnostics (what the guest chose, what the card took, what the
-// output played and where the guest's own volume stands, read from the card's registers) and the "Muted in the PC" badge beside the Sound button.
+// The Host Link Kit's page side, as far as the sound card goes: the Audio row in the debug view (what the guest chose, what the card took, what the
+// output played and where the guest's own volume stands, read from the card's registers) and the Sound panel's line about the PC having muted its own sound.
 // sound.js hands over the card's handle; nothing here talks to the guest, and nothing leaves the tab (SITE-122, SITE-123).
 //
 // (c) Copyright 2026 Liminal HQ, Scott Morris
@@ -10,8 +10,12 @@ export const AUDIO_REFRESH_MS = 500;
 /** The badge stays up this long after the card last played, so a short sound that ended is still explained. */
 export const PLAYED_WITHIN_MS = 2000;
 
-export const BADGE_TEXT = "Muted in the PC";
-export const BADGE_HINT = "The PC has muted its own sound: open its Volume Control (the speaker in the taskbar, or Control Panel > Sounds and Audio Devices) to unmute";
+export const BADGE_TEXT = "The PC has muted its own sound.";
+/** What follows the line when the helper can set the volume (the line is then the button, `data-unmute="on"`), and when only the visitor can. */
+export const BADGE_ACTION = "Unmute the PC";
+export const BADGE_MANUAL = "Open Volume Control in the PC to unmute it.";
+export const BADGE_HINT = "Select to unmute the PC's sound.";
+export const BADGE_MANUAL_HINT = "The PC has muted its own sound: open its Volume Control (the speaker in the taskbar, or Control Panel > Sounds and Audio Devices) to unmute it.";
 
 const NUMBER = new Intl.NumberFormat("en-CA");
 
@@ -95,8 +99,9 @@ let timer = null;
 let busy = false;
 const tracker = playTracker();
 
+// The debug view is open when its panel is and the view itself is not hidden (a visitor's page keeps it hidden).
 function open() {
-	return Boolean(env.diag) && env.diag.open;
+	return Boolean(env.diag) && env.diag.open && !(env.view && env.view.hidden);
 }
 
 function setRow(text) {
@@ -108,9 +113,10 @@ function drawBadge() {
 	const stats = handle ? handle.stats() : null;
 	tracker.observe(stats, env.now());
 	const show = Boolean(handle) && badgeVisible(handle.codec(), tracker.recent(env.now()));
+	const button = Boolean(env.badge.dataset) && env.badge.dataset.unmute === "on";
 	env.badge.hidden = !show;
-	env.badge.textContent = show ? BADGE_TEXT : "";
-	env.badge.title = show ? BADGE_HINT : "";
+	env.badge.textContent = show ? BADGE_TEXT + " " + (button ? BADGE_ACTION : BADGE_MANUAL) : "";
+	env.badge.title = show ? (button ? BADGE_HINT : BADGE_MANUAL_HINT) : "";
 }
 
 async function drawRow() {
@@ -153,6 +159,7 @@ export function attachCard(card, deps = {}) {
 	const doc = deps.document || document;
 	env = {
 		diag: doc.querySelector("[data-diag]"),
+		view: doc.querySelector("[data-debug]"),
 		row: doc.querySelector("[data-audio-readout] dd"),
 		badge: doc.querySelector("[data-sound-badge]"),
 		setInterval: deps.setInterval || ((fn, ms) => setInterval(fn, ms)),
@@ -162,6 +169,12 @@ export function attachCard(card, deps = {}) {
 	handle = card;
 	tracker.reset();
 	if (env.diag) env.diag.addEventListener("toggle", onToggle);
+	// Showing the debug view opens nothing by itself, so its `hidden` is watched too.
+	const Observer = deps.MutationObserver || globalThis.MutationObserver;
+	if (env.view && Observer) {
+		env.watch = new Observer(onToggle);
+		env.watch.observe(env.view, { attributes: true, attributeFilter: ["hidden"] });
+	}
 	sync();
 	drawBadge();
 }
@@ -170,6 +183,7 @@ export function attachCard(card, deps = {}) {
 export function detachCard() {
 	if (!env) return;
 	if (env.diag) env.diag.removeEventListener("toggle", onToggle);
+	if (env.watch) env.watch.disconnect();
 	handle = null;
 	sync();
 	drawBadge();

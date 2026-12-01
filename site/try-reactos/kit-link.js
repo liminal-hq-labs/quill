@@ -1,13 +1,16 @@
-// The page's Host Link Kit glue: what the PC's helper says about its sound, system and power (Diagnostics) and the buttons that act on it. host-link.js hands over
-// the link and the emulator; the sound card is read through window.tryReactos.soundHandle when it is there. Nothing is asked or kept and no timer runs while
-// the panel is closed, and nothing leaves the tab (SITE-124, SITE-125, SITE-127, SITE-128). The rules are in kit-rules.js.
+// The page's Host Link Kit glue: what the PC's helper says about its sound, system and power, and the controls that act on it. It draws into slots the page
+// already has: Shut down the PC into the Power panel ([data-kit-power]), the drive and its two buttons into the CD panel ([data-kit-disc]), the sharing
+// switches and Keep in step into Settings ([data-kit-switches], [data-kit-step]), a line about Keep in step into the Sound panel ([data-kit-sound]), and the
+// PC's own rows and the test sound into the debug view ([data-kit-diag]). host-link.js hands over the link and the emulator; the sound card is read through
+// window.tryReactos.soundHandle when it is there. Nothing is asked or kept and no timer runs while the debug view is closed or hidden, and nothing leaves the
+// tab (SITE-124, SITE-125, SITE-127, SITE-128). The rules are in kit-rules.js.
 //
 // (c) Copyright 2026 Liminal HQ, Scott Morris
 // SPDX-License-Identifier: Apache-2.0 OR MIT
 
 // The ?v= is the first 8 hex of the module's SHA-256; tools/stamp-web.py keeps it current (SITE-14).
 import { hasChannel, hasFeature, hostFields, logLevelFields, parseCaps, parseDevices, parseLogLine, parseMixer, parsePlayed, parsePowerEnding, parseSysInfo, parseWatch, playFields, powerRequest, setFields, statsFields, SYS_GET } from "./vendor/v86-host-link/host-link.js?v=0d03ac0f";
-import { T, badgeVisible, codecWrite, createLogBuffer, createPoller, createStep, describePc, fill, hostOutput, mixerMessage, playTracker, sliderMoved, speakerVolume, switchBoard, switchedOff, switchedOn, systemLines, unmuteRequest, GROUPS } from "./kit-rules.js?v=3b6928a0";
+import { T, HELLO_WAIT_MS, codecWrite, createLogBuffer, createPoller, createStep, describePc, driveText, fill, hostOutput, mixerMessage, shutdownReason, sliderMoved, speakerVolume, switchBoard, switchedOff, switchedOn, systemLines, unmuteRequest, GROUPS } from "./kit-rules.js?v=a7bac210";
 
 const KIT_ISO = new URL("./vendor/v86-host-link/kit/hostlink-kit.iso", import.meta.url);
 const STATS_MS = 500;
@@ -17,6 +20,39 @@ const el = (tag, props = {}, ...children) => {
 	node.append(...children);
 	return node;
 };
+// The player's icons are a sprite in the page (player.js); an item names one and gets the same svg the page's own buttons have.
+const icon = (name) => {
+	const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+	svg.setAttribute("aria-hidden", "true");
+	const use = document.createElementNS("http://www.w3.org/2000/svg", "use");
+	use.setAttribute("href", "#i-" + name);
+	svg.append(use);
+	return svg;
+};
+// An item of a panel: its icon, its name and a line of small print under it (which is also where a greyed item says why).
+const item = (iconName, label, hint) => {
+	const small = el("small", { textContent: hint });
+	const button = el("button", { type: "button", className: "qp-item" }, icon(iconName), el("span", {}, label, small));
+	return { button, small };
+};
+// A slot of the page. A page without one still works: what is drawn goes into a node that is not in the document.
+const slot = (name) => $("[data-kit-" + name + "]") || document.createElement("div");
+// A short result is said on the status line for a few seconds (a panel that is closed is not announced), unless the line has moved on by then.
+const ECHO_MS = 5000;
+let echoed = null;
+function echo(text) {
+	const line = $("[data-status]");
+	if (!line || !text) return;
+	if (!echoed || line.textContent !== echoed.text) echoed = { base: line.textContent, text: "", timer: null };
+	const mine = echoed;
+	clearTimeout(mine.timer);
+	mine.text = text;
+	line.textContent = text;
+	mine.timer = setTimeout(() => {
+		if (line.textContent === text) line.textContent = mine.base;
+		if (echoed === mine) echoed = null;
+	}, ECHO_MS);
+}
 
 let k = null; // the live state of the glue, null while no machine is attached
 
@@ -25,7 +61,6 @@ const fresh = (host, emulator) => ({
 	emulator,
 	board: null,
 	step: createStep(),
-	tracker: playTracker(),
 	pc: { devices: null, mixer: null },
 	sys: null,
 	log: createLogBuffer(200),
@@ -34,6 +69,9 @@ const fresh = (host, emulator) => ({
 	stepTimer: null,
 	watch: { open: false, at: 0, last: 0, timer: null },
 	test: null,
+	born: performance.now(),
+	// A CD named in the address (the debug form's CD URL) is in the drive from the start.
+	disc: $("[data-config] [name=cdrom]") && $("[data-config] [name=cdrom]").value ? "other" : "empty",
 	lastHost: null,
 	lastCodec: null,
 	off: false,
@@ -44,7 +82,12 @@ const fresh = (host, emulator) => ({
 
 const card = () => (window.tryReactos && window.tryReactos.soundHandle) || null;
 const slider = () => $("[data-volume]");
-const diagOpen = () => Boolean($("[data-diag]") && $("[data-diag]").open);
+// The debug view is open when its panel is and the view itself is not hidden: a visitor's page never asks the PC for its system or log.
+const diagOpen = () => {
+	const diag = $("[data-diag]");
+	const view = $("[data-debug]");
+	return Boolean(diag && diag.open && !(view && view.hidden));
+};
 
 // Whether both sides list the channel (and the helper the feature).
 function peer(channel, feature) {
@@ -91,8 +134,8 @@ function onMessage(m) {
 		if (line) k.log.push(line);
 	} else if (m.channel === "power") {
 		const ending = parsePowerEnding(m);
-		if (ending) setNote("power", T.ending[ending.kind]);
-	} else if (m.channel === "ctl" && m.op === "error" && k.pending && Number(m.fields.id) === k.pending.id) setNote("power", T.shutdownRefused);
+		if (ending) setNote("power", T.ending[ending.kind], true);
+	} else if (m.channel === "ctl" && m.op === "error" && k.pending && Number(m.fields.id) === k.pending.id) setNote("power", T.shutdownRefused, true);
 	draw();
 }
 
@@ -238,84 +281,159 @@ function shutDown() {
 	askConfirm(false);
 	if (!peer("power", "power-shutdown")) return;
 	k.pending = { id: send(...powerRequest("shutdown")) };
-	setNote("power", T.shutdownAsking);
+	setNote("power", T.shutdownAsking, true);
 	nudge(0);
 }
 
-function askConfirm(show) {
-	k.ui.confirm.hidden = !show;
-	k.ui.shutdown.hidden = show;
-	if (show) k.ui.yes.focus();
+// The confirmation takes the item's place in the panel; `focus` is whether it hands the keyboard on (not when the panel is simply closed).
+function askConfirm(show, focus = true) {
+	const { ui } = k;
+	ui.confirm.hidden = !show;
+	ui.shutdown.button.hidden = show;
+	if (focus) (show ? ui.yes : ui.shutdown.button).focus();
 }
 
 // ---- the kit CD ----
 
 async function insertCd() {
+	const mine = k;
+	mine.disc = "inserting";
 	setNote("cd", T.inserting);
+	draw();
 	try {
 		const response = await fetch(KIT_ISO);
 		if (!response.ok) throw new Error(response.status + " " + response.statusText);
-		await k.emulator.set_cdrom({ buffer: await response.arrayBuffer() });
+		await mine.emulator.set_cdrom({ buffer: await response.arrayBuffer() });
+		if (k !== mine) return;
+		mine.disc = "kit";
 		setNote("cd", T.inserted);
+		echo(T.insertedEcho);
 	} catch (error) {
-		setNote("cd", fill(T.insertFailed, { why: error.message }));
+		if (k !== mine) return;
+		mine.disc = "empty";
+		setNote("cd", fill(T.insertFailed, { why: error.message }), true);
 	}
+	draw();
 }
 
 function ejectCd() {
 	k.emulator.eject_cdrom();
-	setNote("cd", T.ejected);
+	k.disc = "empty";
+	setNote("cd", T.ejected, true);
+	draw();
 }
 
 // ---- drawing ----
 
-const setNote = (key, text) => k && (k.ui.note[key].textContent = text);
+// A note under its control; `say` also puts it on the status line, because a panel that is closed is not read out.
+function setNote(key, text, say = false) {
+	if (!k) return;
+	k.ui.note[key].textContent = text;
+	k.ui.note[key].hidden = !text;
+	if (say) echo(text);
+}
 
 function draw() {
 	if (!k) return;
 	const { ui } = k;
-	const now = performance.now();
-	const codec = card() && card().codec && card().codec();
-	if (card()) k.tracker.observe(card().stats(), now);
-	// The badge is a button when the helper can set the volume. The page's own badge is used when it has one.
+	const stats = k.host.stats();
+	// The page's own line about the PC having muted its sound (kit.js shows and hides it): a button when the helper can set the volume, words otherwise.
 	const set = peer("audio", "audio-set");
-	const badge = $("[data-sound-badge]") || ui.badge;
-	if (badge === ui.badge) badge.hidden = !badgeVisible(codec, k.tracker.recent(now));
-	badge.classList.toggle("kit-badge--button", set);
-	badge.setAttribute("role", set ? "button" : "status");
-	badge.tabIndex = set ? 0 : -1;
-	ui.shutdown.disabled = k.off || !peer("power", "power-shutdown");
-	ui.shutdown.title = ui.shutdown.disabled && !k.off ? T.shutdownNeeds : "";
-	ui.insert.disabled = ui.eject.disabled = k.off;
-	if (!diagOpen()) return;
-	ui.pc.textContent = describePc(k.pc.devices, k.pc.mixer);
+	const badge = $("[data-sound-badge]");
+	if (badge) {
+		badge.dataset.unmute = set ? "on" : "off";
+		badge.setAttribute("role", set ? "button" : "status");
+		badge.tabIndex = set ? 0 : -1;
+	}
+	// Power: greyed with the reason in the item's small print.
+	const reason = shutdownReason({
+		off: k.off,
+		switchOn: !k.board || k.board.switches.power,
+		state: stats.state,
+		hasPeer: Boolean(stats.peer),
+		canShutDown: peer("power", "power-shutdown"),
+		waited: performance.now() - k.born,
+	});
+	ui.shutdown.button.disabled = Boolean(reason);
+	ui.shutdown.small.textContent = reason || T.shutdownHint;
+	if (reason && !ui.confirm.hidden) askConfirm(false, false);
+	// The CD drive.
+	ui.drive.textContent = driveText(k.disc);
+	ui.driveDot.dataset.tone = k.disc === "kit" || k.disc === "other" ? "ok" : "";
+	ui.insert.button.disabled = k.off || k.disc === "inserting";
+	ui.insert.small.textContent = k.off ? T.off : T.insertHint;
+	ui.eject.button.disabled = k.off || k.disc === "empty" || k.disc === "inserting";
+	ui.eject.small.textContent = !k.off && (k.disc === "empty" || k.disc === "inserting") ? T.ejectEmpty : "";
+	// The switches wait for the PC to say hello.
+	const ready = stats.state === "ready";
+	if (k.board) for (const group of GROUPS) ((ui.boxes[group.key].checked = k.board.switches[group.key]), (ui.boxes[group.key].disabled = !ready));
 	const usable = Boolean(card() && slider() && set && k.pc.mixer && k.pc.mixer.lines > 0);
 	ui.step.disabled = !usable;
 	if (!usable && k.step.on) ((ui.step.checked = false), setStep(false));
-	ui.note.step.textContent = usable ? (k.step.on ? T.stepOn : "") : !set ? T.stepNoHelper : k.pc.mixer ? T.stepNoMixer : "";
+	ui.note.step.textContent = usable ? "" : !set ? T.stepNoHelper : k.pc.mixer ? T.stepNoMixer : "";
+	ui.note.step.hidden = !ui.note.step.textContent;
+	ui.soundNote.textContent = k.step.on ? T.stepOn : "";
+	ui.soundNote.hidden = !k.step.on;
+	if (!diagOpen()) return;
+	ui.pc.textContent = describePc(k.pc.devices, k.pc.mixer);
 	ui.test.disabled = !(card() && peer("audio", "audio-play"));
 	if (!k.test && ui.test.disabled) ui.note.test.textContent = T.testNeeds;
-	ui.system.textContent = k.sys ? systemLines(k.sys).join("; ") : peer("sys") || !k.host.stats().peer ? T.waiting : T.noSys;
+	ui.system.textContent = k.sys ? systemLines(k.sys).join("; ") : peer("sys") || !stats.peer ? T.waiting : T.noSys;
 	ui.log.textContent = k.log.text(k.level) || T.noLog;
 	ui.log.scrollTop = ui.log.scrollHeight;
-	for (const group of GROUPS) ui.boxes[group.key].checked = k.board.switches[group.key];
 }
 
 function build() {
 	const ui = k.ui;
 	const btn = (text, cls = "button button--alt") => el("button", { type: "button", className: cls, textContent: text });
 	const note = (props = {}) => el("span", { className: "kit-note", role: "status", ...props });
-	ui.note = { power: note(), cd: note(), step: note({ role: null }), test: note() };
-	ui.badge = el("button", { type: "button", className: "kit-badge", textContent: T.badge, title: T.badgeTitle, hidden: true });
-	ui.shutdown = btn(T.shutdown);
+	const block = (props = {}) => el("p", { className: "qp-note", hidden: true, ...props });
+	ui.note = { power: block({ role: "status" }), cd: block({ role: "status" }), step: block(), test: note() };
+	ui.soundNote = block();
+
+	// Power: Shut down the PC, with its confirmation in its place.
+	ui.shutdown = item("power", T.shutdown, T.shutdownHint);
 	ui.yes = btn(T.shutdownYes, "button");
 	const no = btn(T.shutdownNo);
-	ui.confirm = el("span", { className: "kit-confirm", hidden: true }, T.shutdownConfirm + " ", ui.yes, no);
-	ui.insert = btn(T.insert);
-	ui.eject = btn(T.eject);
-	const bar = $("[data-kit-bar]");
-	bar.replaceChildren(ui.badge, ui.shutdown, ui.confirm, ui.note.power, ui.insert, ui.eject, ui.note.cd);
-	bar.hidden = false;
+	ui.confirm = el("div", { className: "kit-confirm", role: "group", ariaLabel: T.shutdown, hidden: true }, el("p", { textContent: T.shutdownConfirm }), el("div", { className: "kit-confirm-actions" }, ui.yes, no));
+	ui.undoSlots = [];
+	const power = slot("power");
+	power.replaceChildren(ui.shutdown.button, ui.confirm, ui.note.power);
+
+	// The CD: the drive's line, then the two buttons, then what to do next. The panel's fallback line (no helper for the drive) steps aside.
+	ui.driveDot = el("span", { className: "qp-dot", ariaHidden: "true" });
+	ui.drive = el("span", { textContent: driveText(k.disc) });
+	ui.insert = item("disc", T.insert, T.insertHint);
+	ui.eject = item("eject", T.eject, "");
+	const disc = slot("disc");
+	const fallback = disc.querySelector(".qp-note");
+	if (fallback) {
+		fallback.hidden = true;
+		ui.undoSlots.push(() => (fallback.hidden = false));
+	}
+	ui.driveLine = el("p", { className: "qp-state", role: "status" }, ui.driveDot, ui.drive);
+	ui.driveBox = el("div", { className: "kit-disc" }, ui.driveLine, ui.insert.button, ui.eject.button, ui.note.cd);
+	disc.prepend(ui.driveBox);
+	ui.undoSlots.push(() => ui.driveBox.remove());
+
+	// Settings: the four things the helper may do, then Keep in step; the Sound panel says when the PC follows the slider.
+	ui.boxes = {};
+	const switches = [];
+	for (const group of GROUPS) {
+		const box = (ui.boxes[group.key] = el("input", { type: "checkbox", role: "switch", checked: true, disabled: true }));
+		switches.push(el("label", { className: "qp-switch kit-switch" }, T.groups[group.key], box));
+		box.addEventListener("change", () => {
+			k.host.setCaps(k.board.set(group.key, box.checked));
+			if (group.key === "sys") onToggle();
+			draw();
+		});
+	}
+	slot("switches").replaceChildren(...switches, el("p", { className: "qp-hint", textContent: T.switchesNote }));
+	ui.step = el("input", { type: "checkbox", role: "switch", disabled: true });
+	slot("step").replaceChildren(el("label", { className: "qp-switch kit-switch" }, T.step, ui.step), ui.note.step);
+	slot("sound").replaceChildren(ui.soundNote);
+
+	// The debug view: the PC's own rows and the test sound.
 	ui.pc = el("dd");
 	ui.system = el("dd");
 	ui.log = el("pre", { className: "kit-log", tabIndex: 0 });
@@ -323,29 +441,18 @@ function build() {
 	for (const [key, text] of Object.entries(T.levels)) level.add(new Option(text, key));
 	const copy = btn(T.copy);
 	const copied = note();
-	ui.step = el("input", { type: "checkbox", disabled: true });
 	ui.test = btn(T.test);
 	ui.test.disabled = true;
-	ui.boxes = {};
-	const switches = el("p", { className: "kit-switches" }, el("strong", { textContent: T.switches + ": " }));
-	for (const group of GROUPS) {
-		const box = (ui.boxes[group.key] = el("input", { type: "checkbox", checked: true }));
-		switches.append(el("label", {}, box, " " + T.groups[group.key] + " "));
-		box.addEventListener("change", () => {
-			k.host.setCaps(k.board.set(group.key, box.checked));
-			if (group.key === "sys") onToggle();
-			draw();
-		});
-	}
 	const rows = el("dl", { className: "diag-readout" }, el("dt", { textContent: T.pcSound }), ui.pc, el("dt", { textContent: T.system }), ui.system, el("dt", { textContent: T.log }), el("dd", {}, ui.log, level, copy, copied));
 	ui.diag = $("[data-kit-diag]");
-	ui.diag.replaceChildren(rows, switches, el("p", {}, el("label", {}, ui.step, " " + T.step + " "), ui.note.step), el("p", {}, ui.test, ui.note.test));
+	ui.diag.replaceChildren(rows, el("p", {}, ui.test, ui.note.test));
 	ui.diag.hidden = false;
+
 	ui.yes.addEventListener("click", shutDown);
 	no.addEventListener("click", () => askConfirm(false));
-	ui.shutdown.addEventListener("click", () => askConfirm(true));
-	ui.insert.addEventListener("click", insertCd);
-	ui.eject.addEventListener("click", ejectCd);
+	ui.shutdown.button.addEventListener("click", () => askConfirm(true));
+	ui.insert.button.addEventListener("click", insertCd);
+	ui.eject.button.addEventListener("click", ejectCd);
 	ui.step.addEventListener("change", () => setStep(ui.step.checked));
 	ui.test.addEventListener("click", startTest);
 	level.addEventListener("change", () => {
@@ -363,10 +470,18 @@ function build() {
 		}
 	});
 	const onBadge = () => peer("audio", "audio-set") && send("audio", "set", setFields(unmuteRequest(card() && card().codec())));
-	for (const node of [ui.badge, $("[data-sound-badge]")]) {
-		if (!node) continue;
-		node.addEventListener("click", onBadge);
-		node.addEventListener("keydown", (e) => (e.key === "Enter" || e.key === " ") && (e.preventDefault(), onBadge()));
+	const badge = $("[data-sound-badge]");
+	if (badge) {
+		badge.addEventListener("click", onBadge);
+		badge.addEventListener("keydown", (e) => (e.key === "Enter" || e.key === " ") && (e.preventDefault(), onBadge()));
+		ui.undoSlots.push(() => (badge.removeEventListener("click", onBadge), delete badge.dataset.unmute));
+	}
+	// A confirmation left open does not wait in a panel that was closed.
+	const panel = power.closest('[role="dialog"]');
+	if (panel && typeof MutationObserver === "function") {
+		const watch = new MutationObserver(() => panel.hidden && !ui.confirm.hidden && askConfirm(false, false));
+		watch.observe(panel, { attributes: true, attributeFilter: ["hidden"] });
+		ui.undoSlots.push(() => watch.disconnect());
 	}
 }
 
@@ -380,6 +495,15 @@ export function attach(host, emulator) {
 	k.poll = createPoller(askSys, { setInterval: (...a) => setInterval(...a), clearInterval: (...a) => clearInterval(...a) });
 	const diag = $("[data-diag]");
 	diag.addEventListener("toggle", onToggle);
+	// The debug view can be shown after the start ("Show the details" on the cover), which opens nothing by itself.
+	const view = $("[data-debug]");
+	if (view && typeof MutationObserver === "function") {
+		const watch = new MutationObserver(onToggle);
+		watch.observe(view, { attributes: true, attributeFilter: ["hidden"] });
+		k.undo.push(() => watch.disconnect());
+	}
+	// Until the PC has said hello, "waiting" is the answer; after this long it is "no helper".
+	k.undo.push(setTimeout(draw, HELLO_WAIT_MS + 50));
 	if (slider()) slider().addEventListener("input", onSlider);
 	host.on("message", onMessage);
 	// The panel can be open before the helper has said hello (the visitor opened Diagnostics, then pressed Start or Reset): the first look at it
@@ -407,9 +531,9 @@ export function detach() {
 	if (k.stepTimer !== null) clearInterval(k.stepTimer);
 	if (k.watch.timer !== null) clearInterval(k.watch.timer);
 	if (k.test) clearInterval(k.test.timer);
-	const bar = $("[data-kit-bar]");
+	for (const undo of k.ui.undoSlots || []) undo();
+	for (const name of ["power", "switches", "step", "sound"]) $("[data-kit-" + name + "]")?.replaceChildren();
 	const diag = $("[data-kit-diag]");
-	if (bar) ((bar.hidden = true), bar.replaceChildren());
 	if (diag) ((diag.hidden = true), diag.replaceChildren());
 	k = null;
 	if (window.tryReactos) window.tryReactos.kitLink = null;

@@ -5,7 +5,7 @@
 // SPDX-License-Identifier: Apache-2.0 OR MIT
 
 import { describe, expect, test } from "bun:test";
-import { andList, attachCard, AUDIO_REFRESH_MS, badgeVisible, BADGE_TEXT, count, describeAudio, describeVolume, detachCard, level, pcMuted, playTracker, PLAYED_WITHIN_MS, shouldRefresh, update } from "./kit.js";
+import { andList, attachCard, AUDIO_REFRESH_MS, badgeVisible, BADGE_ACTION, BADGE_MANUAL, BADGE_TEXT, count, describeAudio, describeVolume, detachCard, level, pcMuted, playTracker, PLAYED_WITHIN_MS, shouldRefresh, update } from "./kit.js";
 
 const line = (left, right = left, muted = false) => ({ raw: 0, left, right, muted });
 const codec = (over = {}) => ({ master: line(100), pcm: line(100), record: line(0), mic: line(0, 0, true), recordSelect: line(0), rate: 22050, vra: true, ...over });
@@ -98,7 +98,7 @@ describe("the refresh gate", () => {
 });
 
 // A page of two elements and a panel, and timers that only count.
-function fakePage(open) {
+function fakePage(open, { view = null } = {}) {
 	const listeners = [];
 	const diag = {
 		open,
@@ -106,9 +106,9 @@ function fakePage(open) {
 		removeEventListener: (type, fn) => listeners.splice(0, listeners.length, ...listeners.filter(([t, f]) => t !== type || f !== fn)),
 	};
 	const row = { textContent: "off" };
-	const badge = { hidden: true, textContent: "", title: "" };
+	const badge = { hidden: true, textContent: "", title: "", dataset: {} };
 	const doc = {
-		querySelector: (selector) => ({ "[data-diag]": diag, "[data-audio-readout] dd": row, "[data-sound-badge]": badge })[selector] ?? null,
+		querySelector: (selector) => ({ "[data-diag]": diag, "[data-debug]": view, "[data-audio-readout] dd": row, "[data-sound-badge]": badge })[selector] ?? null,
 	};
 	const timers = new Map();
 	let next = 1;
@@ -146,9 +146,49 @@ describe("the panel and the badge", () => {
 		expect(page.row.textContent).toBe("off while the panel is closed");
 		expect(card.sinkCalls).toBe(0);
 		expect(page.badge.hidden).toBe(false);
-		expect(page.badge.textContent).toBe(BADGE_TEXT);
+		expect(page.badge.textContent).toBe(BADGE_TEXT + " " + BADGE_MANUAL);
 		expect(page.badge.title).toContain("Volume Control");
 		detachCard();
+	});
+
+	test("the line offers Unmute the PC only when the page says the helper can set the volume", () => {
+		const page = fakePage(false);
+		page.badge.dataset.unmute = "on";
+		const card = fakeCard();
+		attachCard(card, page.deps);
+		expect(page.badge.textContent).toBe(BADGE_TEXT + " " + BADGE_ACTION);
+		expect(page.badge.title).not.toContain("Volume Control");
+		page.badge.dataset.unmute = "off";
+		update();
+		expect(page.badge.textContent).toBe(BADGE_TEXT + " " + BADGE_MANUAL);
+		detachCard();
+	});
+
+	test("a panel that is open inside a hidden debug view is closed: no timer until the view is shown", () => {
+		const view = { hidden: true };
+		let observed = null;
+		class FakeObserver {
+			constructor(fn) {
+				this.fn = fn;
+				observed = this;
+			}
+			observe() {}
+			disconnect() {
+				this.gone = true;
+			}
+		}
+		const page = fakePage(true, { view });
+		attachCard(fakeCard(), { ...page.deps, MutationObserver: FakeObserver });
+		expect(page.timers.size).toBe(0);
+		expect(page.row.textContent).toBe("off while the panel is closed");
+		view.hidden = false;
+		observed.fn();
+		expect(page.timers.size).toBe(1);
+		view.hidden = true;
+		observed.fn();
+		expect(page.timers.size).toBe(0);
+		detachCard();
+		expect(observed.gone).toBe(true);
 	});
 
 	test("opening starts one timer at twice a second and closing stops it", async () => {
