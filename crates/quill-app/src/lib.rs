@@ -29,6 +29,7 @@ mod find;
 pub mod flow;
 mod form;
 pub mod idle;
+mod ini_file;
 pub mod mouse;
 mod native;
 mod overlay;
@@ -37,7 +38,6 @@ pub mod picture_geom;
 pub mod platform;
 mod pointer;
 mod print;
-pub mod recent;
 #[cfg(feature = "text-recovery")]
 mod recover_box;
 pub mod recovery;
@@ -76,10 +76,14 @@ pub use paint::{
 pub use pointer::Grain;
 pub use quill_spell::{Candidate, Suggestions};
 
+pub use ini_file::IniFile;
 pub use quill_input::{Dir, Key};
 pub use quill_menu::{
 	command_for_id, command_id, commands, label, numbered, Command, COMMAND_BASE,
 };
+use quill_settings::keys;
+pub use quill_settings::recent;
+pub use quill_settings::Profile;
 
 /// The attribute scheme of text mode.
 #[derive(Copy, Clone, Debug, PartialEq, Eq)]
@@ -807,18 +811,18 @@ impl<M: Measure + Clone> App<M> {
 	pub fn each_setting(&self, mut f: impl FnMut(&[u8], &[u8], &[u8])) {
 		let sec = self.recent_section.as_bytes();
 		for (i, name) in self.recent.iter().enumerate() {
-			f(sec, &[b'F', b'i', b'l', b'e', b'1' + i as u8], name);
+			f(sec, &keys::recent_file(i), name);
 		}
 		if self.spell.lang != 0 {
-			f(b"Quill", b"Language", &[b'0' + self.spell.lang]);
+			f(keys::QUILL, keys::LANGUAGE, &[b'0' + self.spell.lang]);
 		}
 		f(
-			b"Quill",
-			b"AsYouType",
+			keys::QUILL,
+			keys::AS_YOU_TYPE,
 			if self.spell.live.on { b"1" } else { b"0" },
 		);
 		if !self.last_folder().is_empty() {
-			f(b"Quill", b"Folder", self.last_folder());
+			f(keys::QUILL, keys::FOLDER, self.last_folder());
 		}
 		self.rcv_each_setting(&mut f);
 		let mut digits = [0u8; 4];
@@ -832,8 +836,8 @@ impl<M: Measure + Clone> App<M> {
 			v /= 10;
 		}
 		f(
-			b"Quill",
-			b"Zoom",
+			keys::QUILL,
+			keys::ZOOM,
 			if self.zoom == 0 {
 				b"Width"
 			} else {
@@ -841,16 +845,16 @@ impl<M: Measure + Clone> App<M> {
 			},
 		);
 		if self.blink_steady {
-			f(b"Quill", b"Blink", b"0");
+			f(keys::QUILL, keys::BLINK, b"0");
 		}
 		for (name, bit) in [
-			(&b"Toolbar"[..], 1u8),
-			(b"Ruler", 2),
-			(b"StatusBar", 4),
-			(b"FormattingBar", 8),
+			(keys::TOOLBAR, 1u8),
+			(keys::RULER, 2),
+			(keys::STATUS_BAR, 4),
+			(keys::FORMATTING_BAR, 8),
 		] {
 			f(
-				b"Quill",
+				keys::QUILL,
 				name,
 				if self.chrome & bit != 0 { b"1" } else { b"0" },
 			);
@@ -867,20 +871,20 @@ impl<M: Measure + Clone> App<M> {
 		}
 		let is = |k: &[u8]| key.eq_ignore_ascii_case(k);
 		#[cfg(feature = "text-file-dialog")]
-		if is(b"DocFolder") {
+		if is(keys::DOC_FOLDER) {
 			self.set_doc_folder(value);
 			return;
 		}
-		if is(b"Language") {
+		if is(keys::LANGUAGE) {
 			self.spell.lang = value.first().map_or(0, |b| b.saturating_sub(b'0').min(2));
-		} else if is(b"AsYouType") {
+		} else if is(keys::AS_YOU_TYPE) {
 			self.set_spell_live(value.first() != Some(&b'0'));
-		} else if is(b"Zoom") {
+		} else if is(keys::ZOOM) {
 			self.zoom = parse_zoom(value);
-		} else if is(b"Blink") {
+		} else if is(keys::BLINK) {
 			self.blink_steady = value.first() == Some(&b'0');
 		} else if self.rcv_apply_setting(key, value) {
-		} else if is(b"Folder") {
+		} else if is(keys::FOLDER) {
 			let n = value.len().min(NAME_MAX);
 			if let (Some(d), Some(sv)) = (self.folder.get_mut(..n), value.get(..n)) {
 				d.copy_from_slice(sv);
@@ -888,10 +892,10 @@ impl<M: Measure + Clone> App<M> {
 			self.folder_len = n;
 		} else {
 			for (name, bit) in [
-				(&b"Toolbar"[..], 1u8),
-				(b"Ruler", 2),
-				(b"StatusBar", 4),
-				(b"FormattingBar", 8),
+				(keys::TOOLBAR, 1u8),
+				(keys::RULER, 2),
+				(keys::STATUS_BAR, 4),
+				(keys::FORMATTING_BAR, 8),
 			] {
 				if is(name) {
 					if value.first() == Some(&b'0') {
@@ -906,23 +910,7 @@ impl<M: Measure + Clone> App<M> {
 
 	/// Reads `QUILL.INI` through `f`; a missing file is fine.
 	pub fn load_settings<F: Files>(&mut self, f: &mut F) {
-		let Some(mut r) = f.open(b"QUILL.INI") else {
-			return;
-		};
-		let mut buf = [0u8; 1536];
-		let n = r.read(&mut buf);
-		let text = buf.get(..n).unwrap_or(&[]);
-		let mut section: &[u8] = b"";
-		for line in text.split(|b| *b == b'\n') {
-			let line = line.strip_suffix(b"\r").unwrap_or(line);
-			if let Some(name) = line.strip_prefix(b"[").and_then(|l| l.strip_suffix(b"]")) {
-				section = name;
-			} else if let Some(eq) = line.iter().position(|b| *b == b'=') {
-				if let (Some(k), Some(v)) = (line.get(..eq), line.get(eq + 1..)) {
-					self.apply_setting(section, k, v);
-				}
-			}
-		}
+		IniFile::new(f).load(self);
 	}
 
 	/// Writes `QUILL.INI` whole: the recent files, then the other settings, as the SPEC's settings file lists them. It leaves out the
@@ -933,29 +921,54 @@ impl<M: Measure + Clone> App<M> {
 
 	/// Writes the settings and then what `extra` adds, through one set of section headers.
 	pub(crate) fn write_ini<F: Files>(&self, f: &mut F, extra: &mut dyn FnMut(&mut Emit<'_>)) {
-		let Some(mut w) = f.create(b"QUILL.INI") else {
-			return;
-		};
-		let mut section: [u8; 16] = [0; 16];
-		let mut slen = usize::MAX;
-		let mut emit = |sec: &[u8], key: &[u8], value: &[u8]| {
-			if section.get(..slen) != Some(sec) {
-				let _ = w.write(b"[");
-				let _ = w.write(sec);
-				let _ = w.write(b"]\r\n");
-				slen = sec.len().min(section.len());
-				if let Some(d) = section.get_mut(..slen) {
-					d.copy_from_slice(sec.get(..slen).unwrap_or(&[]));
-				}
-			}
-			let _ = w.write(key);
-			let _ = w.write(b"=");
-			let _ = w.write(value);
-			let _ = w.write(b"\r\n");
-		};
-		self.each_setting(&mut emit);
-		extra(&mut emit);
-		f.close(w);
+		IniFile::new(f).save(self, extra);
+	}
+
+	/// Reads the settings a shell with a profile of its own keeps, one key at a time: the recent files and the editor's own keys a
+	/// profile holds. A key the profile has no value for is left as it is.
+	pub fn load_settings_from<P: Profile>(&mut self, profile: &mut P) {
+		let recent = self.recent_section.as_bytes();
+		let mut buf = [0u8; 264];
+		for i in 0..recent::RECENT_MAX {
+			let key = keys::recent_file(i);
+			self.apply_from(profile, recent, &key, &mut buf);
+		}
+		for key in [
+			keys::LANGUAGE,
+			keys::AS_YOU_TYPE,
+			keys::FOLDER,
+			keys::ZOOM,
+			keys::TOOLBAR,
+			keys::RULER,
+			keys::STATUS_BAR,
+			keys::FORMATTING_BAR,
+		] {
+			self.apply_from(profile, keys::QUILL, key, &mut buf);
+		}
+	}
+
+	fn apply_from<P: Profile>(
+		&mut self,
+		profile: &mut P,
+		section: &[u8],
+		key: &[u8],
+		buf: &mut [u8; 264],
+	) {
+		let room = buf.get_mut(..260).unwrap_or(&mut []);
+		let n = profile.get(section, key, room).min(room.len());
+		if n > 0 {
+			self.apply_setting(section, key, buf.get(..n).unwrap_or(&[]));
+		}
+	}
+
+	/// Writes the settings to a profile one key at a time, so the other sections it holds stay as they are, and takes out the recent
+	/// files that are no longer on the list.
+	pub fn save_settings_to<P: Profile>(&self, profile: &mut P) {
+		self.each_setting(|section, key, value| profile.set(section, key, Some(value)));
+		let recent = self.recent_section.as_bytes();
+		for i in self.recent.len()..recent::RECENT_MAX {
+			profile.set(recent, &keys::recent_file(i), None);
+		}
 	}
 
 	/// Sets the platform's line of the About box (the mode and the free memory).

@@ -1412,63 +1412,53 @@ fn z(text: &[u8]) -> Vec<u8> {
 	v
 }
 
-/// Reads the settings `QUILL.INI` in the Windows directory holds (the SPEC's settings file) into the editor.
-pub unsafe fn ini_load(sh: &mut Shell) {
-	let recent = z(b"Recent32");
-	let keys: [(&[u8], &[u8]); 12] = [
-		(b"Recent32", b"File1"),
-		(b"Recent32", b"File2"),
-		(b"Recent32", b"File3"),
-		(b"Recent32", b"File4"),
-		(b"Quill", b"Language"),
-		(b"Quill", b"AsYouType"),
-		(b"Quill", b"Folder"),
-		(b"Quill", b"Zoom"),
-		(b"Quill", b"Toolbar"),
-		(b"Quill", b"Ruler"),
-		(b"Quill", b"StatusBar"),
-		(b"Quill", b"FormattingBar"),
-	];
-	let _ = recent;
-	// `Blink=0` keeps the caret steady; anything else, or no key, follows the system's blink time. The shell reads it itself: it is
-	// not one of the editor's settings and is never written back.
-	let mut b = [0u8; 8];
-	let n = GetPrivateProfileStringA(
-		z(b"Quill").as_ptr(),
-		z(b"Blink").as_ptr(),
-		b"\0".as_ptr(),
-		b.as_mut_ptr(),
-		8,
-		INI.as_ptr(),
-	);
-	sh.blink.allowed = n == 0 || b[0] != b'0';
-	for (section, key) in keys {
-		let mut buf = [0u8; 264];
-		let n = GetPrivateProfileStringA(
-			z(section).as_ptr(),
-			z(key).as_ptr(),
-			b"\0".as_ptr(),
-			buf.as_mut_ptr(),
-			260,
-			INI.as_ptr(),
-		) as usize;
-		if n > 0 {
-			sh.app.apply_setting(section, key, buf.get(..n).unwrap_or(&[]));
+/// `QUILL.INI` in the Windows directory, read and written one key at a time through the profile calls, so the other sections the Win16
+/// build keeps there stay as they are.
+struct WinIni;
+
+impl quill_app::Profile for WinIni {
+	fn get(&mut self, section: &[u8], key: &[u8], out: &mut [u8]) -> usize {
+		let room = out.len().min(260);
+		// SAFETY: the names are NUL-terminated copies and `out` holds `room` bytes.
+		unsafe {
+			GetPrivateProfileStringA(
+				z(section).as_ptr(),
+				z(key).as_ptr(),
+				b"\0".as_ptr(),
+				out.as_mut_ptr(),
+				room as u32,
+				INI.as_ptr(),
+			) as usize
+		}
+	}
+
+	fn set(&mut self, section: &[u8], key: &[u8], value: Option<&[u8]>) {
+		let value = value.map(z);
+		// SAFETY: the names and the value are NUL-terminated copies; a null value deletes the key.
+		unsafe {
+			WritePrivateProfileStringA(
+				z(section).as_ptr(),
+				z(key).as_ptr(),
+				value.as_ref().map_or(null(), |v| v.as_ptr()),
+				INI.as_ptr(),
+			);
 		}
 	}
 }
 
+/// Reads the settings `QUILL.INI` in the Windows directory holds (the SPEC's settings file) into the editor.
+pub unsafe fn ini_load(sh: &mut Shell) {
+	// `Blink=0` keeps the caret steady; anything else, or no key, follows the system's blink time. The shell reads it itself: it is
+	// not one of the editor's settings and is never written back.
+	let mut b = [0u8; 8];
+	let n = quill_app::Profile::get(&mut WinIni, b"Quill", b"Blink", &mut b);
+	sh.blink.allowed = n == 0 || b[0] != b'0';
+	sh.app.load_settings_from(&mut WinIni);
+}
+
 /// Writes the editor's settings to `QUILL.INI`, one key at a time, so the other sections the Win16 build keeps there stay as they are.
 pub unsafe fn ini_save(sh: &Shell) {
-	sh.app.each_setting(|section, key, value| {
-		WritePrivateProfileStringA(z(section).as_ptr(), z(key).as_ptr(), z(value).as_ptr(), INI.as_ptr());
-	});
-	// The recent files that are no longer on the list.
-	let have = sh.app.recent_files().count();
-	for i in have..quill_app::recent::RECENT_MAX {
-		let key = alloc::format!("File{}\0", i + 1);
-		WritePrivateProfileStringA(b"Recent32\0".as_ptr(), key.as_ptr(), null(), INI.as_ptr());
-	}
+	sh.app.save_settings_to(&mut WinIni);
 }
 
 /// The text a Date field (3) or a Time field (5) shows on the screen: the system's clock as it is now, read when the field is drawn
