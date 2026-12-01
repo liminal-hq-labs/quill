@@ -649,6 +649,6 @@ mod tests {
 		assert_eq!(r.purpose, Purpose::SaveAs);
 		assert_eq!(r.name.as_deref(), Some("x.rtf"));
 		assert_eq!(r.default_filter, 1);
-		assert_eq!(r.purpose.filters().len(), 3);
+		assert_eq!(r.purpose.filters().len(), 4);
 	}
 }
