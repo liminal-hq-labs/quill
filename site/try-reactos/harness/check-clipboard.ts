@@ -353,7 +353,7 @@ try {
 		record("full-screen-picture-written-as-a-promised-png", !!fp && fp.width === 1024 && fp.height === 768 && fp.nonBlackSamples > 50, { png: fp, seconds: full ? Number(((full.resolvedAt - clickedAt) / 1000).toFixed(1)) : null, progressMidWay: mid.progress, chipMidWay: midChip, sinceKeyMs: Math.round(clickedAt - askedAt) });
 	}
 
-	// 6. A picture from the browser into the guest: a PNG on the clipboard, then the Paste into ReactOS button (the browser's async read), then Paintbrush.
+	// 6. A picture from the browser into the guest: a PNG on the clipboard, then the Paste into the PC button (the browser's async read), then Paintbrush.
 	if (wanted("image")) {
 		const pngBytes = await page.evaluate(async () => {
 			const canvas = document.createElement("canvas");
@@ -473,7 +473,7 @@ try {
 	const reads = await ev<{ reads: number; readTexts: number }>("window.__clip");
 	const foreign = requests.filter((r) => r.method !== "GET" || r.body || !r.url.startsWith(new URL(page.url()).origin));
 	record("no-network-request-carried-anything", foreign.length === 0, { requests: requests.length, notSameOriginGet: foreign.map((r) => r.method + " " + r.url), note: "the only requests are the guest disk's range reads and the page's own files" });
-	// The clipboard reads: the Paste into ReactOS button's one read (image test) and the test's own readText calls; the page makes none else.
+	// The clipboard reads: the Paste into the PC button's one read (image test) and the test's own readText calls; the page makes none else.
 	const readTimes = await ev<number[]>("window.__clip.readTimes");
 	const buttonReads = wanted("image") ? 1 : 0;
 	record("clipboard-read-only-by-gestures", reads.reads === buttonReads && reads.readTexts === 0, { reads: reads.reads, readTexts: reads.readTexts, expectedFromTheButton: buttonReads, note: "navigator.clipboard.read and readText are wrapped and counted (the test's own reads are not): the page's only read is the Paste into ReactOS button's click; the paste event reads clipboardData, which is no call", readTimes: readTimes.map((t) => Math.round(t)) });

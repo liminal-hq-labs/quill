@@ -29,6 +29,18 @@
 	var toolbar = shell ? shell.toolbar(player, { drawer: drawer }) : null;
 	var cover = shell ? shell.cover(player.querySelector("[data-stage]")) : null;
 	var statusLine = shell ? shell.status(player.querySelector("#player-status")) : null;
+	// Tips (SITE-135): one at a time once Quill runs, in this order; the wheel tip is for a mouse, the drag tip for a finger.
+	var coarse = typeof window.matchMedia === "function" && window.matchMedia("(pointer: coarse)").matches;
+	var tips = shell ? shell.tips(player.querySelector(".qp-tip"), [
+		"Select the screen to type. `F10` opens the menus.",
+		coarse ? "Drag to move Quill's pointer and tap to click. The keys row stands in for a keyboard." : "The wheel over the screen scrolls the document, not the page.",
+		"Display changes between 256 colours, 16 colours and text. It starts Quill again."
+	], "quill-try-tips") : null;
+	// Privacy is open on the first visit only.
+	try {
+		if (localStorage.getItem("quill-try-seen")) document.querySelector(".about details[open]").open = false;
+		else localStorage.setItem("quill-try-seen", "1");
+	} catch (e) {}
 	var SPEED_NOTE = "Speed applies in Capture and on touch.";
 	var speedRow = document.querySelector("[data-speed]");
 	var speedInput = document.querySelector("[data-speed-input]");
@@ -515,6 +527,7 @@
 		startButton.disabled = state !== "idle";
 		startLabel.textContent = failed ? "Try again" : state === "loading" ? "Starting…" : "Start";
 		powerMenu.hidden = !running;
+		if (tips) tips.setActive(running);
 		displayMenu.disabled = state === "loading";
 		fullButton.hidden = !running;
 		// The keys row is for a touch screen, which has no keyboard for the PC; Keys hides it.
@@ -643,6 +656,9 @@
 	startButton.addEventListener("click", start);
 	Array.prototype.forEach.call(player.querySelectorAll("[data-start-cover]"), function (button) {
 		button.addEventListener("click", start);
+	});
+	document.querySelector("[data-tips-show]").addEventListener("click", function () {
+		if (tips) tips.show();
 	});
 	restartButton.addEventListener("click", function () {
 		if (toolbar) toolbar.close(false);
