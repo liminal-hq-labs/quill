@@ -789,3 +789,11 @@ last = 4
 owner = "ci-dos-toolchain"
 status = "in use"
 source = "docs/id-ranges.toml"
+
+[[block]]
+prefix = "SITE"
+first = 130
+last = 139
+owner = "Try pages UI (WP-SITE-UI)"
+status = "reserved"
+source = "docs/plans/try-pages-ui.md"
