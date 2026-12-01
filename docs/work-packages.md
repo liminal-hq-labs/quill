@@ -15,6 +15,7 @@ Written against `origin/main` at `535470a`, with the DOS autosave branch (`feat/
 - [The common brief](#the-common-brief)
 - [Architecture packages](#architecture-packages)
 - [Editor feature packages](#editor-feature-packages)
+- [Try pages UI packages](#try-pages-ui-packages)
 - [Found while planning](#found-while-planning)
 
 ## The order at a glance
@@ -822,6 +823,23 @@ the header view (DOS). Branch feat/header-footer-dialog after WP-ED-17. Gates: G
 stack with the dialog up), G-W32, G-DISK, G-MD. Evidence in Editor features/WP-ED-19. Decisions CORE-112,
 DOS-76, W16-69, W9X-66; SPEC Headers and footers. PR: "Add the Header and Footer dialogs to every build".
 ```
+
+## Try pages UI packages
+
+The site's two try pages on one player, planned in [plans/try-pages-ui.md](plans/try-pages-ui.md) (SITE-130 to SITE-139). They touch only `site/`, the harness under `site/try-reactos/harness/`, `scripts/` and one CI job, never `crates/`, so they run beside the ARCH and ED lanes without sharing a file. At most three at once, as the builder cap allows.
+
+| Package | Plain name | Size | Starts when | Owns |
+|---|---|---|---|---|
+| WP-SITE-UI-1 | Player shell | M | Now | `site/css/player.css`, `site/js/player.js`, `scripts/player/`, `harness/player-shell.ts` |
+| WP-SITE-UI-2 | ReactOS page frame | L | WP-SITE-UI-1 merged | `site/try-reactos/index.html`, `try-reactos.css`, `try-reactos.js`, `harness/lib.ts`, `check-clean.ts`, `check-power.ts`, `shots.ts`, the cover still |
+| WP-SITE-UI-3 | DOS page on the shell | M | WP-SITE-UI-1 merged | `site/try/index.html`, `try.js`, `site/css/try.css`, the DOS harness scripts |
+| WP-SITE-UI-4 | Sound panel | S | WP-SITE-UI-2 merged | `sound.js`, `check-sound.ts`, `sound-lib.ts`, `check-mic.ts` |
+| WP-SITE-UI-5 | Clipboard panel and the link's words | M | WP-SITE-UI-2 merged | `host-link.js`, `check-clipboard.ts`; a `labels` option in v86-host-link |
+| WP-SITE-UI-6 | The PC's controls in Power, CD and Sound | M | WP-SITE-UI-2 merged | `kit-link.js`, `kit.js`, `kit-rules.js`, their tests, `check-kit-link.ts`, `check-kit-audio.ts` |
+| WP-SITE-UI-7 | Tips, Help and the folded text | S | WP-SITE-UI-2 to 6 merged | The pages' prose and tips lists |
+| WP-SITE-UI-8 | Budget gate, accessibility pass, evidence | S | WP-SITE-UI-7 merged | `scripts/check-page-weight.py`, one CI job, `harness/a11y.ts` |
+
+Finish lines, tests, what each must not touch and the owner decisions are in the plan.
 
 ## Found while planning
 
