@@ -10,6 +10,7 @@
 # colour and the status line has no message; without it the PNG is a plain grey box, the bitmap still draws, and the status line says
 # once that the picture needs QUILLPIC.DLL. A copy from another build (QUILLPICB.DLL, a clean id one number off) is refused, by the module
 # itself when the program is a development build and by the loader when it is a release build: the same grey box and message.
+# QUILL_PICMOD_SIZE=1024x768 takes wider screenshots and counts nothing.
 # Needs wine, Xvfb, xdotool, ImageMagick and Pillow; exits 0 with a note when they are missing. Uses its own display (QUILL_PICMOD_DISPLAY, default :177) and its own WINEPREFIX. Local only.
 set -euo pipefail
 . "$(dirname "${BASH_SOURCE[0]}")/lib-dist.sh"
@@ -39,7 +40,8 @@ cleanup() {
 trap cleanup EXIT
 fail() { echo "wine-pic-module: FAIL: $*" >&2; exit 1; }
 [ -d "$WINEPREFIX/drive_c" ] || wineboot --init > /dev/null 2>&1 || true
-Xvfb "$DISPLAY" -screen 0 640x480x24 > /dev/null 2>&1 &
+SIZE="${QUILL_PICMOD_SIZE:-640x480}"
+Xvfb "$DISPLAY" -screen 0 "${SIZE}x24" > /dev/null 2>&1 &
 XPID=$!
 sleep 2
 
@@ -84,6 +86,12 @@ try() { # mode: present, absent or other
 	looks "$WORK/$mode.png"
 }
 
+# QUILL_PICMOD_SIZE=1024x768 (say) only takes the three screenshots, wide enough to read the whole message; the counts are for 640 by 480.
+if [ "$SIZE" != 640x480 ]; then
+	for mode in present absent other; do try "$mode" > /dev/null; done
+	echo "wine-pic-module: screenshots at $SIZE taken (nothing counted)"
+	exit 0
+fi
 read -r colour dark <<< "$(try present)"
 echo "wine-pic-module: present: $colour colourful pixels in the PNG's box, $dark dark pixels in the message pane"
 [ "$colour" -gt 200 ] || fail "with QUILLPIC.DLL beside it the PNG did not draw"
