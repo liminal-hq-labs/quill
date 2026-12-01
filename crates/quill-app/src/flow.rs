@@ -377,7 +377,7 @@ impl<M: quill_core::layout::Measure + Clone> App<M> {
 					.position(|k| e.eq_ignore_ascii_case(k))
 			})
 			// A text file opened as UTF-8 starts on the UTF-8 type, which shares the extension.
-			.map(|i| if i == 2 && self.fmt == 3 { 3 } else { i })
+			.map(|i| if i == 2 && self.is_utf8_text() { 3 } else { i })
 			.unwrap_or(0);
 		SaveAsStart {
 			folder: self.last_folder(),

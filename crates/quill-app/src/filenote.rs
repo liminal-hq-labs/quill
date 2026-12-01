@@ -60,7 +60,7 @@ impl<M: Measure + Clone> App<M> {
 	/// Puts the words with the ids `ids` one after another on the status line, after `number` when it is given.
 	fn say_words<S: ReadStore + ?Sized>(&mut self, s: &S, number: Option<u32>, ids: &[u8]) {
 		self.msg.clear();
-		let mut text = [0u8; 56];
+		let mut text = [0u8; 72];
 		if let Some(n) = number {
 			self.msg.push_dec(n);
 		}
