@@ -1054,7 +1054,7 @@ pub fn read<S: Store + ?Sized, R: Source>(doc: &mut Doc, s: &mut S, r: &mut R) -
 		return Err(FormatError::BadFile);
 	}
 	let n = doc.body.len();
-	if n == 0 || doc.body.read_byte(s, n - 1) != Some(0x0D) {
+	if n == 0 || !doc.body.ends_with_mark(s) {
 		return Err(FormatError::BadFile);
 	}
 	for k in StoryKind::ALL {

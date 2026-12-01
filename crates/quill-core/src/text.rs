@@ -566,7 +566,8 @@ impl<const PC: usize, const BC: usize, const UC: usize> Text<PC, BC, UC> {
 			.map(|(_, p, _)| p.start)
 	}
 
-	/// The character at `pos`.
+	/// The character at `pos`. Hidden: callers outside the core move to `Pos` and `char_at` with the freeze (WP-ED-10).
+	#[doc(hidden)]
 	pub fn read_byte<S: ReadStore + ?Sized>(&self, s: &S, pos: u32) -> Option<u8> {
 		let mut b = [0u8; 1];
 		(self.read(s, pos, &mut b) == 1)
