@@ -1,11 +1,10 @@
-// Property tests: `Pos` and the checked reading and editing API against a `String` model, on UTF-8 text (through the test-only
-// insert, since the buffers hold Windows-1252 until U2) and on the Windows-1252 text they hold today.
+// Property tests: `Pos` and the checked reading and editing API against a `String` model on UTF-8 text, which the buffers hold from U2
+// (CORE-103), and the Windows-1252 doors: what narrows into the buffers and what narrows out of them.
 //
 // (c) Copyright 2026 Liminal HQ, Scott Morris
 // SPDX-License-Identifier: Apache-2.0 OR MIT
 
 use proptest::prelude::*;
-use quill_core::pos::Pos;
 use quill_core::text::Text;
 use quill_host::HostStore;
 
@@ -113,32 +112,73 @@ proptest! {
 		prop_assert_eq!(contents(&t, &s), model.as_bytes().to_vec());
 	}
 
-	// While the text is Windows-1252 every offset in range is a boundary, `chars` maps each byte through the code page, and
-	// `insert_str` narrows what Windows-1252 holds and refuses the rest.
+	// Every piece boundary and every format run sits on a character boundary after edits, redo and a format change, and the text
+	// equals the model after each step.
 	#[test]
-	fn every_offset_is_a_boundary_while_the_text_is_windows_1252(bytes in prop::collection::vec(any::<u8>(), 0..60), at in any::<u8>()) {
+	fn pieces_and_formats_stay_on_boundaries(
+		model in text_strategy(),
+		piece in text_strategy(),
+		a in any::<u16>(),
+		b in any::<u16>(),
+	) {
 		let mut s = HostStore::new();
 		let mut t = T::with_chunk_bytes(16);
-		t.load(&mut s, &bytes, 0, 0).unwrap();
-		for raw in 0..=bytes.len() {
-			prop_assert_eq!(t.check(&s, raw as u32).map(Pos::raw), Some(raw as u32));
-			prop_assert_eq!(t.snap(&s, raw as u32).raw(), raw as u32);
+		t.insert_utf8_for_tests(&mut s, t.start(), &model, 1).unwrap();
+		let at = t.snap(&s, u32::from(a) % (model.len() as u32 + 1));
+		t.insert_utf8_for_tests(&mut s, at, &piece, 2).unwrap();
+		let mut want = model.clone();
+		want.insert_str(at.raw() as usize, &piece);
+		let lo = t.snap(&s, u32::from(a) % (want.len() as u32 + 1));
+		let hi = t.snap(&s, u32::from(b) % (want.len() as u32 + 1)).max(lo);
+		t.set_cfmt_range(&mut s, lo..hi, 0, 3).unwrap();
+		let mut starts = Vec::new();
+		t.for_each_run(&s, 0, t.len(), |p, run| {
+			starts.push((p, run.len));
+		});
+		for (p, len) in starts {
+			prop_assert!(want.is_char_boundary(p as usize));
+			prop_assert!(want.is_char_boundary((p + len) as usize));
 		}
-		prop_assert_eq!(t.check(&s, bytes.len() as u32 + 1), None);
+		while t.can_undo() {
+			t.undo(&mut s).unwrap();
+		}
+		prop_assert_eq!(contents(&t, &s), Vec::<u8>::new());
+		while t.can_redo() {
+			t.redo(&mut s).unwrap();
+		}
+		prop_assert_eq!(contents(&t, &s), want.as_bytes().to_vec());
+		prop_assert_eq!(t.chars_between(&s, 0, t.len()) as usize, want.chars().count());
+	}
+
+	// The doors still narrow to Windows-1252: `insert_str` takes the characters that code page holds and refuses the rest, and a
+	// story reads back out as the same bytes whatever they were.
+	#[test]
+	fn the_doors_narrow_to_windows_1252(bytes in prop::collection::vec(any::<u8>(), 0..60), at in any::<u8>()) {
+		let mut s = HostStore::new();
+		let mut t = T::with_chunk_bytes(16);
+		t.append_original_1252(&mut s, &bytes, 0, 0).unwrap();
+		let mut all = Vec::new();
+		let mut pos = 0u32;
+		let mut chunk = [0u8; 16];
+		while pos < t.len() {
+			let (w, c) = t.read_1252(&s, pos, &mut chunk);
+			prop_assert!(c > 0);
+			all.extend_from_slice(&chunk[..w]);
+			pos += c;
+		}
+		prop_assert_eq!(&all, &bytes);
 		let got: Vec<(u32, char)> = t.chars(&s, t.start()..t.end()).map(|(p, c)| (p.raw(), c)).collect();
 		prop_assert_eq!(got.len(), bytes.len());
-		for (i, (p, c)) in got.iter().enumerate() {
-			prop_assert_eq!(*p, i as u32);
+		for (i, (_, c)) in got.iter().enumerate() {
 			prop_assert_eq!(*c, quill_text::cp1252::to_char(bytes[i]));
 		}
-		let mut buf = [0u8; 400];
-		let text = t.read_str(&s, t.start()..t.end(), &mut buf).to_string();
-		prop_assert_eq!(text, got.iter().map(|(_, c)| *c).collect::<String>());
 		let p = t.snap(&s, u32::from(at));
+		let before = t.len();
 		t.insert_str(&mut s, p, "é€", 0, 0, 1).unwrap();
-		prop_assert_eq!(t.len() as usize, bytes.len() + 2);
-		prop_assert!(t.insert_str(&mut s, p, "漢", 0, 0, 1).is_err());
-		prop_assert_eq!(t.len() as usize, bytes.len() + 2);
+		prop_assert_eq!(t.len(), before + 5);
+		let q = t.snap(&s, u32::from(at));
+		prop_assert!(t.insert_str(&mut s, q, "漢", 0, 0, 1).is_err());
+		prop_assert_eq!(t.len(), before + 5);
 	}
 }
 
@@ -148,9 +188,27 @@ fn read_str_stops_at_a_whole_character_when_the_buffer_is_short() {
 	let mut t = T::with_chunk_bytes(16);
 	t.insert_utf8_for_tests(&mut s, t.start(), "a€b", 1)
 		.unwrap();
-	// The story reads as Windows-1252 here, so each of the five UTF-8 bytes is a character; what matters is that the result is whole.
+	// Five bytes of UTF-8 in a buffer of four: the result is whole characters.
 	let mut small = [0u8; 4];
 	let got = t.read_str(&s, t.start()..t.end(), &mut small);
 	assert!(got.len() <= 4);
 	assert!(std::str::from_utf8(got.as_bytes()).is_ok());
+}
+
+#[test]
+fn the_limit_counts_bytes_of_utf8() {
+	use quill_core::text::MAX_TEXT;
+	let mut s = HostStore::new();
+	let mut t: Text<4096, 128, 512> = Text::new();
+	// 524,287 two-byte characters are 1,048,574 bytes: one byte of room is left, enough for an ASCII letter and not for an accent.
+	let text = "é".repeat((MAX_TEXT as usize - 1) / 2);
+	t.load(&mut s, text.as_bytes(), 0, 0).unwrap();
+	assert_eq!(t.len(), MAX_TEXT - 1);
+	let end = t.end();
+	assert!(t.insert_str(&mut s, end, "é", 0, 0, 1).is_err());
+	assert_eq!(t.len(), MAX_TEXT - 1);
+	t.insert_str(&mut s, end, "a", 0, 0, 1).unwrap();
+	assert_eq!(t.len(), MAX_TEXT);
+	let end = t.end();
+	assert!(t.insert_str(&mut s, end, "a", 0, 0, 1).is_err());
 }

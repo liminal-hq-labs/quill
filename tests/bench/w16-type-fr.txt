@@ -1,0 +1,24 @@
+# The Win16 paint benchmark script, Canadian French sample (win16/tools/bench-w31.sh SCRIPT=tests/bench/w16-type-fr.txt): the same phases as w16-type.txt over a text with accents. The file is Windows-1252, as the program reads it.
+#
+# (c) Copyright 2026 Liminal HQ, Scott Morris
+# SPDX-License-Identifier: Apache-2.0 OR MIT
+#
+# Words are the /PLAY key tokens plus NAME*N (N presses), type:TEXT (each character of TEXT as a key), ctrl+LETTER, ctrl+home,
+# ctrl+end and @phase NAME (the keys after it are one group in the report). letter.qld is one font on one page.
+@open letter.qld
+@phase setup
+ctrl+end
+@phase type
+enter space
+type:À space type:Québec space type:l’été space type:précédent space type:nous space type:avons space type:rencontré space type:Hélène space type:et space type:François space type:près space type:de space type:l’église space type:après space type:la space type:journée space type:d’hiver space type:très space type:longue space type:où space type:le space type:café space type:était space type:fermé space type:pendant space type:que space type:les space type:enfants space type:jouaient space type:dans space type:la space type:cour space type:de space type:l’école space type:à space type:côté space type:du space type:marché space type:où space type:l’on space type:vend space type:des space type:fruits space type:déjà space type:mûrs
+@phase enter
+enter*10
+@phase back
+bspace*20
+@phase arrows
+left*10 right*10
+@phase page
+pagedown*3 pageup*3
+@phase format
+ctrl+b
+type:gras space type:déjà space type:fait

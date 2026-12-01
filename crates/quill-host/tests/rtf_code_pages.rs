@@ -27,7 +27,8 @@ fn load(rtf: &[u8]) -> Result<(HostStore, Doc, Refused), quill_formats::FormatEr
 /// The body as the document holds it: Windows-1252 bytes, shown as the characters they are, paragraph marks as newlines.
 fn body(s: &HostStore, d: &Doc) -> String {
 	let mut b = vec![0u8; d.body.len() as usize];
-	d.body.read(s, 0, &mut b);
+	let (got_len, _) = d.body.read_1252(s, 0, &mut b);
+	b.truncate(got_len);
 	b.iter()
 		.map(|&c| if c == 0x0D { '\n' } else { cp1252::to_char(c) })
 		.collect()
@@ -64,7 +65,8 @@ fn every_windows_1252_character_round_trips_through_u() {
 		let rtf = format!("{{\\rtf1\\ansi\\uc1\\u{u}?x\\par}}");
 		let (s, d, n) = load(rtf.as_bytes()).unwrap();
 		let mut got = vec![0u8; d.body.len() as usize];
-		d.body.read(&s, 0, &mut got);
+		let (got_len, _) = d.body.read_1252(&s, 0, &mut got);
+		got.truncate(got_len);
 		assert_eq!(got, [b, b'x', 0x0D], "byte {b:#04x} (\\u{u})");
 		assert_eq!(n.count, 0, "byte {b:#04x}");
 	}
@@ -115,7 +117,8 @@ fn an_unnamed_charset_leaves_the_document_page_and_an_unknown_ansicpg_is_ignored
 fn undefined_bytes_keep_their_number_as_the_c1_control_does_in_1252() {
 	let (s, d, n) = load(b"{\\rtf1\\ansi\\ansicpg1250\\deff0 \\'81\\'90\\par}").unwrap();
 	let mut got = vec![0u8; d.body.len() as usize];
-	d.body.read(&s, 0, &mut got);
+	let (got_len, _) = d.body.read_1252(&s, 0, &mut got);
+	got.truncate(got_len);
 	assert_eq!(got, [0x81, 0x90, 0x0D]);
 	assert_eq!(n.count, 0);
 }
@@ -204,7 +207,8 @@ proptest! {
 			// Every counted character is a `?` in the text, so the count cannot pass the length.
 			prop_assert!(n.count <= d.body.len() as usize + 1);
 			let mut b = vec![0u8; d.body.len() as usize];
-			d.body.read(&s, 0, &mut b);
+			let (got_len, _) = d.body.read_1252(&s, 0, &mut b);
+			b.truncate(got_len);
 			prop_assert_eq!(b.last().copied(), Some(0x0D));
 		}
 	}

@@ -7,7 +7,7 @@
 use quill_app::{App, Command, Dir, Key};
 use quill_core::doc::Doc;
 use quill_core::layout::{Line, Measure};
-use quill_host::corpus::{files, generated, Rng, Var96};
+use quill_host::corpus::{files, generated, generated_accented, Rng, Var96};
 use quill_host::docs::VecSink;
 use quill_host::script::MemFiles;
 use quill_host::{GridMeasure, HostStore};
@@ -46,8 +46,12 @@ fn random_op<M: Measure + Clone>(
 	let key = |app: &mut App<M>, s: &mut HostStore, f: &mut MemFiles, k: Key| app.key(s, f, k);
 	match r.below(30) {
 		0..=9 => {
-			let c = *b"ae -xQ.o".get(r.below(8) as usize).unwrap_or(&b'a');
-			key(app, s, f, Key::ansi(c));
+			// The last two are two and three bytes of UTF-8.
+			let c = ['a', 'e', ' ', '-', 'x', 'Q', '.', 'o', 'é', '€']
+				.get(r.below(10) as usize)
+				.copied()
+				.unwrap_or('a');
+			key(app, s, f, Key::Char(c));
 		}
 		10 => key(app, s, f, Key::Enter),
 		11 | 12 => key(app, s, f, Key::Backspace),
@@ -73,6 +77,7 @@ fn random_op<M: Measure + Clone>(
 		28 => app.command(s, f, Command::Bullets),
 		_ => {
 			let at = r.below(app.doc().body.len() + 1);
+			let at = app.doc().body.snap(s, at).raw();
 			app.place_caret(s, at, false);
 		}
 	}
@@ -96,6 +101,9 @@ fn run<M: Measure + Clone>(m: &M, label: &str, seed: u64, edits: u32) {
 		let mut s = HostStore::new();
 		let d = generated(&mut s, &mut rng, n);
 		docs.push((format!("generated {n}"), d, s));
+		let mut s = HostStore::new();
+		let d = generated_accented(&mut s, &mut rng, n);
+		docs.push((format!("generated accented {n}"), d, s));
 	}
 	for (name, d, s) in docs {
 		let mut bytes = VecSink(Vec::new());
@@ -127,6 +135,7 @@ fn run<M: Measure + Clone>(m: &M, label: &str, seed: u64, edits: u32) {
 					app.doc().body.len(),
 					rng.below(app.doc().body.len() + 1),
 				] {
+					let pos = app.doc().body.snap(&s, pos).raw();
 					app.place_caret(&s, pos, false);
 					let got = app.caret_xy(&s).map(|(i, l, _)| (i, l));
 					assert_eq!(got, oracle(&lines, pos), "{at}: line for {pos}, edit {n}");
@@ -181,6 +190,7 @@ fn long_story(paras: u32, edits: u32, every: u32) {
 			2 => app.doc().body.len().saturating_sub(10),
 			_ => rng.below(app.doc().body.len() + 1),
 		};
+		let at = app.doc().body.snap(&s, at).raw();
 		app.place_caret(&s, at, false);
 		for _ in 0..1 + rng.below(3) {
 			random_op(&mut app, &mut s, &mut f, &mut rng);

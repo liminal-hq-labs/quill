@@ -29,7 +29,8 @@ fn write(s: &HostStore, d: &Doc) -> Vec<u8> {
 
 fn text_of(s: &HostStore, d: &Doc) -> String {
 	let mut b = vec![0u8; d.body.len() as usize];
-	d.body.read(s, 0, &mut b);
+	let (got_len, _) = d.body.read_1252(s, 0, &mut b);
+	b.truncate(got_len);
 	b.iter().map(|c| char::from(*c)).collect()
 }
 
@@ -127,7 +128,7 @@ proptest! {
 		let mut s = HostStore::new();
 		let mut d = Doc::new();
 		d.init(&mut s).unwrap();
-		let mut body: Vec<u8> = text.chars().map(|c| c as u32 as u8).collect();
+		let mut body: Vec<u8> = text.clone().into_bytes();
 		body.push(b'\r');
 		d.body.load(&mut s, &body, 0, 0).unwrap();
 		let rtf = write(&s, &d);
@@ -165,7 +166,8 @@ fn headers_footers_and_fields_round_trip() {
 	let story = |d: &Doc, s: &HostStore, k: StoryKind| {
 		let t = d.story(k);
 		let mut b = vec![0u8; t.len() as usize];
-		t.read(s, 0, &mut b);
+		let (got_len, _) = t.read_1252(s, 0, &mut b);
+		b.truncate(got_len);
 		b
 	};
 	assert_eq!(story(&d, &s, StoryKind::Header), b"Page \x01\r");
