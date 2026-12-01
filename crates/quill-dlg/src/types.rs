@@ -16,26 +16,37 @@ pub enum Kind {
 pub enum Format {
 	Qld,
 	Rtf,
+	/// Plain text in the build's own code page (Windows-1252, CP437 on DOS).
 	Text,
+	/// Plain text in UTF-8.
+	TextUtf8,
 }
 
 impl Format {
-	/// 0 for `.QLD`, 1 for `.RTF`, 2 for text.
+	/// 0 for `.QLD`, 1 for `.RTF`, 2 for text, 3 for UTF-8 text.
 	pub fn index(self) -> usize {
 		match self {
 			Format::Qld => 0,
 			Format::Rtf => 1,
 			Format::Text => 2,
+			Format::TextUtf8 => 3,
 		}
 	}
 
-	/// The format with that number; anything else is `.QLD`.
+	/// The format with that number; anything else is `.QLD`. The numbers above 3 are the other text encodings a file can be opened in,
+	/// which Save As offers as the two text types.
 	pub fn from_index(i: usize) -> Format {
 		match i {
 			1 => Format::Rtf,
-			2 => Format::Text,
+			2 | 4 | 5 => Format::Text,
+			3 | 6 => Format::TextUtf8,
 			_ => Format::Qld,
 		}
+	}
+
+	/// True for the plain text formats.
+	pub fn is_text(self) -> bool {
+		matches!(self, Format::Text | Format::TextUtf8)
 	}
 }
 
@@ -70,6 +81,12 @@ const TXT: FileType = FileType {
 	default_ext: "TXT",
 	format: Some(Format::Text),
 };
+const TXT8: FileType = FileType {
+	label: "Text (UTF-8)",
+	patterns: "*.txt",
+	default_ext: "TXT",
+	format: Some(Format::TextUtf8),
+};
 const ALL: FileType = FileType {
 	label: "All Files",
 	patterns: "*.*",
@@ -79,8 +96,8 @@ const ALL: FileType = FileType {
 
 /// Open: Quill documents, RTF, text, all files.
 pub const OPEN: [FileType; 4] = [QLD, RTF, TXT, ALL];
-/// Save As: the three formats Quill writes. `Text Files (ANSI)` waits for CP437 text writing.
-pub const SAVE_AS: [FileType; 3] = [QLD, RTF, TXT];
+/// Save As: the formats Quill writes. `Text Files` is the build's own code page and `Text (UTF-8)` is UTF-8 (CORE-221).
+pub const SAVE_AS: [FileType; 4] = [QLD, RTF, TXT, TXT8];
 /// Insert Picture: both, bitmaps, PNG, all files.
 pub const PICTURE: [FileType; 4] = [
 	FileType {
@@ -197,7 +214,7 @@ mod tests {
 		let n = write_filter(Kind::SaveAs, &mut b).unwrap();
 		assert_eq!(
 			&b[..n],
-			b"Quill Documents (*.qld)\0*.qld\0Rich Text Format (*.rtf)\0*.rtf\0Text Files (*.txt)\0*.txt\0\0"
+			b"Quill Documents (*.qld)\0*.qld\0Rich Text Format (*.rtf)\0*.rtf\0Text Files (*.txt)\0*.txt\0Text (UTF-8) (*.txt)\0*.txt\0\0"
 		);
 	}
 

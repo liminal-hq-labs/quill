@@ -12,12 +12,13 @@
 Per document `NAME.EXT` the script writes:
 
 - `NAME.EXT.expect`: the code points of the body as the format defines them, one `U+XXXX` a line. A paragraph mark is U+000D.
-- `NAME.EXT.today`: what today's readers give: `refused=N`, then the code points of the Windows-1252 bytes the document holds.
-  A package that opens a door flips the file's `.today` to its `.expect` (and removes `flips` from its manifest entry).
+- `NAME.EXT.today`: what the readers give: `refused=N`, then the code points. It equals `.expect` since WP-UNI-4 opened the last door.
 - `NAME.EXT.clusters`: for each paragraph, the length in code points of each cluster (CORE-212).
 - `NAME.EXT.breaks`: for each paragraph, the offsets in code points where a line may break (CORE-215).
 
-`manifest.toml` lists every document with its source, what it checks and what each build is expected to show (CORE-213). The cluster and
+`manifest.toml` lists every document with its source, what it checks and what each build is expected to show (CORE-213). `refused` is how
+many characters the reader cannot read and counts (a lone surrogate); a `.QLD` says whether its `UNIC` chunk reads (`unic = "ok"`), is
+damaged (`"damaged"`, and the body is what a 1.0 reader shows) or holds bytes that are not UTF-8 (`"replaced"`). The cluster and
 break rules here are a reference written from the plan's rules with `unicodedata` (UCD 16.0.0); WP-UNI-1's tables are checked against the
 UCD's own test files, and WP-UNI-3 compares them with these files.
 
@@ -292,25 +293,6 @@ def text_cps(text):
 	return out
 
 
-def today_text(data):
-	"""What `text::read` makes of `data` today: every byte from 0x20 up is a Windows-1252 character, controls go."""
-	out, prev_cr = [], False
-	for b in data:
-		if b == 0x0A and prev_cr:
-			prev_cr = False
-			continue
-		if b in (0x0A, 0x0C, CR):
-			out.append(CR)
-			prev_cr = b == CR
-			continue
-		prev_cr = False
-		if b == 9 or b >= 0x20:
-			out.append(ord(cp1252_char(b)))
-	if not out or out[-1] != CR:
-		out.append(CR)
-	return out, 0
-
-
 # Source texts. Each paragraph is a line; the writers add the paragraph marks.
 FR_CA = (
 	"« Il était une fois… » — dit-elle, « c’est là qu’on s’est rencontrés. »\n"
@@ -445,9 +427,11 @@ def qld_chunk(ident, payload):
 	return data + (b"\0" if len(payload) % 2 else b"")
 
 
-def qld_file(text_bytes, version=(1, 0), unic=None):
+def qld_file(text_bytes, version=(1, 0), unic=None, raw_runs=None, tail=b""):
 	"""A `.QLD` file for one body of Windows-1252 `text_bytes` (it must end with a paragraph mark), one font, one format and one
-	paragraph format. `unic` is an optional list of `(position, utf8_bytes)` runs for a `UNIC` chunk of a 1.1 file."""
+	paragraph format. `unic` is an optional list of `(position, utf8_bytes)` runs for a `UNIC` chunk of a 1.1 file; `raw_runs` is a list
+	of `(position, characters, bytes)` that the damaged files use to say what a writer would not; `tail` is more bytes at the end of
+	the chunk."""
 	paras = text_bytes.count(b"\r")
 	docp = struct.pack("<8i", 12240, 15840, 1800, 1800, 1440, 1440, 720, 720) + struct.pack("<HHBB", 1, 0, 0, 0)
 	font = struct.pack("<H", 1) + bytes([1, 0, 0, 15]) + b"Times New Roman"
@@ -462,11 +446,13 @@ def qld_file(text_bytes, version=(1, 0), unic=None):
 	story += qld_chunk(b"RUNS", struct.pack("<I", 1) + struct.pack("<IH", len(text_bytes), 0))
 	story += qld_chunk(b"PARA", b"\0\0" * paras)
 	story += qld_chunk(b"OBJS", b"")
-	if unic is not None:
+	if unic is not None or raw_runs is not None:
 		payload = b""
-		for position, utf8 in unic:
+		for position, utf8 in unic or []:
 			payload += struct.pack("<IHH", position, len(utf8.decode("utf-8")), len(utf8)) + utf8
-		story += qld_chunk(b"UNIC", payload)
+		for position, chars, raw in raw_runs or []:
+			payload += struct.pack("<IHH", position, chars, len(raw)) + raw
+		story += qld_chunk(b"UNIC", payload + tail)
 	body = b"QLD1" + qld_chunk(b"HEAD", struct.pack("<HHHH", version[0], version[1], 1, 0))
 	for ident, payload in [
 		(b"DOCP", docp), (b"FONT", font), (b"COLR", colr), (b"CFMT", cfmt), (b"TABS", tabs), (b"LIST", lists), (b"PFMT", pfmt),
@@ -484,6 +470,7 @@ PFMT_BODY = bytes.fromhex(
 
 LATIN_QLD_TEXT = "Quill keeps Windows-1252: café, naïve, façade, “quotes”, – dashes — and € 5.\rA second paragraph.\r"
 UNIC_QLD_TEXT = "Plain Latin, then Cyrillic: Привет, and Greek α.\r"
+MIXED_QLD_TEXT = MIXED.replace("\n", "\r") + "Emoji \U0001F600 \U0001F680 and Extension B \U00020000\U00020001, then C1 letters: Œ ž – done.\r"
 
 
 def unic_runs(text):
@@ -507,14 +494,14 @@ def unic_runs(text):
 
 # ---------------------------------------------------------------- the catalogue
 
-# Each entry: (file, kind, source, checks, encoding, bytes, expected code points, today override or None, flips)
+# Each entry: a document, the bytes of its file and the code points a reader gives
 Doc = dict
 
 
-def doc(name, kind, what, data, expect, source="generated", encoding="", today=None, note=""):
+def doc(name, kind, what, data, expect, source="generated", encoding="", note="", unic=""):
 	return {
 		"file": name, "kind": kind, "what": what, "data": data, "expect": expect, "source": source, "encoding": encoding,
-		"today": today, "note": note,
+		"note": note, "unic": unic,
 	}  # fmt: skip
 
 
@@ -591,40 +578,56 @@ def catalogue():
 		note="The writer meant the bytes C3 A9 as the two letters Ã and a copyright sign; the C4 rule reads them as one é."))  # fmt: skip
 	add(doc("cp437.txt", "text", "CP437 box drawing, Greek and maths bytes for the DOS reader", CP437_BYTES, text_cps(CP437_BYTES.decode("cp437").replace("\r\n", "\n")), encoding="cp437",
 		note="This expectation is the DOS reading; a Windows reader sees the same bytes as Windows-1252."))  # fmt: skip
-	add(doc("sampler.txt", "text", "The sampler's text: one line per script and case above; WP-UNI-4 adds `sampler.qld` from it", sampler_text().replace("\n", "\r\n").encode("utf-8"), text_cps(sampler_text()), encoding="utf-8"))
+	add(doc("sampler.txt", "text", "The sampler's text: one line per script and case above; `sampler.qld` holds the same", sampler_text().replace("\n", "\r\n").encode("utf-8"), text_cps(sampler_text()), encoding="utf-8"))
 	# Hand-written RTF.
 	for name, cps in HAND.items():
 		what = {
-			"fr-ca.rtf": "Canadian French as `\\'hh` bytes: Windows-1252 only, so it reads the same today",
+			"fr-ca.rtf": "Canadian French as `\\'hh` bytes: Windows-1252 only",
 			"ru-word97-upr.rtf": "Word 97's `\\upr` with a `\\ud` Unicode copy: the reader takes the `\\ud` group",
 		}[name]
 		path = os.path.join(OUT, name)
 		with open(path, "rb") as f:
 			data = f.read()
-		# The `\\upr` copy holds literal question marks, so today's reader keeps them and refuses nothing.
-		today = (narrow(cps)[0], 0) if name == "ru-word97-upr.rtf" else None
-		add(doc(name, "rtf", what, data, cps, source="hand-written", encoding="windows-1252" if name == "fr-ca.rtf" else "rtf-u", today=today))
+		add(doc(name, "rtf", what, data, cps, source="hand-written", encoding="windows-1252" if name == "fr-ca.rtf" else "rtf-u"))
 	# .QLD
 	qtext, qruns = unic_runs(LATIN_QLD_TEXT)
 	assert not qruns
 	add(doc("latin-1-0.qld", "qld", "A 1.0 file that holds Windows-1252 only and must stay 1.0 on save", qld_file(qtext), text_cps(LATIN_QLD_TEXT.replace("\r", "\n")), encoding="windows-1252"))
 	utext_bytes, uruns = unic_runs(UNIC_QLD_TEXT)
 	add(doc("skip-unic-1-1.qld", "qld", "A synthetic 1.1 file with a `UNIC` chunk for Cyrillic and Greek: a 1.0 reader skips the chunk and shows `?`",
-		qld_file(utext_bytes, (1, 1), uruns), text_cps(UNIC_QLD_TEXT.replace("\r", "\n")), encoding="qld-1.1",
-		note="Made from the plan's `UNIC` layout (position u32, characters u16, bytes u16, UTF-8); WP-UNI-4 owns the real writer and replaces this with `mixed-1-1.qld`."))  # fmt: skip
+		qld_file(utext_bytes, (1, 1), uruns), text_cps(UNIC_QLD_TEXT.replace("\r", "\n")), encoding="qld-1.1", unic="ok",
+		note="Made from the plan's `UNIC` layout (position u32, characters u16, bytes u16, UTF-8); `mixed-1-1.qld` is the fuller file."))  # fmt: skip
+	mtext = MIXED_QLD_TEXT
+	mbytes, mruns = unic_runs(mtext)
+	add(doc("mixed-1-1.qld", "qld", "A 1.1 file with eleven scripts, digits of four systems and astral characters, as `UNIC` runs: every damaged file is made from it",
+		qld_file(mbytes, (1, 1), mruns), text_cps(mtext.replace("\r", "\n")), encoding="qld-1.1", unic="ok"))  # fmt: skip
+	sbytes, sruns = unic_runs(sampler_text().replace("\n", "\r"))
+	add(doc("sampler.qld", "qld", "The sampler as a 1.1 file: one line per script and case, which every build's screenshots open",
+		qld_file(sbytes, (1, 1), sruns), text_cps(sampler_text()), encoding="qld-1.1", unic="ok"))  # fmt: skip
+	# One damaged file per failure mode, from `mixed-1-1.qld`'s text and runs. A 1.0 reader and the 1.1 reader both show `?` for the
+	# characters Windows-1252 lacks, since the whole of the story's `UNIC` is ignored.
+	shown = [ord(c) if c in CP1252_CHARS or c == "\r" else ord("?") for c in mtext]
+	shown_cps = [CR if cp == CR else cp for cp in shown]
+	raw = [(pos, len(utf8.decode("utf-8")), utf8) for pos, utf8 in mruns]
+	first_pos = raw[0][0]
+	letter = mbytes.index(b"C")  # a TEXT byte that is not `?`
+	damage = {
+		"order": ("a run out of order", [raw[1], raw[0]] + raw[2:], b""),
+		"past": ("a run past the story's end", raw[:-1] + [(len(mtext) + 5, raw[-1][1], raw[-1][2])], b""),
+		"over-text": ("a run over a `TEXT` byte that is not `?`", [(letter, raw[0][1], raw[0][2])] + raw[1:], b""),
+		"count": ("a run whose bytes hold more characters than it says", [(first_pos, raw[0][1] - 1, raw[0][2])] + raw[1:], b""),
+		"short": ("a chunk that ends inside a run's header", raw, b"\x01\x02\x03"),
+	}
+	for mode, (what, runs, tail) in damage.items():
+		add(doc("unic-damaged-%s.qld" % mode, "qld", "A 1.1 file with %s: its `UNIC` is ignored whole and the characters show as `?`" % what,
+			qld_file(mbytes, (1, 1), None, runs, tail), shown_cps, encoding="qld-1.1", unic="damaged"))  # fmt: skip
+	# Bytes that are not UTF-8 in a run that says one character: U+FFFD, and the rest of the file is read.
+	bad_text = "Latin é, then \u0416 and the rest.\r"
+	bbytes, bruns = unic_runs(bad_text)
+	bad_run = [(bruns[0][0], 1, b"\xff")]
+	add(doc("unic-damaged-utf8.qld", "qld", "A 1.1 file whose run of one character holds a byte that is not UTF-8: U+FFFD, counted",
+		qld_file(bbytes, (1, 1), None, bad_run), text_cps(bad_text.replace("\u0416", "\ufffd").replace("\r", "\n")), encoding="qld-1.1", unic="replaced"))  # fmt: skip
 	return docs
-
-
-def today_for(d):
-	if d["today"] is not None:
-		return d["today"]
-	if d["kind"] == "text":
-		return today_text(d["data"])
-	if d["kind"] == "qld":
-		# A 1.0 reader keeps the `TEXT` bytes: Windows-1252 characters and `?` for the rest, nothing counted.
-		out, _ = narrow(d["expect"])
-		return out, 0
-	return narrow(d["expect"])
 
 
 # ---------------------------------------------------------------- output
@@ -644,24 +647,23 @@ def render():
 	docs = catalogue()
 	manifest = HEADER.format(summary="The Unicode test document set (WP-UNI-2): every document, its source and what each build shows.")
 	manifest += (
-		"#\n# Generated by scripts/gen-unicode-docs.py; do not edit. `flips` names the package that makes today's reader give the `.expect`\n"
-		"# code points; it is removed from the entry when that package merges and `.today` is made equal to `.expect`.\n"
+		"#\n# Generated by scripts/gen-unicode-docs.py; do not edit. `refused` is how many characters the reader cannot read and counts.\n"
 		"# `dos_text`, `dos_gfx`, `win16`, `win32`, `tty` and `gtk` count clusters by what the build shows (CORE-213): shown as itself,\n"
 		"# composed into a Windows-1252 letter, a placeholder box (a `▒` in a cell), or invisible.\n"
 	)
 	for d in docs:
 		name = d["file"]
 		expect = d["expect"]
-		today, refused = today_for(d)
+		refused = expect.count(0xFFFD) if d["kind"] == "rtf" else 0
 		paras = paragraphs(expect)
 		cl = [[len(c) for c in clusters(p)] for p in paras]
 		files[name] = d["data"]
 		files[name + ".expect"] = fmt_cps(expect).encode()
-		files[name + ".today"] = ("refused=%d\n" % refused + fmt_cps(today)).encode()
+		# Every package that opens a door has flipped: what the readers give is the `.expect`, and `refused` counts what cannot be read.
+		files[name + ".today"] = ("refused=%d\n" % refused + fmt_cps(expect)).encode()
 		files[name + ".clusters"] = "".join(" ".join(map(str, c)) + "\n" for c in cl).encode()
 		files[name + ".breaks"] = "".join(" ".join(map(str, break_offsets(p))) + "\n" for p in paras).encode()
 		counts = display_counts(expect)
-		same = (today == expect) and refused == 0
 		manifest += "\n[[doc]]\n"
 		manifest += "file = %s\n" % toml_str(name)
 		manifest += "kind = %s\n" % toml_str(d["kind"])
@@ -673,9 +675,9 @@ def render():
 		manifest += "scalars = %d\n" % len(expect)
 		manifest += "paragraphs = %d\n" % len(paras)
 		manifest += "clusters = %d\n" % sum(len(c) for c in cl)
-		manifest += "refused_today = %d\n" % refused
-		if not same:
-			manifest += 'flips = "WP-UNI-4"\n'
+		manifest += "refused = %d\n" % refused
+		if d["unic"]:
+			manifest += "unic = %s\n" % toml_str(d["unic"])
 		for build in BUILDS:
 			c = counts[build]
 			manifest += "%s = %s\n" % (build, toml_str("shown=%d composed=%d placeholder=%d invisible=%d" % (c["shown"], c["composed"], c["placeholder"], c["invisible"])))

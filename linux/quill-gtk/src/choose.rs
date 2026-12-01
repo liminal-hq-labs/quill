@@ -46,8 +46,9 @@ pub const OPEN_FILTERS: [FilterSpec; 4] = [
 	},
 ];
 
-/// What Save As lists: the three types `quill_app::savename` completes a name for.
-pub const SAVE_FILTERS: [FilterSpec; 3] = [
+/// What Save As lists: the four types `quill_app::savename` completes a name for. GTK writes UTF-8 for both text types, so the chooser
+/// listing them separately only keeps the list the same as every build's.
+pub const SAVE_FILTERS: [FilterSpec; 4] = [
 	FilterSpec {
 		name: "Quill documents (*.qld)",
 		suffixes: &["qld"],
@@ -58,6 +59,10 @@ pub const SAVE_FILTERS: [FilterSpec; 3] = [
 	},
 	FilterSpec {
 		name: "Text (*.txt)",
+		suffixes: &["txt"],
+	},
+	FilterSpec {
+		name: "Text (UTF-8) (*.txt)",
 		suffixes: &["txt"],
 	},
 ];
@@ -531,7 +536,7 @@ mod tests {
 	}
 
 	#[test]
-	fn save_as_lists_the_three_types_savename_knows() {
+	fn save_as_lists_the_four_types_savename_knows() {
 		let ext: Vec<&[u8]> = SAVE_FILTERS
 			.iter()
 			.map(|f| f.suffixes[0].as_bytes())
@@ -644,6 +649,6 @@ mod tests {
 		assert_eq!(r.purpose, Purpose::SaveAs);
 		assert_eq!(r.name.as_deref(), Some("x.rtf"));
 		assert_eq!(r.default_filter, 1);
-		assert_eq!(r.purpose.filters().len(), 3);
+		assert_eq!(r.purpose.filters().len(), 4);
 	}
 }

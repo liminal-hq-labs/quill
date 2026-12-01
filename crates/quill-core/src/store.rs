@@ -20,6 +20,40 @@ pub mod words {
 	pub const ONE: u8 = 130;
 	/// The rest of that message for more than one.
 	pub const MANY: u8 = 131;
+	/// The start of the message a text file that is not valid UTF-8 opens with, up to the name of the code page it was read in.
+	pub const NOT_UTF8: u8 = 132;
+	/// That name on a Windows build, and the end of the sentence.
+	pub const IN_WINDOWS: u8 = 133;
+	/// That name on the DOS build, and the end of the sentence.
+	pub const IN_DOS: u8 = 134;
+	/// The message a `.QLD` file opens with when its `UNIC` chunk is damaged.
+	pub const UNIC_DAMAGED: u8 = 135;
+	/// After the number of characters a save lost, for one, up to the name of the text type.
+	pub const LOST_ONE: u8 = 136;
+	/// The same for more than one.
+	pub const LOST_MANY: u8 = 137;
+	/// The name of the text type, Windows text.
+	pub const TYPE_WINDOWS: u8 = 138;
+	/// The name of the text type, DOS text.
+	pub const TYPE_DOS: u8 = 139;
+	/// The end of the sentence for one character.
+	pub const WRITTEN_ONE: u8 = 140;
+	/// The end of the sentence for more than one.
+	pub const WRITTEN_MANY: u8 = 141;
+	/// The name of the Save As type `Text (UTF-8) (*.txt)`, which the Windows 3.x dialog builds its filter with.
+	pub const UTF8_TYPE: u8 = 142;
+	pub(super) const UTF8_TYPE_TEXT: &str = "Text (UTF-8) (*.txt)";
+	pub(super) const NOT_UTF8_TEXT: &str = "This file is not valid UTF-8 and was read as ";
+	pub(super) const IN_WINDOWS_TEXT: &str = "Windows-1252 text.";
+	pub(super) const IN_DOS_TEXT: &str = "DOS text.";
+	pub(super) const UNIC_DAMAGED_TEXT: &str =
+		"Some characters in this document could not be read and show as ?.";
+	pub(super) const LOST_ONE_TEXT: &str = " character could not be saved as ";
+	pub(super) const LOST_MANY_TEXT: &str = " characters could not be saved as ";
+	pub(super) const TYPE_WINDOWS_TEXT: &str = "Windows text";
+	pub(super) const TYPE_DOS_TEXT: &str = "DOS text";
+	pub(super) const WRITTEN_ONE_TEXT: &str = " and was written as ?.";
+	pub(super) const WRITTEN_MANY_TEXT: &str = " and were written as ?.";
 	pub(super) const TAIL_TEXT: &str = ": this character cannot be shown here. It is kept.";
 	pub(super) const OPENED_TEXT: &str = "This document has ";
 	pub(super) const ONE_TEXT: &str = " character that cannot be shown here. It is kept.";
@@ -53,6 +87,17 @@ pub trait ReadStore {
 			words::OPENED => words::OPENED_TEXT,
 			words::ONE => words::ONE_TEXT,
 			words::MANY => words::MANY_TEXT,
+			words::UTF8_TYPE => words::UTF8_TYPE_TEXT,
+			words::NOT_UTF8 => words::NOT_UTF8_TEXT,
+			words::IN_WINDOWS => words::IN_WINDOWS_TEXT,
+			words::IN_DOS => words::IN_DOS_TEXT,
+			words::UNIC_DAMAGED => words::UNIC_DAMAGED_TEXT,
+			words::LOST_ONE => words::LOST_ONE_TEXT,
+			words::LOST_MANY => words::LOST_MANY_TEXT,
+			words::TYPE_WINDOWS => words::TYPE_WINDOWS_TEXT,
+			words::TYPE_DOS => words::TYPE_DOS_TEXT,
+			words::WRITTEN_ONE => words::WRITTEN_ONE_TEXT,
+			words::WRITTEN_MANY => words::WRITTEN_MANY_TEXT,
 			block => quill_text::blocks::name(quill_text::blocks::Block(block)),
 		};
 		let n = text.len().min(out.len());

@@ -1012,7 +1012,7 @@ const CDM_SETDEFEXT: u32 = 0x046A;
 const CMB13: usize = 0x047C;
 const EDT1: usize = 0x0480;
 /// The extensions the Save As types write, by the number of the type in the list.
-const SAVE_EXTS: [&[u8]; 3] = [b"qld", b"rtf", b"txt"];
+const SAVE_EXTS: [&[u8]; 4] = [b"qld", b"rtf", b"txt", b"txt"];
 
 /// Replaces the extension of `name` with `ext` when it has one of the Save As types' extensions, and adds it when it has none.
 fn with_extension(name: &[u8], ext: &[u8]) -> Vec<u8> {
@@ -1081,9 +1081,16 @@ unsafe fn file_dialog(hwnd: Handle, sh: &mut Shell, kind: FileKind) -> Option<Ve
 	let mut file = [0u8; 260];
 	let docs: &[u8] =
 		b"Quill Documents (*.qld)\0*.qld\0Rich Text Format (*.rtf)\0*.rtf\0Text Files (*.txt)\0*.txt\0All Files (*.*)\0*.*\0\0";
+	// Save As also offers Text (UTF-8), which Open does not need: it reads either by the file.
+	let saves: &[u8] =
+		b"Quill Documents (*.qld)\0*.qld\0Rich Text Format (*.rtf)\0*.rtf\0Text Files (*.txt)\0*.txt\0Text (UTF-8) (*.txt)\0*.txt\0All Files (*.*)\0*.*\0\0";
 	let pics: &[u8] =
 		b"Pictures (*.bmp;*.png)\0*.bmp;*.png\0Bitmaps (*.bmp)\0*.bmp\0PNG Pictures (*.png)\0*.png\0All Files (*.*)\0*.*\0\0";
-	let filter = if kind == FileKind::Picture { pics } else { docs };
+	let filter = match kind {
+		FileKind::Picture => pics,
+		FileKind::Save => saves,
+		FileKind::Open => docs,
+	};
 	let mut dir = sh.app.last_folder().to_vec();
 	dir.push(0);
 	// Save As starts with the document's own file name, so it is never typed again, in the type that matches its extension.
@@ -1100,6 +1107,10 @@ unsafe fn file_dialog(hwnd: Handle, sh: &mut Shell, kind: FileKind) -> Option<Ve
 			let e = &base[d + 1..];
 			if let Some(i) = SAVE_EXTS.iter().position(|k| e.eq_ignore_ascii_case(k)) {
 				filter_index = i as u32 + 1;
+				// A text file read as UTF-8 starts on the type that writes it so.
+				if filter_index == 3 && sh.app.is_utf8_text() {
+					filter_index = 4;
+				}
 			}
 		}
 	}
@@ -1160,6 +1171,9 @@ unsafe fn file_dialog(hwnd: Handle, sh: &mut Shell, kind: FileKind) -> Option<Ve
 	}
 	let path = file.get(..n).map(|f| f.to_vec())?;
 	sh.app.remember_folder(&path);
+	if kind == FileKind::Save {
+		sh.app.remember_save_type(ofn.filter_index);
+	}
 	Some(path)
 }
 

@@ -105,7 +105,18 @@
 		"228": ": this character cannot be shown here. It is kept.",
 		"229": "This document has ",
 		"230": " character that cannot be shown here. It is kept.",
-		"231": " characters that cannot be shown here. They are kept."
+		"231": " characters that cannot be shown here. They are kept.",
+		"232": "This file is not valid UTF-8 and was read as ",
+		"233": "Windows-1252 text.",
+		"234": "DOS text.",
+		"235": "Some characters in this document could not be read and show as ?.",
+		"236": " character could not be saved as ",
+		"237": " characters could not be saved as ",
+		"238": "Windows text",
+		"239": "DOS text",
+		"240": " and was written as ?.",
+		"241": " and were written as ?.",
+		"242": "Text (UTF-8) (*.txt)"
 	},
 	"rcdata": [
 		{ "id": 100, "file": "../../../assets/codepages/CPAGES.BIN" },

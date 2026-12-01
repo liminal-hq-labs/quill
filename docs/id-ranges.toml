@@ -805,3 +805,19 @@ last = 139
 owner = "Try pages UI (WP-SITE-UI)"
 status = "in use"
 source = "docs/plans/try-pages-ui.md"
+
+[[block]]
+prefix = "DOS"
+first = 147
+last = 147
+owner = "WP-UNI-4 files (the QUILLDOS.EXE budget)"
+status = "in use"
+source = "docs/id-ranges.toml"
+
+[[block]]
+prefix = "W9X"
+first = 146
+last = 146
+owner = "WP-UNI-4 files (the QUILL32.EXE budget)"
+status = "in use"
+source = "docs/id-ranges.toml"

@@ -767,9 +767,15 @@ impl FileDlg {
 	pub fn chosen_format(&self) -> Option<Format> {
 		let by_ext = ext_of(self.chosen.as_bytes())
 			.and_then(|e| type_for_ext(Kind::SaveAs, e))
-			.and_then(|i| types(Kind::SaveAs).get(i))
-			.and_then(|t| t.format);
-		by_ext.or_else(|| self.types().get(self.chosen_type()).and_then(|t| t.format))
+			.and_then(|i| types(Kind::SaveAs).get(i));
+		let chosen = self.types().get(self.chosen_type());
+		match (by_ext, chosen) {
+			// Two types may share an extension (both text types are `*.txt`): the type chosen then says which.
+			(Some(e), Some(c)) if e.patterns == c.patterns => c.format,
+			(Some(e), _) => e.format,
+			(None, Some(c)) => c.format,
+			(None, None) => None,
+		}
 	}
 
 	/// True when a question is waiting for [`FileDlg::answer`].
@@ -1798,7 +1804,10 @@ impl FileDlg {
 	fn format_is_text(&self) -> bool {
 		let by_ext = ext_of(self.chosen.as_bytes()).and_then(|e| type_for_ext(Kind::SaveAs, e));
 		let idx = by_ext.unwrap_or_else(|| self.type_index());
-		self.types().get(idx).and_then(|t| t.format) == Some(Format::Text)
+		self.types()
+			.get(idx)
+			.and_then(|t| t.format)
+			.is_some_and(Format::is_text)
 	}
 
 	/// A typed pattern such as `*.TXT` or `\DOCS\*.QLD`.

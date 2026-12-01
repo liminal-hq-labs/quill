@@ -32,7 +32,7 @@
 @click 20 12                  # a click in the box does nothing
 d r a f t s enter             # DRAFTS is made and selected
 @click 54 17                  # the type drop-down opens
-@click 60 14                  # Rich Text Format: LETTER.RTF is listed
+@click 60 13                  # Rich Text Format (the list has four types and opens upward): LETTER.RTF is listed
 @click 20 7                   # LETTER.RTF
 @click 55 19                  # Save: it is there, so it asks
 @click 41 12                  # No: back in the dialog
@@ -46,7 +46,7 @@ d r a f t s enter             # DRAFTS is made and selected
 @click 3 0
 @click 4 6
 @click 54 17
-@click 60 14
+@click 60 13
 @click 20 7                   # LETTER.RTF
 @click 55 19                  # Save: it asks
 @click 31 12                  # Yes: saved

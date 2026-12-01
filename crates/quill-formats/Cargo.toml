@@ -14,6 +14,10 @@ quill-text = { path = "../quill-text" }
 quill-host = { path = "../quill-host" }
 proptest = { version = "1", default-features = false, features = ["std"] }
 
+[features]
+# Plain text in CP437 (the DOS build's own code page). Without it `Encoding::Dos` reads and writes Windows-1252, and the table is not linked.
+cp437 = []
+
 [package.metadata.quill]
 layer = "editor"
 no_std = true

@@ -170,6 +170,8 @@ impl Document {
 		app.reset(&mut store)
 			.map_err(|_| "There is not enough memory to start Quill.".to_string())?;
 		app.set_recent_section(RECENT_SECTION);
+		// Plain text is UTF-8 here (CORE-221).
+		app.set_plain_text(quill_app::TextEncoding::Utf8);
 		// Dialogs are the window's, never text cells (D86): a command that wants one leaves a `Dialog` request.
 		app.set_native_dialogs(true);
 		app.load_settings(&mut files);

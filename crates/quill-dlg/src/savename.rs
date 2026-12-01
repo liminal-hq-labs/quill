@@ -120,6 +120,14 @@ pub fn initial(doc_path: &[u8], opened: Format) -> Initial {
 	} else {
 		ext_of(name)
 			.and_then(|e| type_for_ext(Kind::SaveAs, e))
+			// A text file opened as UTF-8 starts on the UTF-8 type, which shares its extension with the other text type.
+			.map(|i| {
+				if i == Format::Text.index() && opened == Format::TextUtf8 {
+					opened.index()
+				} else {
+					i
+				}
+			})
 			.unwrap_or_else(|| opened.index())
 	};
 	Initial {

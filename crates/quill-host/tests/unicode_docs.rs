@@ -3,17 +3,16 @@
 // (c) Copyright 2026 Liminal HQ, Scott Morris
 // SPDX-License-Identifier: Apache-2.0 OR MIT
 
-//! Each document has an `.expect` (its code points as the format defines them) and a `.today` (what today's readers give: Windows-1252
-//! with `?` and a count). A document whose two files agree must read, write and read again unchanged. A document whose files differ
-//! carries `flips = "WP-UNI-N"` in `manifest.toml`: the test that it still differs is the marker that the package has not landed, and
-//! when it lands the package makes `.today` equal `.expect`, which this file then holds it to. `beyond_windows_1252_reads_as_expect`
-//! is the expected failure: run it with `--ignored` to see the documents that wait.
+//! Each document has an `.expect` (its code points as the format defines them) and a `.today` (what the readers give, which since
+//! WP-UNI-4 is the same, with a count of the characters that cannot be read). Every document must read as its `.expect`, write in every
+//! encoding of its kind and read again unchanged, and the files whose `UNIC` chunk is damaged must say so and show `?`.
 
 use std::collections::BTreeMap;
 use std::path::PathBuf;
 
 use quill_core::doc::Doc;
 use quill_formats::io::{Sink, SliceSource};
+use quill_formats::text::Encoding;
 use quill_formats::{qld, rtf, text};
 use quill_host::HostStore;
 use quill_text::{cp1252, cp437};
@@ -83,43 +82,65 @@ impl Sink for VecSink {
 	}
 }
 
-/// The body of a document as code points: each byte is its Windows-1252 character and a paragraph mark stays U+000D.
+/// The body of a document as code points: its UTF-8 characters, and a paragraph mark stays U+000D.
 fn body(s: &HostStore, d: &Doc) -> Vec<u32> {
 	let mut bytes = vec![0u8; d.body.len() as usize];
-	let (got_len, _) = d.body.read_1252(s, 0, &mut bytes);
-	bytes.truncate(got_len);
-	bytes
-		.iter()
-		.map(|&b| {
-			if b < 0x20 {
-				u32::from(b)
-			} else {
-				u32::from(cp1252::to_char(b))
-			}
-		})
+	let got = d.body.read(s, 0, &mut bytes);
+	bytes.truncate(got);
+	std::str::from_utf8(&bytes)
+		.expect("a story holds valid UTF-8")
+		.chars()
+		.map(u32::from)
 		.collect()
 }
 
-/// What today's reader for `kind` makes of `bytes`, and how many characters it refused (RTF only).
-fn read_today(kind: &str, bytes: &[u8]) -> (HostStore, Doc, usize) {
-	let mut s = HostStore::new();
-	let mut d = Doc::new();
-	let mut refused = 0;
-	let mut src = SliceSource::new(bytes);
-	match kind {
-		"rtf" => refused = rtf::read_counted(&mut d, &mut s, &mut src).unwrap().count,
-		"text" => text::read(&mut d, &mut s, &mut src).unwrap(),
-		"qld" => qld::read(&mut d, &mut s, &mut src).unwrap(),
-		other => panic!("unknown kind {other}"),
-	}
-	(s, d, refused)
+/// What a reader says about a document besides its text.
+#[derive(Default)]
+struct Said {
+	/// Characters the reader counted as unreadable.
+	refused: usize,
+	/// A `.QLD` whose `UNIC` chunk was ignored.
+	damaged: bool,
 }
 
+/// The code page a text file is read in when it is not UTF-8: CP437 for the one document made for the DOS reader.
+fn page_of(name: &str) -> Encoding {
+	if name == "cp437.txt" {
+		Encoding::Dos
+	} else {
+		Encoding::Windows
+	}
+}
+
+/// What the reader for `kind` makes of `bytes`.
+fn read_doc(kind: &str, name: &str, bytes: &[u8]) -> (HostStore, Doc, Said) {
+	let mut s = HostStore::new();
+	let mut d = Doc::new();
+	let mut said = Said::default();
+	let mut src = SliceSource::new(bytes);
+	match kind {
+		"rtf" => said.refused = rtf::read_counted(&mut d, &mut s, &mut src).unwrap().count,
+		"text" => {
+			text::read_file(&mut d, &mut s, &mut src, page_of(name)).unwrap();
+		}
+		"qld" => {
+			let r = qld::read_report(&mut d, &mut s, &mut src).unwrap();
+			said.damaged = r.damaged;
+			said.refused = r.replaced as usize;
+		}
+		other => panic!("unknown kind {other}"),
+	}
+	(s, d, said)
+}
+
+/// The document written as its own kind: text as UTF-8, which keeps every character.
 fn write_back(kind: &str, s: &HostStore, d: &Doc) -> Vec<u8> {
 	let mut out = VecSink(Vec::new());
 	match kind {
 		"rtf" => rtf::write(d, s, &mut out).unwrap(),
-		"text" => text::write(d, s, &mut out).unwrap(),
+		"text" => {
+			text::write_as(d, s, &mut out, Encoding::Utf8).unwrap();
+		}
 		"qld" => qld::write(d, s, &mut out).unwrap(),
 		other => panic!("unknown kind {other}"),
 	}
@@ -318,56 +339,113 @@ fn a_text_file_decodes_to_its_expect_by_the_standard_library() {
 }
 
 #[test]
-fn every_document_reads_today_as_its_today_file() {
+fn every_document_reads_as_its_expect() {
+	let mut checked = 0;
 	for e in manifest() {
 		let f = &e["file"];
-		let (s, d, refused) = read_today(&e["kind"], &read_file(f));
+		let (expect, _) = code_points(&format!("{f}.expect"));
 		let (today, want_refused) = code_points(&format!("{f}.today"));
-		assert_eq!(body(&s, &d), today, "{f}: today's reader");
-		assert_eq!(refused, want_refused.unwrap(), "{f}: characters refused");
+		assert_eq!(today, expect, "{f}: the readers give the expect");
+		let (s, d, said) = read_doc(&e["kind"], f, &read_file(f));
+		assert_eq!(body(&s, &d), expect, "{f}");
+		let refused = number(&e, "refused");
 		assert_eq!(
-			refused,
-			number(&e, "refused_today"),
-			"{f}: refused_today in the manifest"
+			want_refused,
+			Some(refused),
+			"{f}: refused in the .today file"
 		);
+		if e["kind"] == "qld" {
+			// A `.QLD` counts the bytes of a run that were not UTF-8; the rest of the manifest counts what RTF cannot read.
+			let unic = e.get("unic").map_or("", |u| u.as_str());
+			assert_eq!(said.damaged, unic == "damaged", "{f}: damaged");
+			assert_eq!(said.refused, usize::from(unic == "replaced"), "{f}");
+		} else {
+			assert_eq!(said.refused, refused, "{f}: characters refused");
+		}
+		checked += 1;
 	}
-}
-
-fn pending(e: &Entry) -> bool {
-	e.contains_key("flips")
+	assert!(checked >= 45, "found {checked} documents");
 }
 
 #[test]
-fn a_document_with_nothing_beyond_windows_1252_reads_as_its_expect_and_survives_a_save() {
-	let mut checked = 0;
-	for e in manifest().iter().filter(|e| !pending(e)) {
+fn every_document_survives_a_save_in_its_own_format() {
+	for e in manifest() {
 		let f = &e["file"];
 		let (expect, _) = code_points(&format!("{f}.expect"));
-		let (today, _) = code_points(&format!("{f}.today"));
-		assert_eq!(
-			today, expect,
-			"{f}: no `flips` in the manifest, so today's reader must give the expect"
-		);
-		assert_eq!(number(e, "refused_today"), 0, "{f}");
-		let bytes = read_file(f);
-		let (s, d, _) = read_today(&e["kind"], &bytes);
-		// Written and read again, the document is the same.
+		let (s, d, _) = read_doc(&e["kind"], f, &read_file(f));
 		let saved = write_back(&e["kind"], &s, &d);
-		let (s2, d2, refused) = read_today(&e["kind"], &saved);
+		let (s2, d2, said) = read_doc(&e["kind"], f, &saved);
 		assert_eq!(body(&s2, &d2), expect, "{f}: after a save");
-		assert_eq!(refused, 0, "{f}: after a save");
-		checked += 1;
+		assert!(!said.damaged, "{f}: a save is never damaged");
 	}
-	assert!(
-		checked >= 5,
-		"found {checked} documents that need no new door"
-	);
+}
+
+#[test]
+fn every_text_document_is_the_same_in_every_unicode_encoding() {
+	for e in manifest().iter().filter(|e| e["kind"] == "text") {
+		let f = &e["file"];
+		let (expect, _) = code_points(&format!("{f}.expect"));
+		let (s, d, _) = read_doc("text", f, &read_file(f));
+		for enc in [
+			Encoding::Utf8,
+			Encoding::Utf8Bom,
+			Encoding::Utf16Le,
+			Encoding::Utf16Be,
+		] {
+			let mut out = VecSink(Vec::new());
+			let lost = text::write_as(&d, &s, &mut out, enc).unwrap();
+			assert_eq!(lost, 0, "{f}: {enc:?} keeps every character");
+			let (s2, d2, _) = read_doc("text", f, &out.0);
+			assert_eq!(body(&s2, &d2), expect, "{f}: as {enc:?}");
+		}
+	}
+}
+
+/// How many characters of `expect` the code page has no byte for (a paragraph mark is written as CR LF, so it is never lost).
+fn lacking(expect: &[u32], page: Encoding) -> u32 {
+	expect
+		.iter()
+		.filter(|&&c| {
+			let c = char::from_u32(c).unwrap();
+			match c {
+				'\r' | '\t' => false,
+				c if c.is_ascii() => false,
+				c => match page {
+					Encoding::Dos => cp437::from_unicode(c).is_none(),
+					_ => cp1252::from_char(c).is_none(),
+				},
+			}
+		})
+		.count() as u32
+}
+
+#[test]
+fn a_single_byte_save_loses_exactly_what_the_code_page_lacks_and_counts_it() {
+	for e in manifest().iter().filter(|e| e["kind"] == "text") {
+		let f = &e["file"];
+		let (expect, _) = code_points(&format!("{f}.expect"));
+		let (s, d, _) = read_doc("text", f, &read_file(f));
+		for page in [Encoding::Windows, Encoding::Dos] {
+			let mut out = VecSink(Vec::new());
+			let lost = text::write_as(&d, &s, &mut out, page).unwrap();
+			// An object is not in these documents; U+FFFC and the other invisible characters are characters like any.
+			assert_eq!(lost, lacking(&expect, page), "{f}: lost in {page:?}");
+			let (s2, d2, _) = read_doc("text", f, &out.0);
+			let back = body(&s2, &d2);
+			assert_eq!(back.len(), expect.len(), "{f}: one byte a character");
+			assert_eq!(
+				back.iter().filter(|&&c| c == u32::from('?')).count() as u32,
+				expect.iter().filter(|&&c| c == u32::from('?')).count() as u32 + lost,
+				"{f}: a lost character is a ? in {page:?}"
+			);
+		}
+	}
 }
 
 #[test]
 fn a_one_point_oh_file_stays_one_point_oh_on_save() {
 	let bytes = read_file("latin-1-0.qld");
-	let (s, d, _) = read_today("qld", &bytes);
+	let (s, d, _) = read_doc("qld", "latin-1-0.qld", &bytes);
 	assert_eq!(
 		write_back("qld", &s, &d),
 		bytes,
@@ -376,44 +454,54 @@ fn a_one_point_oh_file_stays_one_point_oh_on_save() {
 }
 
 #[test]
-fn a_document_beyond_windows_1252_still_differs_from_its_expect() {
-	// The marker: this fails the moment a package opens a door, and says to flip the files and the manifest.
-	let mut waiting = Vec::new();
-	for e in manifest().iter().filter(|e| pending(e)) {
-		let f = &e["file"];
-		let (expect, _) = code_points(&format!("{f}.expect"));
-		let (today, refused) = code_points(&format!("{f}.today"));
-		assert_ne!(
-			(&today, refused),
-			(&expect, Some(0)),
-			"{f}: today's reader now gives the expect; make `.today` equal `.expect` and remove `flips` from its manifest entry"
-		);
-		waiting.push(format!("{} ({})", f, e["flips"]));
+fn a_one_point_one_file_is_what_the_writer_makes_of_it() {
+	// The generator's own writer and this crate's agree on the bytes of a file with `UNIC`, so neither can drift from the layout.
+	for f in ["mixed-1-1.qld", "sampler.qld", "skip-unic-1-1.qld"] {
+		let bytes = read_file(f);
+		let (s, d, said) = read_doc("qld", f, &bytes);
+		assert!(!said.damaged, "{f}");
+		assert_eq!(write_back("qld", &s, &d), bytes, "{f}");
 	}
-	assert!(
-		waiting.len() >= 30,
-		"found {} documents waiting",
-		waiting.len()
-	);
-	eprintln!("PENDING {} documents wait for a package that lets a character beyond Windows-1252 in:\n  {}", waiting.len(), waiting.join("\n  "));
 }
 
 #[test]
-#[ignore = "PENDING WP-UNI-4: files do not yet keep a character beyond Windows-1252; `cargo test -p quill-host --test unicode_docs -- --ignored` lists what waits"]
-fn beyond_windows_1252_reads_as_expect() {
-	let mut failing = Vec::new();
-	for e in manifest().iter().filter(|e| pending(e)) {
+fn a_damaged_unic_leaves_the_file_as_a_one_point_oh_reader_sees_it() {
+	let mut seen = 0;
+	for e in manifest()
+		.iter()
+		.filter(|e| e["kind"] == "qld" && e.get("unic").is_some_and(|u| u == "damaged"))
+	{
 		let f = &e["file"];
-		let (expect, _) = code_points(&format!("{f}.expect"));
-		let (s, d, refused) = read_today(&e["kind"], &read_file(f));
-		if body(&s, &d) != expect || refused != 0 {
-			failing.push(format!("{f} ({})", e["flips"]));
-		}
+		let bytes = read_file(f);
+		let (s, d, said) = read_doc("qld", f, &bytes);
+		assert!(said.damaged, "{f}");
+		// The story is `TEXT` alone: no character beyond Windows-1252 is left, whatever part of the chunk was read first.
+		assert!(
+			body(&s, &d)
+				.iter()
+				.all(|&c| cp1252::from_char(char::from_u32(c).unwrap()).is_some() || c == 0x0D),
+			"{f}"
+		);
+		// And a save writes a 1.0 file, which is what a reader that knew nothing of `UNIC` would have written.
+		let saved = write_back("qld", &s, &d);
+		assert_eq!(
+			u16::from_le_bytes([saved[22], saved[23]]),
+			0,
+			"{f}: no UNIC to write, so 1.0"
+		);
+		seen += 1;
 	}
-	assert!(
-		failing.is_empty(),
-		"{} documents do not read as their expect yet:\n  {}",
-		failing.len(),
-		failing.join("\n  ")
-	);
+	assert!(seen >= 5, "found {seen} damaged files");
+}
+
+#[test]
+fn a_story_with_a_character_beyond_windows_1252_saves_as_one_point_one() {
+	let (s, d, _) = read_doc("qld", "mixed-1-1.qld", &read_file("mixed-1-1.qld"));
+	let saved = write_back("qld", &s, &d);
+	// HEAD's version is at byte 20 of the file: major, then minor.
+	assert_eq!(u16::from_le_bytes([saved[20], saved[21]]), 1);
+	assert_eq!(u16::from_le_bytes([saved[22], saved[23]]), 1);
+	let (s, d, _) = read_doc("qld", "latin-1-0.qld", &read_file("latin-1-0.qld"));
+	let saved = write_back("qld", &s, &d);
+	assert_eq!(u16::from_le_bytes([saved[22], saved[23]]), 0);
 }

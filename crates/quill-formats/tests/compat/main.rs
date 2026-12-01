@@ -149,6 +149,14 @@ fn a_one_point_one_file_shows_question_marks_in_exactly_the_unic_positions_to_a_
 ) {
 	let mut with_unic = 0;
 	for path in corpus() {
+		// A damaged chunk is the point of its file: the other test reads it through both readers, and its runs cannot be walked here.
+		if path
+			.file_name()
+			.and_then(|n| n.to_str())
+			.is_some_and(|n| n.starts_with("unic-damaged"))
+		{
+			continue;
+		}
 		let bytes = std::fs::read(&path).unwrap();
 		let ((major, minor), runs) = unic(&bytes);
 		assert_eq!(major, 1, "{}", path.display());

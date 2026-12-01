@@ -25,14 +25,14 @@ f10 down down down enter      # File > Save As...
 @click 490 391                # Save: it is read-only
 @click 185 280                # OK
 @click 500 369                # the type drop-down
-@click 500 334                # Rich Text Format: LETTER.RTF is listed
+@click 500 312                # Rich Text Format: LETTER.RTF is listed
 @click 200 143                # LETTER.RTF
 @click 490 391                # Save: it is there, so it asks
 @click 262 280                # No
 @click 580 391                # Cancel: the dialog ends
 f10 down down down enter
 @click 500 369
-@click 500 334
+@click 500 312
 @click 200 143
 @click 490 391
 @click 185 280                # Yes: saved

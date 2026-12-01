@@ -249,7 +249,7 @@ fn every_dialog_is_answered_through_the_window_and_reaches_the_document() {
 	);
 	line(
 		&out,
-		&["Save As types [\"Quill documents (*.qld)\", \"Rich Text (*.rtf)\", \"Text (*.txt)\"]"],
+		&["Save As types [\"Quill documents (*.qld)\", \"Rich Text (*.rtf)\", \"Text (*.txt)\", \"Text (UTF-8) (*.txt)\"]"],
 	);
 	line(
 		&out,

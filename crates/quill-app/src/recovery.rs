@@ -1303,7 +1303,7 @@ impl<M: Measure + Clone> App<M> {
 			Why::Emergency => RCV_EMERGENCY,
 		} | if orig.is_empty() { RCV_UNTITLED } else { 0 }
 			| if in_central { RCV_CENTRAL } else { 0 };
-		rec.format = self.fmt;
+		rec.format = self.fmt.min(2);
 		rec.writer = self.rcv.writer;
 		rec.quill = (0, 1);
 		rec.written = f.now();

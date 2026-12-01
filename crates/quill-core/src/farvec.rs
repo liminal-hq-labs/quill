@@ -78,6 +78,11 @@ impl<T: Pod, const CH: usize> FarVec<T, CH> {
 		}
 	}
 
+	/// An empty vector with the same chunk size as this one.
+	pub const fn like(&self) -> Self {
+		Self::with_chunk_bytes(self.per as usize * T::SIZE)
+	}
+
 	/// Number of elements.
 	pub const fn len(&self) -> u32 {
 		self.len

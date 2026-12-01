@@ -96,7 +96,12 @@ pub fn load(bytes: &[u8]) -> Result<Loaded, FormatError> {
 		quill_formats::rtf::read(&mut doc, &mut store, &mut src)?;
 		Format::Rtf
 	} else {
-		quill_formats::text::read(&mut doc, &mut store, &mut src)?;
+		quill_formats::text::read_file(
+			&mut doc,
+			&mut store,
+			&mut src,
+			quill_formats::text::Encoding::Windows,
+		)?;
 		Format::Text
 	};
 	Ok(Loaded {
@@ -112,7 +117,14 @@ pub fn convert(l: &Loaded, format: Format) -> Result<Vec<u8>, FormatError> {
 	let mut out = VecSink(Vec::new());
 	match format {
 		Format::Rtf => quill_formats::rtf::write(&l.doc, &l.store, &mut out)?,
-		Format::Text => quill_formats::text::write(&l.doc, &l.store, &mut out)?,
+		Format::Text => {
+			quill_formats::text::write_as(
+				&l.doc,
+				&l.store,
+				&mut out,
+				quill_formats::text::Encoding::Utf8,
+			)?;
+		}
 		Format::Qld => quill_formats::qld::write(&l.doc, &l.store, &mut out)?,
 	}
 	Ok(out.0)

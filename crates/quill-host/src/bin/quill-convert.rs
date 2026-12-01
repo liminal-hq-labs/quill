@@ -31,7 +31,13 @@ fn main() -> ExitCode {
 	} else if bytes.starts_with(b"{\\rtf") {
 		quill_formats::rtf::read(&mut d, &mut s, &mut src)
 	} else {
-		quill_formats::text::read(&mut d, &mut s, &mut src)
+		quill_formats::text::read_file(
+			&mut d,
+			&mut s,
+			&mut src,
+			quill_formats::text::Encoding::Windows,
+		)
+		.map(|_| ())
 	};
 	if let Err(e) = r {
 		eprintln!("quill-convert: {input}: {e:?}");
@@ -41,7 +47,10 @@ fn main() -> ExitCode {
 	let ext = output.rsplit('.').next().unwrap_or("").to_ascii_lowercase();
 	let w = match ext.as_str() {
 		"rtf" => quill_formats::rtf::write(&d, &s, &mut out),
-		"txt" => quill_formats::text::write(&d, &s, &mut out),
+		"txt" => {
+			quill_formats::text::write_as(&d, &s, &mut out, quill_formats::text::Encoding::Utf8)
+				.map(|_| ())
+		}
 		_ => quill_formats::qld::write(&d, &s, &mut out),
 	};
 	if let Err(e) = w.and_then(|()| {

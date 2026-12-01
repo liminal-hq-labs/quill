@@ -3,9 +3,17 @@
 // (c) Copyright 2026 Liminal HQ, Scott Morris
 // SPDX-License-Identifier: Apache-2.0 OR MIT
 
-/// The extensions of the Save As types, in the order of the dialog's list (Quill Documents, Rich Text Format, Text Files). The
-/// fourth type, All Files, has none of its own, so it takes the first.
-pub const SAVE_EXTS: [&[u8]; 3] = [b"qld", b"rtf", b"txt"];
+/// The extensions of the Save As types, in the order of the dialog's list (Quill Documents, Rich Text Format, Text Files, Text (UTF-8)).
+/// A fifth type, All Files, has none of its own, so it takes the first.
+pub const SAVE_EXTS: [&[u8]; 4] = [b"qld", b"rtf", b"txt", b"txt"];
+
+/// The document format (the number `quill-dlg` gives it) a 1-based Save As `filter_index` writes, or `None` for a type that names none.
+pub fn format_for_filter(filter_index: u32) -> Option<u8> {
+	match filter_index {
+		1..=4 => Some(filter_index as u8 - 1),
+		_ => None,
+	}
+}
 
 /// The extension (no dot) that Save As adds for the 1-based `filter_index` of the type the person chose.
 pub fn ext_for_filter(filter_index: u32) -> &'static [u8] {
@@ -42,11 +50,12 @@ mod tests {
 		same(run(b"LETTER", 1), b"LETTER.qld");
 		same(run(b"LETTER", 2), b"LETTER.rtf");
 		same(run(b"LETTER", 3), b"LETTER.txt");
+		same(run(b"LETTER", 4), b"LETTER.txt");
 	}
 
 	#[test]
 	fn all_files_and_a_bad_index_fall_back_to_qld() {
-		same(run(b"LETTER", 4), b"LETTER.qld");
+		same(run(b"LETTER", 5), b"LETTER.qld");
 		same(run(b"LETTER", 0), b"LETTER.qld");
 	}
 
