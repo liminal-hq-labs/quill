@@ -68,7 +68,7 @@ Status: **reserved** (no rows in `decisions.md` yet), **in use** (some rows are 
 | W16-90 to W16-99 | Preferences (WP-PREF) | reserved | [plans/preferences.md](plans/preferences.md) |
 | W16-100 to W16-104 | Reveal Codes (WP-CODES) | reserved | [plans/reveal-codes.md](plans/reveal-codes.md) |
 | W16-110 to W16-114 | Status bar (WP-BAR) | in use | [PR #182](https://github.com/liminal-hq-labs/quill/pull/182) |
-| W16-115 to W16-119 | Unicode (WP-UNI) | reserved | [plans/unicode.md](plans/unicode.md) |
+| W16-115 to W16-119 | Unicode (WP-UNI) | in use | [plans/unicode.md](plans/unicode.md) |
 | W16-120 | Windows 3.x zoom word spacing | in use | [decisions.md](decisions.md) |
 | W16-121 | Zoom keys (WP-BAR-1K) | in use | [decisions.md](decisions.md) |
 
@@ -99,7 +99,7 @@ Status: **reserved** (no rows in `decisions.md` yet), **in use** (some rows are 
 | LNX-70 to LNX-74 | Reveal Codes (WP-CODES) | reserved | [plans/reveal-codes.md](plans/reveal-codes.md) |
 | LNX-80 to LNX-89 | GTK printing, help and dark paper (WP-GTK) | in use | [plans/gtk-print-help.md](plans/gtk-print-help.md) |
 | LNX-90 to LNX-94 | Status bar (WP-BAR) | in use | [PR #182](https://github.com/liminal-hq-labs/quill/pull/182) |
-| LNX-95 to LNX-99 | Unicode (WP-UNI) | reserved | [plans/unicode.md](plans/unicode.md) |
+| LNX-95 to LNX-99 | Unicode (WP-UNI) | in use | [plans/unicode.md](plans/unicode.md) |
 
 ## WUI
 

@@ -473,7 +473,7 @@ prefix = "W16"
 first = 115
 last = 119
 owner = "Unicode (WP-UNI)"
-status = "reserved"
+status = "in use"
 source = "docs/plans/unicode.md"
 
 [[block]]
@@ -489,7 +489,7 @@ prefix = "LNX"
 first = 95
 last = 99
 owner = "Unicode (WP-UNI)"
-status = "reserved"
+status = "in use"
 source = "docs/plans/unicode.md"
 
 [[block]]
