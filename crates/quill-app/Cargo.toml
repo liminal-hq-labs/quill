@@ -28,6 +28,9 @@ long-names = ["quill-settings/long-names"]
 # the Windows builds have no room for the table and draw them as boxes.
 cp437-glyphs = ["quill-grid/cp437-glyphs"]
 
+# Plain text files are CP437 where they are not UTF-8 or UTF-16, and `Text Files` writes CP437 (CORE-221): the DOS build; every other build is Windows-1252.
+dos-text = ["quill-formats/cp437"]
+
 # The file dialog runs from `QUILLDLG.DMD` (`fileremote.rs`) instead of being linked in (`filesession.rs`, `filepaint.rs`): the DOS program turns it
 # on, and the module itself and everything else keep the linked-in dialog (WP-MOD-4).
 dlg-module = ["text-file-dialog", "dep:quill-modabi", "quill-dlg/host"]

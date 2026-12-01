@@ -23,6 +23,7 @@ pub mod datefmt;
 mod edit;
 #[cfg(feature = "text-file-dialog")]
 mod filedialog;
+mod filenote;
 #[cfg(all(feature = "text-file-dialog", feature = "dlg-module"))]
 pub mod fileremote;
 #[cfg(all(feature = "text-file-dialog", not(feature = "dlg-module")))]
@@ -71,6 +72,9 @@ use quill_core::Error;
 use quill_dlg::widgets::Caret;
 use quill_formats::io::{Sink, Source};
 use quill_formats::{qld, rtf, text, FormatError};
+
+/// The encodings of plain text, for a shell that sets the one `Text Files` writes ([`App::set_plain_text`]).
+pub use quill_formats::text::Encoding as TextEncoding;
 use quill_grid::GridMeasure;
 
 pub use chrome::{
@@ -503,8 +507,12 @@ pub struct App<M: Measure + Clone = GridMeasure> {
 	pub(crate) recent_section: &'static str,
 	/// The layout checkpoints of the body (see `reflow`).
 	pub(crate) reflow: reflow::Reflow,
-	/// The format the document was opened in: 0 native, 1 RTF, 2 text.
+	/// The format the document was opened in: 0 native, 1 RTF, 2 and up the text encodings (`filenote`).
 	fmt: u8,
+	/// The Save As type the shell's dialog chose for the next `save_as`, as a format number.
+	save_type: Option<u8>,
+	/// The encoding `Text Files` writes and a plain text file that is not UTF-8 is read in.
+	pub(crate) plain: quill_formats::text::Encoding,
 	/// The view's zoom: a percentage, or 0 for the page's width.
 	pub(crate) zoom: u16,
 	/// The percentage the page is drawn at now, which a shell that lays the page out says (`set_shown_zoom`); it matters only while the zoom is Page Width.
@@ -573,6 +581,8 @@ impl<M: Measure + Clone> App<M> {
 			folder_len: 0,
 			reflow: reflow::Reflow::new(),
 			fmt: 0,
+			save_type: None,
+			plain: filenote::page(),
 			last_find: None,
 			about: Msg::new(),
 			date: Msg::new(),
@@ -675,6 +685,9 @@ impl<M: Measure + Clone> App<M> {
 	) -> bool {
 		// The document takes the new name only when the save works.
 		let (old, old_len, old_fmt) = (self.name, self.name_len, self.fmt);
+		if let Some(chosen) = self.save_type.take() {
+			self.fmt = chosen;
+		}
 		self.set_name(name);
 		let ok = self.do_save(s, f);
 		if !ok {
@@ -1072,14 +1085,21 @@ impl<M: Measure + Clone> App<M> {
 				.is_some_and(|e| e.eq_ignore_ascii_case(b".U8T"));
 		#[cfg(not(feature = "unicode-test"))]
 		let utf8 = false;
+		let mut note = filenote::Read::default();
+		let mut kind = filenote::TEXT;
 		let res = if native {
-			qld::read(&mut fresh, s, &mut r)
+			qld::read_report(&mut fresh, s, &mut r).map(|rep| {
+				note.damaged = rep.damaged || rep.replaced > 0;
+			})
 		} else if rich {
 			rtf::read(&mut fresh, s, &mut r)
 		} else if utf8 {
 			Self::read_utf8_text(&mut fresh, s, &mut r)
 		} else {
-			text::read(&mut fresh, s, &mut r)
+			text::read_file(&mut fresh, s, &mut r, filenote::page()).map(|rep| {
+				note.not_utf8 = rep.invalid_utf8;
+				kind = filenote::number(rep.encoding);
+			})
 		};
 		if let Err(e) = res {
 			fresh.reset(s);
@@ -1101,12 +1121,13 @@ impl<M: Measure + Clone> App<M> {
 		self.set_name(name);
 		self.push_recent();
 		self.note_placeholders(s);
+		self.note_read(s, note);
 		self.fmt = if native {
 			0
 		} else if rich {
 			1
 		} else {
-			2
+			kind
 		};
 		Ok(())
 	}
@@ -1122,7 +1143,7 @@ impl<M: Measure + Clone> App<M> {
 	}
 
 	#[cfg(not(feature = "unicode-test"))]
-	fn read_utf8_text<S: Store + ?Sized, R: quill_formats::io::Source + ?Sized>(
+	fn read_utf8_text<S: Store + ?Sized, R: quill_formats::io::Source>(
 		doc: &mut Doc,
 		s: &mut S,
 		r: &mut R,
@@ -1145,15 +1166,18 @@ impl<M: Measure + Clone> App<M> {
 		} else if is(b".RTF") {
 			1
 		} else if is(b".TXT") {
-			2
+			// A text file keeps the encoding it has; any other document becomes the build's plain text.
+			self.fmt.max(filenote::TEXT)
 		} else {
 			self.fmt
 		};
 		let doc = &self.doc;
+		let enc = filenote::encoding(kind, self.plain);
+		let mut lost = 0;
 		match safe::write_replace(f, name, |w| match kind {
+			0 => qld::write(doc, s, w),
 			1 => rtf::write(doc, s, w),
-			2 => text::write(doc, s, w),
-			_ => qld::write(doc, s, w),
+			_ => text::write_as(doc, s, w, enc).map(|n| lost = n),
 		}) {
 			safe::Saved::Done => {}
 			safe::Saved::Failed => return Err(SaveError::Failed),
@@ -1163,6 +1187,9 @@ impl<M: Measure + Clone> App<M> {
 		self.push_recent();
 		self.modified = false;
 		self.rcv_saved(s, f, &[]);
+		if enc.single_byte() {
+			self.note_lost(s, lost, enc);
+		}
 		Ok(())
 	}
 

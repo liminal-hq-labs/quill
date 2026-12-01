@@ -476,6 +476,9 @@ enum FileKind {
 
 const DOC_FILTER: &[u8] =
 	b"Quill Documents (*.qld)\0*.qld\0Rich Text Format (*.rtf)\0*.rtf\0Text Files (*.txt)\0*.txt\0All Files (*.*)\0*.*\0\0";
+/// Save As also offers Text (UTF-8), which Open does not need: it reads either by the file.
+const SAVE_FILTER: &[u8] =
+	b"Quill Documents (*.qld)\0*.qld\0Rich Text Format (*.rtf)\0*.rtf\0Text Files (*.txt)\0*.txt\0Text (UTF-8) (*.txt)\0*.txt\0All Files (*.*)\0*.*\0\0";
 const PIC_FILTER: &[u8] = b"Pictures (*.bmp;*.png)\0*.bmp;*.png\0Bitmaps (*.bmp)\0*.bmp\0PNG Pictures (*.png)\0*.png\0All Files (*.*)\0*.*\0\0";
 
 /// Shows the common Open, Save As or Insert Picture dialog and returns the chosen path (in `out`, its length). It starts in the
@@ -494,10 +497,10 @@ fn file_dialog(owner: u32, kind: FileKind, out: &mut [u8; 128]) -> Option<usize>
 		size: core::mem::size_of::<OpenFileName>() as u32,
 		owner: owner as u16,
 		instance: 0,
-		filter: fp(if kind == FileKind::Picture {
-			PIC_FILTER
-		} else {
-			DOC_FILTER
+		filter: fp(match kind {
+			FileKind::Picture => PIC_FILTER,
+			FileKind::Save => SAVE_FILTER,
+			FileKind::Open => DOC_FILTER,
 		}
 		.as_ptr()),
 		custom: 0,
@@ -555,6 +558,9 @@ fn file_dialog(owner: u32, kind: FileKind, out: &mut [u8; 128]) -> Option<usize>
 		}
 	}
 	app().remember_folder(&out[..n]);
+	if kind == FileKind::Save {
+		app().remember_save_type(ofn.filter_index);
+	}
 	Some(n)
 }
 

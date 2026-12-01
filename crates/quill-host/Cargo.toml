@@ -16,7 +16,7 @@ quill-grid = { path = "../quill-grid" }
 quill-app = { path = "../quill-app", features = ["text-file-dialog", "text-recovery", "cp437-glyphs"] }
 quill-dlg = { path = "../quill-dlg", features = ["fake"] }
 quill-core = { path = "../quill-core" }
-quill-formats = { path = "../quill-formats" }
+quill-formats = { path = "../quill-formats", features = ["cp437"] }
 quill-dict = { path = "../quill-dict" }
 quill-job = { path = "../quill-job" }
 
