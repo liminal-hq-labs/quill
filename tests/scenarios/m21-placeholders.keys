@@ -1,0 +1,29 @@
+# M21: a document with characters this build cannot draw (CORE-213, CORE-212): the open message counts the boxes, Right steps over a letter
+# with its marks or an emoji sequence as one, the status line names the character beside the caret, and Delete takes a cluster whole but
+# Backspace takes one code point of a letter and its marks (and a whole emoji sequence). The document is `show.u8t`, which only a program
+# built with the `unicode-test` feature opens (no key can type these characters yet, CORE-210).
+@copy show.u8t
+@open SHOW.U8T
+down home
+right right right right right right right right right right right right right right right right right right right right right right      # "Latin café, Cyrillic " and the caret before the first Cyrillic letter, which the status line names
+right right right right right right right       # over Привет and the comma
+down down home                           # the line of accents
+right right right right right right right right right       # "Accents: " and the caret before a letter with its acute accent
+delete                                   # one cluster, the letter and its accent
+right right right right right right right right       # on to the x with an accent that has no letter of its own: the accent is a box
+bspace                                   # one code point: the accent
+bspace                                   # then the x
+down home
+right right right right right right right       # "Emoji: "
+right right right                        # over a face, a space and a family, one step each
+bspace                                   # the whole family
+right right                             # the space and the flag
+bspace                                   # the whole flag
+down home
+right right right right right right right right right       # "Symbols: "
+right right right right right right right right right right
+down home
+right right right right right right right right right right right right right right right right right right right right right right right right
+up up end
+f10 end enter                            # File > Exit
+n

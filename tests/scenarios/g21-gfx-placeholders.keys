@@ -1,0 +1,19 @@
+# G21: the same document on the graphics screen, a line at 8, 12 and 24 points (CORE-213): the box of a character the font has no glyph for,
+# plain where the line is too short for the digits of its code point and with them, scaled, where it is tall enough; the status line names the
+# character beside the caret. Played into QUILLDOS.EXE with /G16 and /G, and on the host through quill-paint's shell (CRC-32 of every frame).
+@copy show.u8t
+@open SHOW.U8T
+down f8 end
+f10 right right right right end enter    # Character > Fonts... (the last item)
+tab bspace bspace 8 tab tab tab tab tab enter
+esc                                # ends the extend mode F8 started
+down home f8 end
+f10 right right right right end enter
+tab bspace bspace 2 4 tab tab tab tab tab enter
+esc
+down home
+right right right
+down
+right right right right right right right right right right right right
+f10 end enter                      # File > Exit
+n

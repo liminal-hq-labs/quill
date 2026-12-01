@@ -1,0 +1,13 @@
+# M21 (CP437): what the text screen draws as itself, and what it shades (DOS-110): Greek, maths and box drawing are CP437's own characters and
+# show as themselves; every other character outside Windows-1252 is the shaded block, one cell, whatever it is. The status line names only the
+# characters that are shaded. The document is `cp437.u8t` (a program built with the `unicode-test` feature opens it).
+@copy cp437.u8t
+@open CP437.U8T
+down home
+right right right right right right                          # "Greek " and the caret before a letter CP437 has: no sentence
+right right right right right right right right right right right right right right right right right right right right right right right right right right right right right right
+down down home
+right right right right right right right right right right right right right right                         # "Not in CP437: " and the caret before a shaded cell: the status line names it
+right right right right right right right right
+f10 end enter
+n

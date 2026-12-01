@@ -20,6 +20,8 @@ HERE="$(cd "$(dirname "$0")/.." && pwd)"
 ROOT="$(cd "$HERE/.." && pwd)"
 command -v wine > /dev/null && command -v Xvfb > /dev/null || { echo "wine-e2e: wine or Xvfb not found; skipping"; exit 0; }
 "$HERE/build.sh"
+# The scenarios of boxes open a UTF-8 document through a test entry point that only this variant has (CORE-210).
+case " $* " in *" m21-"*) "$HERE/build.sh" --unicode-test ;; esac
 WORK="$(mktemp -d "${TMPDIR:-/tmp}/quill-wine.XXXXXX")"
 XPID=""
 cleanup() {
@@ -45,11 +47,13 @@ done
 # scenario name, saved file, golden saved file
 declare -A SAVED=([m1-edit]="PLAIN.QLD m1-edit.qld" [m2-letter]="OUT.RTF m2-letter.rtf" [m20-french]="FR.RTF m20-french.rtf" [m4-about]="QUILL.INI m4-quill.ini" [m4-print]="OUT.PRN letter.print.txt" [m4-print-headers]="OUT.PRN headers.print.txt" [m7-picture]="OUT.QLD m7-picture.qld" [m8-spelling]="QUILL.UDC m8-quill.udc")
 names=("$@")
-[ ${#names[@]} -gt 0 ] || names=(m1-edit m2-letter m20-french m2-mono m2-find m2-lists m2-headers m2-dialogs m4-about m4-print m4-print-headers m7-picture m8-spelling m15-picture-select m14-pagebreak-enter m14-end-wrapped m14-paste-undo m14-cut-guard)
+[ ${#names[@]} -gt 0 ] || names=(m1-edit m2-letter m20-french m21-placeholders m2-mono m2-find m2-lists m2-headers m2-dialogs m4-about m4-print m4-print-headers m7-picture m8-spelling m15-picture-select m14-pagebreak-enter m14-end-wrapped m14-paste-undo m14-cut-guard)
 for name in "${names[@]}"; do
 	d="$WORK/$name"
 	mkdir -p "$d"
-	cp "$HERE/dist/QUILL32.EXE" "$d/"
+	exe=QUILL32.EXE
+	case "$name" in m21-*) exe=QUILL32-U.EXE ;; esac
+	cp "$HERE/dist/$exe" "$d/QUILL32.EXE"
 	# The Windows builds never link the file dialog (they open the system's, and /PLAY answers with the one-line name box), so a scenario
 	# that the host plays with the dialog is played here with `@prompt`, against the host's prompt goldens in tests/golden/prompt.
 	{ printf '@prompt\n'; cat "$ROOT/tests/scenarios/$name.keys"; } > "$d/SCRIPT.TXT"

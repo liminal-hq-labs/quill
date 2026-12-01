@@ -167,6 +167,8 @@ const RUNS: &[(&str, &[(&str, &str)])] = &[
 		"m20-french",
 		&[("fr.rtf", "tests/golden/files/m20-french.rtf")],
 	),
+	("m21-placeholders", &[]),
+	("m21-cp437", &[]),
 	("m2-find", &[]),
 	("m2-lists", &[]),
 	("m2-headers", &[]),

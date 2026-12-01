@@ -192,6 +192,7 @@ fn golden_of(mode: Mode, name: &str) -> Vec<Frame> {
 			("typed", 27),
 		],
 		"g17-gfx-recover" => &[("question", 1), ("focus", 2), ("recovered", 3)],
+		"g21-gfx-placeholders" => &[("open", 1)],
 		"g9-gfx-save-as" => &[
 			("dialog", 6),
 			("new-folder", 7),
@@ -231,6 +232,7 @@ fn golden_of(mode: Mode, name: &str) -> Vec<Frame> {
 		&& !name.starts_with("g9-")
 		&& !name.starts_with("g13-")
 		&& !name.starts_with("g17-")
+		&& !name.starts_with("g21-")
 		&& name != "g10-gfx-spell"
 	{
 		let text =
@@ -640,6 +642,17 @@ fn the_scroll_keys_at_16_colours() {
 #[test]
 fn the_scroll_keys_at_256_colours() {
 	golden_of(Mode::C256, "g12-gfx-scroll-keys");
+}
+
+/// Boxes for the characters the font has no glyph for, at 8, 12 and 24 points (WP-UNI-3), and the status line naming one.
+#[test]
+fn boxes_at_three_sizes_at_16_colours() {
+	golden_of(Mode::C16, "g21-gfx-placeholders");
+}
+
+#[test]
+fn boxes_at_three_sizes_at_256_colours() {
+	golden_of(Mode::C256, "g21-gfx-placeholders");
 }
 
 #[test]

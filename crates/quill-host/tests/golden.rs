@@ -315,6 +315,16 @@ fn m20_french_script_matches_its_golden_screens_and_file() {
 	compare_bytes("tests/golden/files/m20-french.rtf", saved(&files, "FR.RTF"));
 }
 
+/// Boxes and clusters (WP-UNI-3): a document with characters outside Windows-1252, opened through the `.U8T` test entry point, on the text
+/// screen at 25 and 50 rows, with CP437's own letters, and with the line's measure the Windows builds' `/PLAY` lays out with.
+#[test]
+fn m21_placeholders_script_matches_its_golden_screens() {
+	for name in ["m21-placeholders", "m21-placeholders-50", "m21-cp437"] {
+		let (_, frames) = scenario(name);
+		compare(&format!("tests/golden/screens/{name}.frames.txt"), &frames);
+	}
+}
+
 #[test]
 fn m2_find_script_matches_its_golden_screens() {
 	let (_, frames) = scenario("m2-find");

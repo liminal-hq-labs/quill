@@ -1,0 +1,6 @@
+Boxes and letters
+Latin café, Cyrillic Привет, Greek Ελληνικά, CJK 日本語, Hebrew שלום, Hindi नमस्ते.
+Accents: é is é, x́ keeps its own box, and ä̊ stacks two.
+Emoji: 😀 👨‍👩‍👧 🇨🇦 are one box each.
+Symbols: → ★ ✓ and a zero​width space.
+Breaks: the em dash—breaks here, a hyphen-ated word too, and no break at a no-break space.
