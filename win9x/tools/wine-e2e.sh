@@ -15,7 +15,11 @@
 # Scenarios whose Open, Save As and Insert Picture show the file dialog on the host (the DOS builds link it) run here with `@prompt`,
 # the one-line name box the Windows builds' /PLAY answers with, against tests/golden/prompt (`cargo test -p quill-host --test golden`
 # keeps those; QUILL_UPDATE_GOLDEN=1 rewrites them).
+#
+# QUILLPIC.DLL goes beside the program (WP-MOD-9). QUILL_PIC_MODULE=skip runs the scenarios without it and QUILL_PIC_MODULE=other with a copy
+# from another build (refused by a clean build; a development build accepts it): the text screens must not change either way.
 set -euo pipefail
+. "$(dirname "${BASH_SOURCE[0]}")/lib-dist.sh"
 HERE="$(cd "$(dirname "$0")/.." && pwd)"
 ROOT="$(cd "$HERE/.." && pwd)"
 command -v wine > /dev/null && command -v Xvfb > /dev/null || { echo "wine-e2e: wine or Xvfb not found; skipping"; exit 0; }
@@ -54,6 +58,7 @@ for name in "${names[@]}"; do
 	exe=QUILL32.EXE
 	case "$name" in m21-*) exe=QUILL32-U.EXE ;; esac
 	cp "$HERE/dist/$exe" "$d/QUILL32.EXE"
+	copy_modules "$d"
 	# The Windows builds never link the file dialog (they open the system's, and /PLAY answers with the one-line name box), so a scenario
 	# that the host plays with the dialog is played here with `@prompt`, against the host's prompt goldens in tests/golden/prompt.
 	{ printf '@prompt\n'; cat "$ROOT/tests/scenarios/$name.keys"; } > "$d/SCRIPT.TXT"

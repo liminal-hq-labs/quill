@@ -25,6 +25,7 @@
 # Needs wine, Xvfb, xdotool, ImageMagick and Python with Pillow; exits 0 with a note when they are missing. Uses its own display
 # (QUILL_ZOOM_TEXT_DISPLAY, default :183, a 900 by 700 screen) and a WINEPREFIX of its own under the cache directory. Local only.
 set -euo pipefail
+. "$(dirname "${BASH_SOURCE[0]}")/lib-dist.sh"
 # The caret stays solid so that screenshots are stable (`[Quill] Blink`, win9x/tools/wine-blink.sh).
 export QUILL_NO_BLINK=1
 HERE="$(cd "$(dirname "$0")/.." && pwd)"
@@ -70,6 +71,7 @@ Xvfb "$DISPLAY" -screen 0 $SCREEN > /dev/null 2>&1 &
 XPID=$!
 sleep 2
 cp "$EXE" "$WORK/QUILL32.EXE"
+copy_modules "$WORK"
 cp "$ROOT/tests/docs/zoomtext.rtf" "$WORK/ZOOMTEXT.RTF"
 mkdir -p "$WORK/frames"
 if [ "$PREVIEW" -eq 1 ]; then

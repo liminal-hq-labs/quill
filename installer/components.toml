@@ -48,6 +48,16 @@ default = true
 targets = ["windows-x86"]
 files   = [{ from = "dist/{target}/QUILLPDF.DLL", to = "{install}/" }]
 
+# Picture decoding on Windows 95 and later: the PNG decoder is a module beside the program (modules plan 19.9, INS-26 as revised by WP-MOD-9).
+# Ticked by default, because PNG pictures drew before the module existed; with it unticked each PNG is a grey box and the status line
+# says `QUILLPIC.DLL` is missing. Plain bitmaps never need it.
+[[component]]
+id      = "pic32"
+name    = "Pictures"
+default = true
+targets = ["windows-x86"]
+files   = [{ from = "dist/{target}/QUILLPIC.DLL", to = "{install}/" }]
+
 [[component]]
 id       = "help"
 name     = "Quill Help"

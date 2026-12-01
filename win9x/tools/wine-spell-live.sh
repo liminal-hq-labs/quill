@@ -13,6 +13,7 @@
 # from the layout's positions), that the right-click menu opens (the page changes) and that choosing the first suggestion takes the
 # red away. Needs wine, Xvfb, xdotool and ImageMagick; exits 0 with a note when they are missing. Local only: Wine paces it.
 set -euo pipefail
+. "$(dirname "${BASH_SOURCE[0]}")/lib-dist.sh"
 # The caret stays solid so that screenshots are stable (`[Quill] Blink`, win9x/tools/wine-blink.sh).
 export QUILL_NO_BLINK=1
 HERE="$(cd "$(dirname "$0")/.." && pwd)"
@@ -52,6 +53,7 @@ Xvfb "$DISPLAY" -screen 0 640x480x24 > /dev/null 2>&1 &
 XPID=$!
 sleep 2
 cp "$HERE/dist/QUILL32.EXE" "$WORK/QUILL32.EXE"
+copy_modules "$WORK"
 cp "$WORK/dic/EN_CA.DIC" "$WORK/EN_CA.DIC"
 
 run_case() {

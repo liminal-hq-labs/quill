@@ -31,6 +31,7 @@ same "$DIST/win16-x86/QUILL.EXE" "${QUILL16_EXE:-$ROOT/win16/out/QUILL.EXE}" "st
 same "$DIST/help/QUILL.HLP" "${QUILL16_HLP:-$ROOT/win16/out/QUILL.HLP}" "staged QUILL.HLP"
 same "$DIST/windows-x86/QUILL32.EXE" "${QUILL32_EXE:-$ROOT/win9x/dist/QUILL32.EXE}" "staged QUILL32.EXE"
 same "$DIST/windows-x86/QUILLPDF.DLL" "${QUILLPDF_DLL:-$ROOT/win9x/dist/QUILLPDF.DLL}" "staged QUILLPDF.DLL"
+same "$DIST/windows-x86/QUILLPIC.DLL" "${QUILLPIC_DLL:-$ROOT/win9x/dist/QUILLPIC.DLL}" "staged QUILLPIC.DLL"
 same "$DIST/dos-x86/QUILLDOS.EXE" "${QUILLDOS_EXE:-$ROOT/dos/dist/QUILLDOS.EXE}" "staged QUILLDOS.EXE"
 same "$DIST/dos-x86/QUILLPIC.DMD" "${QUILLPIC_DMD:-$ROOT/dos/dist/QUILLPIC.DMD}" "staged QUILLPIC.DMD"
 same "$DIST/dos-x86/QUILLDLG.DMD" "${QUILLDLG_DMD:-$ROOT/dos/dist/QUILLDLG.DMD}" "staged QUILLDLG.DMD"

@@ -10,6 +10,7 @@
 # must have ink in the header and the footer bands, page 2 must have coloured pixels where the picture goes and the others none.
 # letter.rtf must print as one page with red text. The PNG renderings are left in $PRINT_OUT (default: a scratch directory) to look at.
 set -euo pipefail
+. "$(dirname "${BASH_SOURCE[0]}")/lib-dist.sh"
 cd "$(dirname "$0")/../.."
 
 command -v wine > /dev/null && command -v xvfb-run > /dev/null && command -v gs > /dev/null || { echo "wine-print: wine, xvfb-run or gs not found; skipping"; exit 0; }
@@ -20,6 +21,7 @@ unset WINEARCH
 work="${PRINT_OUT:-$(mktemp -d "${TMPDIR:-/tmp}/quill-print.XXXXXX")}"
 mkdir -p "$work"
 cp "$exe" "$work/QUILL32.EXE"
+copy_modules "$work"
 fail() { echo "wine-print: FAIL: $*" >&2; exit 1; }
 
 for doc in print3 letter; do

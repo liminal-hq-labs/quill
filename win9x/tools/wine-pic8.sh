@@ -10,6 +10,7 @@
 # gradient with a black diagonal where the indices leave the table; a grey box has no red in it. The capture must hold at least 1,500
 # red pixels. Needs wine, xvfb-run, ImageMagick; exits 0 with a note when they are missing. Uses a WINEPREFIX of its own under the cache.
 set -euo pipefail
+. "$(dirname "${BASH_SOURCE[0]}")/lib-dist.sh"
 # The caret stays solid so that screenshots are stable (`[Quill] Blink`, win9x/tools/wine-blink.sh).
 export QUILL_NO_BLINK=1
 HERE="$(cd "$(dirname "$0")/.." && pwd)"
@@ -22,6 +23,7 @@ done
 work="$(mktemp -d "${TMPDIR:-/tmp}/quill-pic8.XXXXXX")"
 trap 'rm -rf "$work"' EXIT
 cp "$EXE" "$work/QUILL32.EXE"
+copy_modules "$work"
 cp "$ROOT/tests/win9x/pic8-short-palette.rtf" "$work/PIC8.RTF"
 cat > "$work/drive.sh" << 'DRIVE'
 #!/usr/bin/env bash
