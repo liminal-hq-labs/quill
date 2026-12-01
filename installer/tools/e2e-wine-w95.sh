@@ -16,7 +16,7 @@
 #   - `pdf32` unticked: no QUILLPDF.DLL; `/PDF` exits with code 2 and writes nothing.
 #   - `pic32` (Pictures) ticked in the first run: QUILLPIC.DLL is in the install folder, byte-equal and in INSTALL.LIR; the installed program
 #     writes a PDF of a document with a PNG, which holds the picture. Unticked: no QUILLPIC.DLL, none in INSTALL.LIR, and the PDF is written
-#     without the picture (the grey box is not drawn into a PDF).
+#     with the PNG as the grey box the screen shows.
 #
 # WINEPREFIX defaults to ~/.cache/quill-wine-w95 (made on the first run, kept).
 set -euo pipefail
@@ -128,8 +128,11 @@ code="$(pdf PICTURES.RTF)"
 [ "$code" = 0 ] || fail "no pictures: /PDF of PICTURES.RTF exited $code"
 qpdf --check "$WORK/OUT.PDF" > /dev/null 2>&1 || fail "no pictures: qpdf --check failed"
 images="$(pdfimages -list "$WORK/OUT.PDF" 2> /dev/null | tail -n +3 | wc -l)"
-[ "$images" -eq 1 ] || fail "no pictures: the PDF holds $images pictures, wanted only the bitmap"
-echo "e2e-wine-w95: no pictures: no QUILLPIC.DLL; the PDF has the bitmap and not the PNG"
+[ "$images" -ge 2 ] || fail "no pictures: the PDF holds $images pictures, wanted a box for the PNG and the bitmap"
+# The PNG is a flat grey box in the PDF, as it is on the screen, so the file is smaller than the one with the picture drawn.
+[ "$(wc -c < "$WORK/OUT.PDF")" -lt "$(wc -c < "$WORK/WITH-PNG.PDF")" ] || fail "no pictures: the PDF is not smaller than the one with the PNG"
+! cmp -s "$WORK/OUT.PDF" "$WORK/WITH-PNG.PDF" || fail "no pictures: the PDF is the same as the one with the PNG"
+echo "e2e-wine-w95: no pictures: no QUILLPIC.DLL; the PDF has the PNG as a grey box ($(wc -c < "$WORK/OUT.PDF") bytes against $(wc -c < "$WORK/WITH-PNG.PDF"))"
 uninstall
 echo "e2e-wine-w95: no pictures: uninstalled"
 echo "e2e-wine-w95: ok"

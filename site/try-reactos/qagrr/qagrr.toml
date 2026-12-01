@@ -55,6 +55,11 @@ destination = "ReactOS/Quill Afterglow.bmp"
 source = "payload/QUILL32.EXE"
 destination = "Quill/QUILL32.EXE"
 
+# QUILLPIC.DLL decodes the PNG pictures QUILL32.EXE no longer carries; without it each PNG is a grey box. Windows 3.x's QUILL.EXE has no module of this name yet.
+[[files]]
+source = "payload/QUILLPIC.DLL"
+destination = "Quill/QUILLPIC.DLL"
+
 # QUILLPDF.DLL is the optional module Print to PDF loads from beside QUILL32.EXE; without it the command stays greyed.
 [[files]]
 source = "payload/QUILLPDF.DLL"

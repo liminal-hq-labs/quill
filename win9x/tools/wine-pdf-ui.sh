@@ -10,6 +10,7 @@
 # qpdf), and the status line says where. Absent: the File menu has the item greyed, its hint names the component, and Ctrl+Shift+P says
 # so on the status line and writes nothing. The run has an X server of its own on a free display and stops only its own process ids.
 set -euo pipefail
+. "$(dirname "${BASH_SOURCE[0]}")/lib-dist.sh"
 cd "$(dirname "$0")/../.."
 for tool in wine Xvfb xdotool import qpdf; do
 	command -v "$tool" > /dev/null || { echo "wine-pdf-ui: $tool not found; skipping"; exit 0; }
@@ -69,6 +70,7 @@ stop() {
 
 # --- the module present
 cp "$dll" "$work/QUILLPDF.DLL"
+copy_modules "$work"
 start
 xdotool key alt+f
 settle 1

@@ -10,9 +10,11 @@
 #                                 everywhere else. QUILL_PIC_MODULE=skip|other in the environment is the default for the word, so any
 #                                 script can be run without the module or with a foreign one.
 
+# Where win9x/dist is, found when this file is sourced (a script may change folder afterwards).
+QUILL_DIST_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/dist"
+
 copy_modules() {
-	local dist mode="${2:-${QUILL_PIC_MODULE:-}}"
-	dist="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/dist"
+	local dist="$QUILL_DIST_DIR" mode="${2:-${QUILL_PIC_MODULE:-}}"
 	[ "$mode" != skip ] || return 0
 	if [ "$mode" = other ]; then
 		cp "$dist/test/QUILLPICB.DLL" "$1/QUILLPIC.DLL"

@@ -15,6 +15,7 @@
 # a Win32 image at all: each must exit with code 2 and write no file. With PDF_BASELINE=DIR (the PDFs an earlier QUILL32.EXE with the
 # writer linked in made, under the same names) every file must be byte-equal to its baseline.
 set -euo pipefail
+. "$(dirname "${BASH_SOURCE[0]}")/lib-dist.sh"
 cd "$(dirname "$0")/../.."
 
 # QUILLPDF.DLL as an image, whatever tools the run has: the DLL characteristics and base, only the four KERNEL32 imports of its list, Pentium code.
@@ -37,6 +38,7 @@ cp "$exe" "$work/QUILL32.EXE"
 dll=win9x/dist/QUILLPDF.DLL
 [ -f "$dll" ] || { echo "wine-pdf: build $dll first (win9x/build.sh)"; exit 1; }
 cp "$dll" "$work/QUILLPDF.DLL"
+copy_modules "$work"
 fail() { echo "wine-pdf: FAIL: $*" >&2; exit 1; }
 display_prefix=()
 [ -n "${DISPLAY:-}" ] || display_prefix=(xvfb-run -a)
