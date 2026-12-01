@@ -102,7 +102,7 @@ One line per package of [work-packages.md](work-packages.md), in its order; a pa
 | WP-ED-1 Enter flags (review PR 2) | Done: CORE-41 |
 | WP-ED-2 Paste undo and the cut guard (review PR 4) | Done: CORE-43, CORE-44 |
 | WP-ED-3 End affinity (review PR 3) | Done: CORE-42 |
-| WP-ED-4 Unicode U1a | Ready |
+| WP-ED-4 Unicode U1a | Done: CORE-100, CORE-211 |
 | WP-ED-5 Rich clipboard in the editor | Done on the host (pull request open); WP-ED-6 and GTK G5 are unblocked |
 | WP-ED-6 Rich clipboard on Windows | Win32 half done under Wine (pull request open); the Windows 3.x half can start |
 | WP-ED-7 Word keys (review PR 5) | Waits for WP-ARCH-4 and WP-ED-3 |
@@ -420,6 +420,15 @@ The paragraph Enter creates no longer carries "page break before" or "restart nu
 - **Behaviour.** `App::clear_start_flags` clears both flags on the half Enter creates (the empty paragraph above, at the start of a paragraph), inside the Enter's undo group. Enter then Backspace gives every flag back.
 - **Tests.** Five tests in `quill-host/tests/editing.rs` (end, middle, start, and two properties) and the `m14-pagebreak-enter` scenario with `tests/docs/pgbreak.rtf`; its golden is new and no existing golden moved.
 - **Not done.** A test of the restart flag, which nothing can set yet.
+
+### Text positions have their own type (CORE-100, CORE-211)
+
+`quill-core` has `Pos`, a text offset only it can make from a number, and a checked reading and editing API over it. Nothing outside the core and the formats changed, and no behaviour changed.
+
+- **API.** `quill_core::pos`: `Pos` (`raw`), and on `Text` `start`, `end`, `check`, `snap`, `next`, `prev`, `char_at`, `chars(Range<Pos>)`, `read_str`, `insert_str`, `delete_range`, `set_cfmt_range` and `ends_with_mark` (used by the `.QLD` and RTF readers). `pos::UTF8` is `false` until U2; `read_byte` is `#[doc(hidden)]`.
+- **Tests.** `quill-core/tests/pos.rs`: three properties against a `str` model (the boundary rules at every offset of multi-byte text put in with the test-only `insert_utf8_for_tests`, edits between boundaries with Undo, and every offset a boundary in Windows-1252). Every golden and every saved file unchanged.
+- **Sizes.** `QUILLDOS.EXE` 457,216 to 457,216 bytes (budget 458,752); Win16 `QUILL.EXE` 447,472 to 447,584 with the data segment 29,196 to 29,196; `QUILL32.EXE` 455,680 to 455,680. The first draft used `char_at` in the readers and grew the Win16 data segment by 128 bytes (the code page's table), so `ends_with_mark` reads the one byte instead.
+- **Not done.** The callers outside the core (WP-ED-10) and the buffers (WP-ED-11).
 
 ### End at a soft wrap stays on its line (CORE-42)
 

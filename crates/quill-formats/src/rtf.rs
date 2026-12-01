@@ -1316,7 +1316,7 @@ pub fn read_dyn<S: Store + ?Sized>(
 		StoryKind::FirstFooter,
 	] {
 		let n = st.doc.story(k).len();
-		if n > 0 && st.doc.story(k).read_byte(st.s, n - 1) != Some(0x0D) {
+		if n > 0 && !st.doc.story(k).ends_with_mark(st.s) {
 			st.target = k as u8;
 			st.par()?;
 		}

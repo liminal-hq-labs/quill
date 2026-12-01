@@ -21,6 +21,7 @@ pub mod doc;
 pub mod farvec;
 pub mod fit;
 pub mod layout;
+pub mod pos;
 pub mod store;
 pub mod text;
 
