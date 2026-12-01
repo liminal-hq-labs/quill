@@ -17,12 +17,15 @@ quill-app = { path = "../quill-app", features = ["text-file-dialog", "text-recov
 quill-chrome = { path = "../quill-chrome" }
 quill-picture = { path = "../quill-picture" }
 quill-dlg = { path = "../quill-dlg" }
+quill-modabi = { path = "../quill-modabi", optional = true }
 quill-strike = { path = "../quill-strike" }
 quill-image = { path = "../quill-image" }
 
 [features]
 # The RGBA pixel surface (`pixel`), which needs `alloc`. Off by default, so the DOS build is unchanged.
 pixel = []
+# The file dialog's graphics painter and hit tests run from `QUILLDLG.DMD` (`filedlg_remote.rs`) instead of being linked in (`filedlg.rs`): the DOS program turns it on (WP-MOD-4).
+dlg-module = ["quill-app/dlg-module", "dep:quill-modabi", "quill-dlg/host"]
 
 [dev-dependencies]
 quill-strike = { path = "../quill-strike", features = ["builder"] }

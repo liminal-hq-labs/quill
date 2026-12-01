@@ -26,6 +26,10 @@ pub mod cursor;
 pub mod damage;
 pub mod dialog;
 pub mod drop;
+#[cfg(not(feature = "dlg-module"))]
+pub mod filedlg;
+#[cfg(feature = "dlg-module")]
+#[path = "filedlg_remote.rs"]
 pub mod filedlg;
 pub mod layout;
 pub mod menu;

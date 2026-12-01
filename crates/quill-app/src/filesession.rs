@@ -8,42 +8,17 @@
 // links the dialog use it directly, and the DOS module wraps the same value behind its table.
 
 use quill_core::store::Store;
-use quill_dlg::filedlg::{DlgError, FileDlg, Outcome, PlaceSpec, Point, Question, Start};
+use quill_dlg::filedlg::{DlgError, FileDlg, Outcome, Point, Question, Start};
+
+pub use crate::filespec::{OpenSpec, Step};
 use quill_dlg::filelayout::{Layout, Screen};
 use quill_dlg::fs::FileSystem;
 use quill_dlg::key::DlgKey;
 use quill_dlg::name83::NameError;
-use quill_dlg::types::Kind;
 
 use crate::filedialog::{FileBox, FileView, Line, LINE_MAX};
 use crate::paint::filepaint;
 use crate::{Key, NAME_MAX};
-
-/// What the editor tells the dialog it opens with.
-pub struct OpenSpec<'a> {
-	pub kind: Kind,
-	pub folder: &'a [u8],
-	pub name: &'a [u8],
-	pub type_index: usize,
-	/// The text screen's rows (the dialog's height decides its list), or 0 on the graphics screen
-	pub text_rows: u16,
-	pub graphics: bool,
-	pub folders: &'a [PlaceSpec<'a>],
-	pub recent: &'a [&'a [u8]],
-}
-
-/// What the editor does after the dialog took an input.
-#[derive(Copy, Clone, Debug, PartialEq, Eq)]
-pub enum Step {
-	/// The dialog stays open.
-	Stay,
-	/// The dialog has nothing left to show but the editor is still in it: the session is dropped.
-	Lost,
-	/// The person cancelled.
-	Cancel,
-	/// A name was chosen: `chosen` and `chosen_format` have it.
-	Accept,
-}
 
 /// The words of the boxes.
 pub mod words {
@@ -117,6 +92,11 @@ impl Session {
 	/// The box over the dialog.
 	pub fn boxed(&self) -> FileBox {
 		self.boxed
+	}
+
+	/// The New folder box's text, caret and selection, while it is open.
+	pub fn new_folder(&self) -> Option<(&[u8], usize, (usize, usize))> {
+		self.dlg.new_folder().map(|f| (f.as_bytes(), f.cursor(), f.selection()))
 	}
 
 	/// Draws the dialog into the text grid, whose first `rows` rows are the screen; the caret's cell when it shows.

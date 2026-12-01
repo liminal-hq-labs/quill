@@ -486,7 +486,7 @@ impl Gfx {
 			return None;
 		}
 		match app.file_view().filter(|v| !v.covered()) {
-			Some(v) => match filedlg::hit(&o, v.dlg, x, y) {
+			Some(v) => match filedlg::view_hit(&o, &v, x, y) {
 				Point::Button(id) => Some(usize::from(id)),
 				_ => None,
 			},
@@ -505,7 +505,7 @@ impl Gfx {
 	) -> bool {
 		let mut o = Overlay::default();
 		let at = match app.file_view() {
-			Some(v) if app.overlay(&*s, &mut o) => filedlg::hit(&o, v.dlg, x, y),
+			Some(v) if app.overlay(&*s, &mut o) => filedlg::view_hit(&o, &v, x, y),
 			_ => Point::Away,
 		};
 		if let Point::Pick(i) = at {
@@ -527,13 +527,12 @@ impl Gfx {
 		let mut o = Overlay::default();
 		let mut at = Point::Away;
 		if let (true, Some(v)) = (app.overlay(&*s, &mut o), app.file_view()) {
-			at = filedlg::hit(&o, v.dlg, x, y);
+			at = filedlg::view_hit(&o, &v, x, y);
 			if at == Point::Name(0) {
 				// The press lands on the character nearest it, with the field scrolled as it was drawn.
-				let (name, rect) = (v.dlg.name(), filedlg::name_rect(&o, v.dlg));
+				let ((text, cursor), rect) = (v.name(), filedlg::view_name_rect(&o, &v));
 				let (x0, room) = dialog::field_text_box(rect);
-				let text = name.as_bytes();
-				let skip = dialog::field_skip(text, name.cursor(), room, &mut |t| self.text_w(t));
+				let skip = dialog::field_skip(text, cursor, room, &mut |t| self.text_w(t));
 				let pos = dialog::field_pos(text, skip, x - x0, &mut |t| self.text_w(t));
 				at = Point::Name(pos);
 			}
@@ -820,13 +819,13 @@ impl Gfx {
 			// The file dialog's list scrolls by entries: an arrow moves one, the track a page less one.
 			let mut o = Overlay::default();
 			app.overlay(s, &mut o);
-			let list = v.dlg.list();
+			let (top, count, rows) = v.list();
 			return Some(Bar {
-				parts: filedlg::list_bar(&o, v.dlg)?,
-				pos: list.top() as i32,
-				range: list.count().saturating_sub(list.rows()) as i32,
+				parts: filedlg::view_list_bar(&o, &v)?,
+				pos: top as i32,
+				range: count.saturating_sub(rows) as i32,
 				line: 1,
-				page: (list.rows() as i32 - 1).max(1),
+				page: (rows as i32 - 1).max(1),
 			});
 		}
 		if vertical {
@@ -1215,7 +1214,7 @@ impl Gfx {
 		}
 		if let Some(v) = app.file_view().filter(|v| !v.covered()) {
 			// The file dialog's list scrolls three entries a notch.
-			let top = v.dlg.list().top() as i32 + n.saturating_mul(3);
+			let top = v.list().0 as i32 + n.saturating_mul(3);
 			app.file_scroll(top);
 			return;
 		}

@@ -20,15 +20,15 @@ rt = { path = "../rt", features = ["module"] }
 quill-modabi = { path = "../../crates/quill-modabi" }
 quill-image = { path = "../../crates/quill-image" }
 quill-grid = { path = "../../crates/quill-grid" }
-quill-app = { path = "../../crates/quill-app", features = ["text-file-dialog", "text-recovery", "cp437-glyphs"] }
-quill-dlg = { path = "../../crates/quill-dlg" }
+quill-app = { path = "../../crates/quill-app", features = ["text-file-dialog", "text-recovery", "cp437-glyphs", "dlg-module"] }
+quill-dlg = { path = "../../crates/quill-dlg", features = ["host"] }
 quill-formats = { path = "../../crates/quill-formats" }
 quill-heap = { path = "../../crates/quill-heap" }
 quill-core = { path = "../../crates/quill-core" }
 quill-picture = { path = "../../crates/quill-picture", features = ["modular"] }
 quill-session = { path = "../../crates/quill-session" }
 quill-strike = { path = "../../crates/quill-strike" }
-quill-paint = { path = "../../crates/quill-paint" }
+quill-paint = { path = "../../crates/quill-paint", features = ["dlg-module"] }
 quill-mouse = { path = "../../crates/quill-mouse" }
 desk-hal = { path = "../hal/hal" }
 desk-vga = { path = "../hal/drivers/vga" }

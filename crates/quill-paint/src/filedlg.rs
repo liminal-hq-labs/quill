@@ -717,3 +717,18 @@ pub fn name_rect(win: &Overlay, dlg: &FileDlg) -> Rect {
 		geo_of(win, &l).control(rect_of(&l, Part::Name))
 	})
 }
+
+/// [`hit`] for the open dialog a [`FileView`] shows.
+pub fn view_hit(win: &Overlay, v: &FileView<'_>, x: i32, y: i32) -> Point {
+	hit(win, v.dlg, x, y)
+}
+
+/// [`list_bar`] for the open dialog a [`FileView`] shows.
+pub fn view_list_bar(win: &Overlay, v: &FileView<'_>) -> Option<scroll::Parts> {
+	list_bar(win, v.dlg)
+}
+
+/// [`name_rect`] for the open dialog a [`FileView`] shows.
+pub fn view_name_rect(win: &Overlay, v: &FileView<'_>) -> Rect {
+	name_rect(win, v.dlg)
+}

@@ -1,5 +1,6 @@
 // The optional modules QUILLDOS.EXE loads from its own folder: QUILLPIC.DMD decodes the PNG pictures the program no longer carries
-// (docs/plans/modules.md, WP-MOD-3). The seam is `quill_picture::modular`: this file installs the decoder at start, loads the module on the
+// (docs/plans/modules.md, WP-MOD-3), and QUILLDLG.DMD keeps the file dialog (WP-MOD-4: `dialog` loads it on the first Open, Save As or Insert
+// Picture and hands the program its table, or `None` when it is missing or from another build, and the name prompt takes over). The seam is `quill_picture::modular`: this file installs the decoder at start, loads the module on the
 // first PNG, and answers `Unsupported` when it is missing or from another build, so the painter shows the grey box and the shell says why
 // once (CORE-93).
 //
@@ -10,7 +11,8 @@ use alloc::vec::Vec;
 use core::cell::UnsafeCell;
 use quill_formats::io::Source;
 use quill_image::ImageError;
-use quill_modabi::{self as abi, Chunk, ChunkList, PicCloseFn, PicOpen, PicOpenFn, PicRows, PicRowsFn, Status, KIND_PIC};
+use quill_modabi::dlg::DlgTableV1;
+use quill_modabi::{self as abi, Chunk, ChunkList, PicCloseFn, PicOpen, PicOpenFn, PicRows, PicRowsFn, Status, KIND_DLG, KIND_PIC};
 use quill_picture::WINDOW;
 use rt::module::{self, Module, Options, Policy};
 
@@ -123,6 +125,42 @@ fn entries() -> Option<Entries> {
 			state.unsaid = !state.told;
 			None
 		}
+	}
+}
+
+/// The dialog module, once it is loaded and accepted: held until the program ends (DOS-54), its table valid as long as it is.
+enum DlgSlot {
+	Idle,
+	Loaded(Module),
+	Absent,
+}
+
+struct DlgHolder(UnsafeCell<DlgSlot>);
+
+// SAFETY: the program has one thread, and nothing here runs from an interrupt handler.
+unsafe impl Sync for DlgHolder {}
+
+static DLG: DlgHolder = DlgHolder(UnsafeCell::new(DlgSlot::Idle));
+
+/// The dialog module's table, loading the module on the first call; `None` when it is missing, damaged or from another build.
+pub fn dialog() -> Option<&'static DlgTableV1> {
+	// SAFETY: see `DlgHolder`.
+	let slot = unsafe { &mut *DLG.0.get() };
+	if let DlgSlot::Idle = slot {
+		let policy = if abi::is_dirty(BUILD) {
+			Policy::Development
+		} else {
+			Policy::Release
+		};
+		*slot = match module::load(&Options::new(KIND_DLG, BUILD, policy)) {
+			Ok(module) if module.dlg().is_some() => DlgSlot::Loaded(module),
+			_ => DlgSlot::Absent,
+		};
+	}
+	match slot {
+		// SAFETY: the module is never dropped or moved out of the slot, so its table lives as long as the program.
+		DlgSlot::Loaded(module) => module.dlg().map(|t| unsafe { &*(t as *const DlgTableV1) }),
+		_ => None,
 	}
 }
 

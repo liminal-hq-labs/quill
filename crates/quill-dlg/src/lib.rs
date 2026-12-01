@@ -35,6 +35,8 @@ mod filedlg_tests;
 pub mod filelayout;
 pub mod focus;
 pub mod fs;
+#[cfg(feature = "host")]
+pub mod host;
 pub mod key;
 pub mod name83;
 pub mod savename;

@@ -23,8 +23,14 @@ pub mod datefmt;
 mod edit;
 #[cfg(feature = "text-file-dialog")]
 mod filedialog;
-#[cfg(feature = "text-file-dialog")]
+#[cfg(all(feature = "text-file-dialog", feature = "dlg-module"))]
+pub mod fileremote;
+#[cfg(all(feature = "text-file-dialog", not(feature = "dlg-module")))]
 pub mod filesession;
+#[cfg(all(feature = "text-file-dialog", feature = "dlg-module"))]
+pub use fileremote as filesession;
+#[cfg(feature = "text-file-dialog")]
+mod filespec;
 #[cfg(feature = "text-file-dialog")]
 pub mod filetext;
 mod find;
@@ -166,6 +172,12 @@ pub trait Files {
 	}
 	/// The size and time of a file as the file system has them, or `None` when the shell cannot tell or the file is not there.
 	fn stamp(&mut self, _name: &[u8]) -> Option<Stamp> {
+		None
+	}
+	/// The dialog module, loaded when the file dialog first asks for it (DOS: `QUILLDLG.DMD`); `None` when it is missing or refused, and the
+	/// name prompt takes over.
+	#[cfg(feature = "dlg-module")]
+	fn dialog_module(&mut self) -> Option<&'static quill_modabi::dlg::DlgTableV1> {
 		None
 	}
 	/// What kind of place `name` is in. A recovery copy is written beside a document on a fixed disk only.

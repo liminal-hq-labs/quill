@@ -11,11 +11,18 @@
 
 use quill_core::layout::Measure;
 use quill_core::store::Store;
-use quill_dlg::filedlg::{FileDlg, PlaceSpec, Point};
+#[cfg(not(feature = "dlg-module"))]
+use quill_dlg::filedlg::FileDlg;
+use quill_dlg::filedlg::{PlaceSpec, Point};
 use quill_dlg::types::Kind;
 
 use crate::filesession::{OpenSpec, Session, Step};
 use crate::{App, Files, Key, Mode, Prompt, NAME_MAX};
+
+/// What the status line says when the dialog module is missing or from another build (CORE-93).
+#[cfg(feature = "dlg-module")]
+const DIALOG_MISSING: &str =
+	"Quill cannot show this dialog: QUILLDLG.DMD is missing or from another build. Run Setup again to repair Quill.";
 
 /// How many bytes of a box's line.
 pub const LINE_MAX: usize = 46;
@@ -69,6 +76,7 @@ pub enum FileBox {
 }
 
 /// The open file dialog as a painter sees it.
+#[cfg(not(feature = "dlg-module"))]
 #[derive(Copy, Clone)]
 pub struct FileView<'a> {
 	/// The dialog's state: folder, list, fields, drop-downs.
@@ -81,11 +89,68 @@ pub struct FileView<'a> {
 	pub h24: bool,
 }
 
+/// The open file dialog as a painter sees it: the module's session, which says what a pointer needs of it.
+#[cfg(feature = "dlg-module")]
+#[derive(Copy, Clone)]
+pub struct FileView<'a> {
+	pub(crate) sess: &'a Session,
+	/// The date pattern (`MM/dd/yyyy`) for [`crate::filetext::date_text`].
+	pub date: &'a [u8],
+	/// Whether the clock shows 24 hours.
+	pub h24: bool,
+}
+
 impl FileView<'_> {
 	/// True when a box is open over the dialog: a question, a notice or the name of a new folder. The dialog under it is drawn as it
 	/// is and takes no part in the keys.
+	#[cfg(not(feature = "dlg-module"))]
 	pub fn covered(&self) -> bool {
 		self.boxed != FileBox::None || self.dlg.new_folder().is_some()
+	}
+
+	/// See the other build's.
+	#[cfg(feature = "dlg-module")]
+	pub fn covered(&self) -> bool {
+		self.sess.snap.flags & 1 != 0
+	}
+
+	/// The module's table, for a painter that draws through it.
+	#[cfg(feature = "dlg-module")]
+	pub fn table(&self) -> &'static quill_modabi::dlg::DlgTableV1 {
+		self.sess.api
+	}
+
+	/// Asks the module a question about the graphics dialog (a hit test, its geometry) with the window dragged by `off`.
+	#[cfg(feature = "dlg-module")]
+	pub fn ask(&self, op: u32, at: (i32, i32), off: (i32, i32)) -> Option<quill_modabi::dlg::DlgCall> {
+		self.sess.ask(op, at, off)
+	}
+
+	/// Which dialog it is.
+	pub fn kind(&self) -> Kind {
+		#[cfg(not(feature = "dlg-module"))]
+		return self.dlg.kind();
+		#[cfg(feature = "dlg-module")]
+		return self.sess.kind();
+	}
+
+	/// The first entry the list shows, how many entries there are and how many rows the list has.
+	pub fn list(&self) -> (usize, usize, usize) {
+		#[cfg(not(feature = "dlg-module"))]
+		return (self.dlg.list().top(), self.dlg.list().count(), self.dlg.list().rows());
+		#[cfg(feature = "dlg-module")]
+		return (self.sess.snap.list_top as usize, self.sess.snap.list_count as usize, self.sess.snap.list_rows as usize);
+	}
+
+	/// The file name field's text and caret.
+	pub fn name(&self) -> (&[u8], usize) {
+		#[cfg(not(feature = "dlg-module"))]
+		return (self.dlg.name().as_bytes(), self.dlg.name().cursor());
+		#[cfg(feature = "dlg-module")]
+		return (
+			self.sess.snap.name.get(..usize::from(self.sess.snap.name_len)).unwrap_or(&[]),
+			usize::from(self.sess.snap.name_cursor),
+		);
 	}
 }
 
@@ -321,7 +386,17 @@ impl<M: Measure + Clone> App<M> {
 			recent: recent.get(..nr).unwrap_or(&[]),
 		};
 		// A start folder that cannot be read leaves the name prompt, which at least takes a path.
-		match Session::open(&spec, f.fs(), s) {
+		#[cfg(feature = "dlg-module")]
+		let Some(api) = f.dialog_module() else {
+			// CORE-93: say why the name prompt takes over.
+			self.set_message(DIALOG_MISSING);
+			return false;
+		};
+		#[cfg(feature = "dlg-module")]
+		let opened = Session::open(&spec, f.fs(), s, api);
+		#[cfg(not(feature = "dlg-module"))]
+		let opened = Session::open(&spec, f.fs(), s);
+		match opened {
 			Some(sess) => {
 				self.fd.session = Some(sess);
 				self.fd.kind = kind;

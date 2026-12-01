@@ -14,10 +14,13 @@ description = "Quill's dialog logic: 8.3 names, file types, Save As naming, widg
 [dependencies]
 quill-core = { path = "../quill-core" }
 quill-input = { path = "../quill-input" }
+quill-modabi = { path = "../quill-modabi", optional = true }
 
 [features]
 # `fake`: an in-memory file system tree (`fake::FakeFs`) for the shells' host tests; it uses `std`, so it is off by default.
 fake = []
+# `host`: the program's side of the dialog module's services (`host.rs`): a file system and a store as tables a module calls. Only the DOS program turns it on.
+host = ["dep:quill-modabi"]
 
 [dev-dependencies]
 quill-heap = { path = "../quill-heap" }

@@ -425,6 +425,7 @@ dependencies = [
  "quill-input",
  "quill-job",
  "quill-menu",
+ "quill-modabi",
  "quill-mouse",
  "quill-settings",
  "quill-spell",
@@ -487,6 +488,7 @@ dependencies = [
  "quill-core",
  "quill-heap",
  "quill-input",
+ "quill-modabi",
 ]
 
 [[package]]
@@ -666,6 +668,7 @@ dependencies = [
  "quill-heap",
  "quill-host",
  "quill-image",
+ "quill-modabi",
  "quill-mouse",
  "quill-picture",
  "quill-strike",

@@ -247,7 +247,6 @@ impl Engine {
 		};
 		let v = sess.view(date, h24);
 		let win = filedlg::window(v.dlg.kind(), off);
-		quill_paint::dialog::draw_dialog(sf, ui, &win);
 		filedlg::draw(sf, ui, &win, &v, s, (held, bar));
 	}
 }
