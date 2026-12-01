@@ -13,7 +13,7 @@ use std::path::{Path, PathBuf};
 use crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
 use quill_app::{Dir, Files, Key};
 use quill_host::script::{parse_script, MemFiles, Script};
-use quill_tty::{cp1252, map_key, Dirs, LinuxFiles, Options, Session};
+use quill_tty::{map_key, Dirs, LinuxFiles, Options, Session};
 
 fn root() -> PathBuf {
 	PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..")
@@ -24,7 +24,7 @@ fn typed(k: Key) -> KeyEvent {
 	let n = KeyModifiers::NONE;
 	let sel = |code| KeyEvent::new(code, KeyModifiers::SHIFT);
 	match k {
-		Key::Char(b) => KeyEvent::new(KeyCode::Char(cp1252::decode(b)), n),
+		Key::Char(c) => KeyEvent::new(KeyCode::Char(c), n),
 		Key::Enter => KeyEvent::new(KeyCode::Enter, n),
 		Key::Backspace => KeyEvent::new(KeyCode::Backspace, n),
 		Key::Delete => KeyEvent::new(KeyCode::Delete, n),
@@ -82,7 +82,7 @@ fn every_key_the_editor_knows_survives_the_terminal() {
 	keys.extend(
 		(0x20..=0xFFu8)
 			.filter(|b| *b != 0x7F && !matches!(b, 0x81 | 0x8D | 0x8F | 0x90 | 0x9D))
-			.map(Key::Char),
+			.map(Key::ansi),
 	);
 	keys.extend((1..=12).map(Key::F));
 	keys.extend((b'a'..=b'z').map(Key::Ctrl));

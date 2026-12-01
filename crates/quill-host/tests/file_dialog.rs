@@ -96,7 +96,7 @@ impl Rig {
 
 	fn type_text(&mut self, s: &str) {
 		for b in s.bytes() {
-			self.key(Key::Char(b));
+			self.key(Key::ansi(b));
 		}
 	}
 
@@ -183,9 +183,9 @@ fn save_as_through_the_dialog_is_what_the_native_dialog_does_for_each_type() {
 		));
 		assert!(!r.app.file_dialog_open(), "{path}");
 		let want = native(&[], &["A", "B"], |a, s, f| {
-			a.key(s, f, Key::Char(b'w'));
+			a.key(s, f, Key::Char('w'));
 			for b in b"ords" {
-				a.key(s, f, Key::Char(*b));
+				a.key(s, f, Key::ansi(*b));
 			}
 			a.save_as_chosen(s, f, path.as_bytes()).unwrap();
 		});
@@ -235,7 +235,7 @@ fn cancelling_leaves_the_editor_as_it_was_and_drops_what_waited_on_it() {
 	r.type_text("x");
 	r.command(Command::Open);
 	// Unsaved changes: the question comes first, in the text screen's own box.
-	r.key(Key::Char(b'n'));
+	r.key(Key::Char('n'));
 	assert!(r.app.file_dialog_open());
 	r.key(Key::Esc);
 	assert!(!r.app.file_dialog_open());
@@ -300,13 +300,13 @@ fn a_drive_that_is_not_ready_says_so_and_retry_asks_again() {
 	r.key(Key::Enter);
 	assert!(r.app.file_dialog_open());
 	// A box over the dialog; Retry asks the drive again and it still is not ready.
-	r.key(Key::Char(b'r'));
+	r.key(Key::Char('r'));
 	// The disk goes in: Retry now works and the dialog is on A:.
 	r.files
 		.tree()
 		.add_drive(b'A', quill_dlg::fs::DriveKind::Removable, false);
 	r.files.tree().add_dir("A:\\DISK");
-	r.key(Key::Char(b'r'));
+	r.key(Key::Char('r'));
 	r.key(Key::Esc);
 	assert!(!r.app.file_dialog_open());
 }

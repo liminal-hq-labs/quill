@@ -220,12 +220,12 @@ fn edited(
 	let mut app = App::new();
 	app.reset(&mut s).unwrap();
 	for b in first.bytes() {
-		app.key(&mut s, f, Key::Char(b));
+		app.key(&mut s, f, Key::ansi(b));
 	}
 	assert!(app.save_as(&mut s, f, name));
 	let old = f.get(std::str::from_utf8(name).unwrap()).unwrap();
 	for b in more.bytes() {
-		app.key(&mut s, f, Key::Char(if b == b'\n' { b'\r' } else { b }));
+		app.key(&mut s, f, Key::ansi(if b == b'\n' { b'\r' } else { b }));
 	}
 	let want = written(&app, &mut s, name);
 	(app, s, old, want)

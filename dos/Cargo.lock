@@ -171,6 +171,7 @@ name = "quill-input"
 version = "0.0.0"
 dependencies = [
  "quill-menu",
+ "quill-text",
 ]
 
 [[package]]

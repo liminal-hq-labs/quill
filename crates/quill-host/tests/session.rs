@@ -14,7 +14,7 @@ fn typed(text: &str) -> (App, HostStore, MemFiles) {
 	let mut app = App::new();
 	app.reset(&mut s).unwrap();
 	for b in text.bytes() {
-		app.key(&mut s, &mut f, Key::Char(b));
+		app.key(&mut s, &mut f, Key::ansi(b));
 	}
 	(app, s, f)
 }
@@ -23,7 +23,7 @@ fn typed(text: &str) -> (App, HostStore, MemFiles) {
 fn unsaved_work_follows_the_modified_flag() {
 	let (mut app, mut s, mut f) = typed("");
 	assert!(!app.unsaved_work());
-	app.key(&mut s, &mut f, Key::Char(b'a'));
+	app.key(&mut s, &mut f, Key::Char('a'));
 	assert!(app.unsaved_work());
 	assert!(app.save_as(&mut s, &mut f, b"A.QLD"));
 	assert!(!app.unsaved_work());

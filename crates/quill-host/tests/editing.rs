@@ -21,7 +21,7 @@ fn type_text(app: &mut App, s: &mut HostStore, f: &mut MemFiles, text: &str) {
 	for b in text.bytes() {
 		match b {
 			b'\n' => app.key(s, f, Key::Enter),
-			_ => app.key(s, f, Key::Char(b)),
+			_ => app.key(s, f, Key::ansi(b)),
 		}
 	}
 }
@@ -285,7 +285,7 @@ proptest! {
 		let mut model = Model::new();
 		for o in &ops {
 			match o {
-				Op::Char(c) => app.key(&mut s, &mut f, Key::Char(*c)),
+				Op::Char(c) => app.key(&mut s, &mut f, Key::ansi(*c)),
 				Op::Enter => app.key(&mut s, &mut f, Key::Enter),
 				Op::Backspace => app.key(&mut s, &mut f, Key::Backspace),
 				Op::Delete => app.key(&mut s, &mut f, Key::Delete),
@@ -417,8 +417,8 @@ fn page_number_and_page_count_go_into_the_body_and_save_with_it() {
 	app.command(&mut s, &mut f, Command::Field(2));
 	let body = &app.doc().body;
 	assert_eq!(
-		body.read_byte(&s, 5),
-		Some(1),
+		body.char_at_raw(&s, 5),
+		Some('\u{1}'),
 		"an object character where the page number goes"
 	);
 	assert_eq!(body.object_at(&s, 5).map(|v| v >> 16), Some(1));

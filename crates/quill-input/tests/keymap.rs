@@ -233,13 +233,13 @@ const TABLE: &[Row] = &[
 		name: "a",
 		vk: None,
 		bios: Some((b'a', 0x1E)),
-		key: Key::Char(b'a'),
+		key: Key::Char('a'),
 	},
 	Row {
 		name: "Space",
 		vk: None,
 		bios: Some((b' ', 0x39)),
-		key: Key::Char(b' '),
+		key: Key::Char(' '),
 	},
 ];
 
@@ -327,11 +327,11 @@ fn scenario_tokens_name_the_same_keys() {
 		("bspace", Key::Backspace),
 		("down", Key::Down),
 		("pagedown", Key::PageDown),
-		("space", Key::Char(b' ')),
+		("space", Key::Char(' ')),
 		("f10", Key::F(10)),
 		("altminus", Key::Alt(b'-')),
 		("ctrl-i", Key::Ctrl(b'i')),
-		("x", Key::Char(b'x')),
+		("x", Key::Char('x')),
 	];
 	for (token, key) in tokens {
 		assert_eq!(parse_token(token), Some(*key), "{token}");

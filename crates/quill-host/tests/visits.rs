@@ -93,7 +93,7 @@ fn typing<M: Measure + Clone>(m: M, paras: u32, at_random: bool) -> (u32, u32, u
 			app.place_caret(&s, at, false);
 		}
 		let v0 = app.layout_visits();
-		app.key(&mut s, &mut files, Key::Char(b'a' + (i % 26) as u8));
+		app.key(&mut s, &mut files, Key::ansi(b'a' + (i % 26) as u8));
 		v.push(app.layout_visits() - v0);
 	}
 	let worst = v.iter().copied().max().unwrap_or(0);

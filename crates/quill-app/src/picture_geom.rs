@@ -450,7 +450,7 @@ impl<M: Measure + Clone> App<M> {
 			let mut p = self.selection().map_or(self.caret, |(lo, _)| lo);
 			while p > 0 {
 				p -= 1;
-				if t.read_byte(s, p) == Some(1) && is_pic(p) {
+				if t.char_at_raw(s, p) == Some('\u{1}') && is_pic(p) {
 					return Some(p);
 				}
 			}

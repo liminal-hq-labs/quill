@@ -1160,7 +1160,7 @@ impl<D: Driver> Run<'_, D> {
 				for b in need(1, "text")?.bytes() {
 					evs.extend(
 						self.d
-							.key(if b == b'\n' { Key::Enter } else { Key::Char(b) }),
+							.key(if b == b'\n' { Key::Enter } else { Key::ansi(b) }),
 					);
 				}
 				self.raised(evs);

@@ -535,7 +535,7 @@ unsafe extern "system" fn wnd_proc(hwnd: Handle, msg: u32, wparam: usize, lparam
 				0x1B => Some(Key::Esc),
 				1..=26 => Some(Key::Ctrl(c + 0x60)),
 				0x7F => None,
-				0x20..=0xFF => Some(Key::Char(c)),
+				0x20..=0xFF => Some(Key::ansi(c)),
 				_ => None,
 			};
 			if let Some(k) = k {
@@ -1759,9 +1759,9 @@ unsafe fn press_key(hwnd: Handle, k: Key) {
 				ui::update_scroll(hwnd, sh);
 				InvalidateRect(hwnd, null(), 0);
 			}
-			Key::Char(b'T' | b't') => ui::preview_command(hwnd, sh, ui::ID_PV_PAGES),
-			Key::Char(b'Z' | b'z') => ui::preview_command(hwnd, sh, ui::ID_PV_ZOOM),
-			Key::Char(b'P' | b'p') | Key::Ctrl(b'p') => ui::preview_command(hwnd, sh, ui::ID_PV_PRINT),
+			Key::Char('T' | 't') => ui::preview_command(hwnd, sh, ui::ID_PV_PAGES),
+			Key::Char('Z' | 'z') => ui::preview_command(hwnd, sh, ui::ID_PV_ZOOM),
+			Key::Char('P' | 'p') | Key::Ctrl(b'p') => ui::preview_command(hwnd, sh, ui::ID_PV_PRINT),
 			_ => {}
 		}
 		return;

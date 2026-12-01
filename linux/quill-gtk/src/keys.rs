@@ -157,7 +157,7 @@ pub fn events_for(k: Key) -> Option<(K, M)> {
 	let n = M::empty();
 	let sel = |key| Some((key, M::SHIFT_MASK));
 	Some(match k {
-		Key::Char(b) => (char_keyval(quill_tty::cp1252::decode(b)), n),
+		Key::Char(c) => (char_keyval(c), n),
 		Key::Enter => (K::Return, n),
 		Key::Backspace => (K::BackSpace, n),
 		Key::Delete => (K::Delete, n),
@@ -340,7 +340,7 @@ mod tests {
 		}
 		// Every printable Windows-1252 character comes back as itself.
 		for b in (0x20..=0xFFu8).filter(|b| !matches!(b, 0x7F | 0x81 | 0x8D | 0x8F | 0x90 | 0x9D)) {
-			let (key, state) = events_for(Key::Char(b)).unwrap();
+			let (key, state) = events_for(Key::ansi(b)).unwrap();
 			let want = quill_tty::cp1252::decode(b);
 			assert_eq!(map_key(key, state), Mapped::Text(want), "{b:#x}");
 		}

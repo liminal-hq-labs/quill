@@ -122,10 +122,11 @@ impl<M: Measure + Clone> App<M> {
 				self.mode = Mode::Recover(ask, (focus + n - 1) % n);
 				None
 			}
-			Key::Char(c) => list
-				.iter()
-				.find(|b| b.0.first().is_some_and(|l| l.eq_ignore_ascii_case(&c)))
-				.map(|b| b.1),
+			Key::Char(c) => Key::narrow(c).and_then(|c| {
+				list.iter()
+					.find(|b| b.0.first().is_some_and(|l| l.eq_ignore_ascii_case(&c)))
+					.map(|b| b.1)
+			}),
 			_ => None,
 		};
 		if let Some(a) = chosen {

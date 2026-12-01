@@ -25,7 +25,7 @@ fn setup(text: &str) -> Rig {
 	for b in text.bytes() {
 		match b {
 			b'\n' => app.key(&mut s, &mut f, Key::Enter),
-			_ => app.key(&mut s, &mut f, Key::Char(b)),
+			_ => app.key(&mut s, &mut f, Key::ansi(b)),
 		}
 	}
 	(app, s, f, Pointer::default())
@@ -88,7 +88,7 @@ proptest! {
 		let Some((col, row)) = quill_app::draw(&r.0, &r.1, &mut g) else { return Ok(()) };
 		let (_, line, _) = r.0.caret_xy(&r.1).unwrap();
 		// The end of a wrapped line is the start of the next, and a click there stops short of it (as `pos_at_point` says).
-		let wrapped_end = pos == line.start + line.len && !matches!(r.0.doc().body.read_byte(&r.1, pos), Some(0x0D | 0x0B) | None);
+		let wrapped_end = pos == line.start + line.len && !matches!(r.0.doc().body.char_at_raw(&r.1, pos), Some('\r' | '\u{b}') | None);
 		prop_assume!(!wrapped_end);
 		click(&mut r, col as i32, row as i32, 0);
 		prop_assert_eq!(r.0.caret(), pos, "cell {},{}", col, row);
@@ -350,10 +350,10 @@ fn clicking_a_dialog_button_does_what_its_keys_do() {
 		),
 		(
 			"confirm",
-			vec![Key::Char(b'x'), Key::F(10), Key::Enter],
+			vec![Key::Char('x'), Key::F(10), Key::Enter],
 			vec![
-				("Yes", vec![Key::Char(b'y')]),
-				("No", vec![Key::Char(b'n')]),
+				("Yes", vec![Key::Char('y')]),
+				("No", vec![Key::Char('n')]),
 				("Cancel", vec![Key::Esc]),
 			],
 		),
@@ -397,7 +397,7 @@ fn clicking_a_check_box_or_its_label_toggles_it_and_a_field_takes_the_focus() {
 	assert_eq!(cell_text(&grid_of(&r), 30, 11, 3), "[x]");
 	// A click in the find field puts the cursor there: what is typed goes into it.
 	click(&mut r, 30, 10, 300);
-	r.0.key(&mut r.1, &mut r.2, Key::Char(b'q'));
+	r.0.key(&mut r.1, &mut r.2, Key::Char('q'));
 	assert_eq!(cell_text(&grid_of(&r), 24, 10, 1), "q");
 }
 

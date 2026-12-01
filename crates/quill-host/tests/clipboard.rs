@@ -69,7 +69,7 @@ fn looks(app: &App, s: &HostStore, from: u32, to: u32) -> Vec<Look> {
 				let c = d.colours.get(s, u16::from(cf.colour)).unwrap();
 				(c.r, c.g, c.b)
 			};
-			let para = (b.read_byte(s, i) == Some(0x0D)).then(|| {
+			let para = (b.char_at_raw(s, i) == Some('\r')).then(|| {
 				let p = d.pfmts.get(s, b.pfmt_at(s, i).unwrap()).unwrap();
 				(
 					p.align, p.spacing, p.flags, p.level, p.left, p.right, p.first, p.before,

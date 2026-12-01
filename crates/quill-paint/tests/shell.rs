@@ -532,7 +532,7 @@ fn a_real_screen_changes_few_rows_for_one_typed_letter() {
 		buf
 	};
 	let before = draw(&app, &s);
-	app.key(&mut s, &mut f, quill_app::Key::Char(b'x'));
+	app.key(&mut s, &mut f, quill_app::Key::Char('x'));
 	let n = damage::planar(&before, &draw(&app, &s)).count();
 	assert!(n > 0 && n < 120, "{n} rows changed for one letter");
 }

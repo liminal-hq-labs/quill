@@ -9,7 +9,7 @@ use quill_core::store::{ReadStore, Store};
 use quill_formats::io::Sink;
 use quill_grid::ansi_to_cp437;
 
-use crate::{App, Files};
+use crate::{App, Files, Key};
 
 const WIDTH: usize = 132;
 const MAX_ROWS: usize = 70;
@@ -215,18 +215,17 @@ impl<M: Measure + Clone> App<M> {
 		}
 		let mut row = [b' '; WIDTH];
 		let mut out = [0u8; 100];
-		let mut buf = [0u8; 100];
-		let len = t.read(s, 0, &mut buf);
+		// The first 100 characters at most.
+		let limit = t.snap(s, 100);
 		let mut n;
 		// Fields are objects in the text: rebuild with their values.
 		n = 0;
-		let mut at = 0u32;
-		while at < len as u32 && n < out.len() {
-			let c = t.read_byte(s, at)?;
-			if c == 0x0D || c == 0x0B {
+		for (pos, c) in t.chars(s, t.start()..limit) {
+			if n >= out.len() || c == '\r' || c == '\u{b}' {
 				break;
 			}
-			if c == 0x01 {
+			let at = pos.raw();
+			if c == '\u{1}' {
 				let v: &[u8] = match t.object_at(s, at).map(|v| v >> 16) {
 					Some(2) => b"1",
 					Some(3) => self.date.bytes(),
@@ -269,12 +268,14 @@ impl<M: Measure + Clone> App<M> {
 					}
 				}
 			} else if let Some(slot) = out.get_mut(n) {
-				*slot = ansi_to_cp437(c);
+				*slot = ansi_to_cp437(Key::narrow(c).unwrap_or(b'?'));
 				n += 1;
 			}
-			at += 1;
 		}
-		let mark = (0..t.len()).find(|p| t.read_byte(s, *p) == Some(0x0D));
+		let mark = t
+			.chars(s, t.start()..t.end())
+			.find(|(_, c)| *c == '\r')
+			.map(|(p, _)| p.raw());
 		let pf = mark
 			.and_then(|m| t.pfmt_at(s, m))
 			.and_then(|i| self.doc.pfmts.get(s, i))

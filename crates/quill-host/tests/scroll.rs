@@ -42,7 +42,7 @@ fn doc(lines: u32, view_h: i32) -> (App<Fixed>, HostStore, MemFiles) {
 	let mut app = App::with_measure(Fixed);
 	app.reset(&mut s).unwrap();
 	for i in 0..lines {
-		app.key(&mut s, &mut f, Key::Char(b'a' + (i % 26) as u8));
+		app.key(&mut s, &mut f, Key::ansi(b'a' + (i % 26) as u8));
 		if i + 1 < lines {
 			app.key(&mut s, &mut f, Key::Enter);
 		}
@@ -142,7 +142,7 @@ fn typing_on_a_scrolled_empty_page_brings_the_caret_back() {
 	let (mut app, mut s, mut f) = doc(0, 300);
 	app.set_vscroll_pos(&s, 400);
 	assert_eq!(app.vscroll_pos(&s), 400);
-	app.key(&mut s, &mut f, Key::Char(b'x'));
+	app.key(&mut s, &mut f, Key::Char('x'));
 	assert_eq!(app.vscroll_pos(&s), 0, "the first line is in view again");
 }
 

@@ -18,6 +18,7 @@ text-file-dialog = []
 
 [dependencies]
 quill-menu = { path = "../quill-menu" }
+quill-text = { path = "../quill-text" }
 
 [package.metadata.quill]
 layer = "base"

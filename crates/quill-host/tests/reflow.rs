@@ -47,7 +47,7 @@ fn random_op<M: Measure + Clone>(
 	match r.below(30) {
 		0..=9 => {
 			let c = *b"ae -xQ.o".get(r.below(8) as usize).unwrap_or(&b'a');
-			key(app, s, f, Key::Char(c));
+			key(app, s, f, Key::ansi(c));
 		}
 		10 => key(app, s, f, Key::Enter),
 		11 | 12 => key(app, s, f, Key::Backspace),

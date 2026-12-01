@@ -93,7 +93,7 @@ fn dialogs() -> Vec<(&'static str, Overlay)> {
 	}
 	// The Save changes question.
 	let (mut app, mut s, mut f) = open_doc("plain.qld");
-	app.key(&mut s, &mut f, Key::Char(b'x'));
+	app.key(&mut s, &mut f, Key::Char('x'));
 	app.command(&mut s, &mut f, Command::Exit);
 	let mut o = Overlay::default();
 	assert!(app.overlay(&s, &mut o));
@@ -137,7 +137,7 @@ fn every_dialog_fits_and_its_controls_are_hit_by_their_own_centres() {
 fn the_save_changes_question_has_exactly_one_focused_button_and_it_follows_tab() {
 	for n in 0..4 {
 		let (mut app, mut s, mut f) = open_doc("plain.qld");
-		app.key(&mut s, &mut f, Key::Char(b'x'));
+		app.key(&mut s, &mut f, Key::Char('x'));
 		app.command(&mut s, &mut f, Command::Exit);
 		for _ in 0..n {
 			app.key(&mut s, &mut f, Key::Tab);

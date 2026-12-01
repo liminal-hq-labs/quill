@@ -1,0 +1,10 @@
+# Clippy's configuration for every workspace under this folder.
+#
+# (c) Copyright 2026 Liminal HQ, Scott Morris
+# SPDX-License-Identifier: Apache-2.0 OR MIT
+
+# `Text::read_byte` reads one storage byte, which is a character only while the text is Windows-1252. Outside `quill-core` and
+# `quill-formats` (which allow it in their `lib.rs`) a caller reads characters through `Pos`: `char_at`, `char_at_raw` and `chars`.
+disallowed-methods = [
+	{ path = "quill_core::text::Text::read_byte", reason = "read a character with Text::char_at, char_at_raw or chars; only quill-core and quill-formats read storage bytes (CORE-100)" },
+]

@@ -245,6 +245,7 @@ mod on {
 		};
 		match k {
 			Key::Char(c) => {
+				let c = Key::narrow(c).unwrap_or(b'?');
 				msg(WM_KEYDOWN, vk_of(c));
 				msg(WM_CHAR, u32::from(c));
 				2
@@ -358,7 +359,7 @@ mod on {
 			for _ in 0..st.times {
 				if let Some(text) = st.word.strip_prefix(b"type:") {
 					for c in text {
-						self.key(Key::Char(*c));
+						self.key(Key::ansi(*c));
 					}
 				} else if let Some(l) = st.word.strip_prefix(b"ctrl+") {
 					match l {

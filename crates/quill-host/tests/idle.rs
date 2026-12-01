@@ -73,7 +73,7 @@ impl Rig {
 
 	fn type_(&mut self, t: &str) {
 		for b in t.bytes() {
-			self.key(Key::Char(b));
+			self.key(Key::ansi(b));
 		}
 	}
 
@@ -167,7 +167,7 @@ fn a_key_never_steps_a_job() {
 	r.wait(3600);
 	r.quiet = 100;
 	for _ in 0..50 {
-		r.key(Key::Char(b'x'));
+		r.key(Key::Char('x'));
 	}
 	assert!(r.copies().is_empty(), "only `idle` writes a copy");
 	r.quiet_for(2);
@@ -347,8 +347,8 @@ fn play(ops: &[Op], sliced: Option<u32>, check: bool) -> Rig {
 		match o {
 			Op::Type(t) => {
 				for b in t {
-					r.key(Key::Char(*b));
-					model.key(Key::Char(*b));
+					r.key(Key::ansi(*b));
+					model.key(Key::ansi(*b));
 				}
 			}
 			Op::Back(n) => {

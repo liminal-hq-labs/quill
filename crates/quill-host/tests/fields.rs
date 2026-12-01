@@ -35,7 +35,7 @@ fn each_field_kind_goes_in_and_shows_its_value() {
 	let mut f = MemFiles::default();
 	let mut app = App::new();
 	app.reset(&mut s).unwrap();
-	app.key(&mut s, &mut f, Key::Char(b'x'));
+	app.key(&mut s, &mut f, Key::Char('x'));
 	for k in 1..=4u8 {
 		app.command(&mut s, &mut f, Command::Field(k));
 	}
@@ -149,7 +149,7 @@ fn a_time_field_shows_its_text_and_the_caret_lands_after_the_room_made_for_it() 
 	let mut f = MemFiles::default();
 	let mut app = App::with_measure(Fixed);
 	app.reset(&mut s).unwrap();
-	app.key(&mut s, &mut f, Key::Char(b'a'));
+	app.key(&mut s, &mut f, Key::Char('a'));
 	app.set_print_date("11/24/2026");
 	app.set_print_time("6:45 PM");
 	let mut field_width = [0i32; 6];
@@ -158,7 +158,7 @@ fn a_time_field_shows_its_text_and_the_caret_lands_after_the_room_made_for_it() 
 		let mut out = [0u8; 32];
 		let n = app.field_text(u32::from(k), 1, 1, &mut out);
 		assert!(n > 0, "field {k} has text once the shell sets it");
-		app.key(&mut s, &mut f, Key::Char(b'b'));
+		app.key(&mut s, &mut f, Key::Char('b'));
 		let mut seen = None;
 		app.for_each_line(&s, |_, line| {
 			walk_line(

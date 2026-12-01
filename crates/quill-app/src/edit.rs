@@ -11,7 +11,7 @@ use crate::{Dir, Key};
 /// The dialog key a field takes for `k`: characters, Backspace, Delete, the arrows and Home and End, and those with Shift.
 fn dlg_key(k: Key) -> Option<DlgKey> {
 	Some(match k {
-		Key::Char(c) => DlgKey::Char(c),
+		Key::Char(c) => DlgKey::Char(Key::narrow(c)?),
 		Key::Backspace => DlgKey::Backspace,
 		Key::Delete => DlgKey::Delete,
 		Key::Left => DlgKey::Left,

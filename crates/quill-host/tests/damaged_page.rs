@@ -67,7 +67,7 @@ fn an_rtf_with_extreme_page_numbers_draws_views_and_prints_without_a_panic() {
 		let mut g = Grid::<25>::new(0);
 		quill_app::draw(&app, &s, &mut g);
 		let _ = view::text_extent(&app, 640, 0);
-		app.key(&mut s, &mut f, Key::Char(b'x'));
+		app.key(&mut s, &mut f, Key::Char('x'));
 		app.command(&mut s, &mut f, Command::Print);
 		quill_app::draw(&app, &s, &mut g);
 	}

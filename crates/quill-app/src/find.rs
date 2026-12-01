@@ -157,10 +157,10 @@ impl<M: Measure + Clone> App<M> {
 			return true;
 		}
 		let t = &self.doc.body;
-		let before = at.checked_sub(1).and_then(|p| t.read_byte(s, p));
-		let after = t.read_byte(s, at + m);
-		!before.is_some_and(|b| b.is_ascii_alphanumeric())
-			&& !after.is_some_and(|b| b.is_ascii_alphanumeric())
+		let before = at.checked_sub(1).and_then(|p| t.char_at_raw(s, p));
+		let after = t.char_at_raw(s, at + m);
+		!before.is_some_and(|c| c.is_ascii_alphanumeric())
+			&& !after.is_some_and(|c| c.is_ascii_alphanumeric())
 	}
 
 	/// Finds the next match from the caret (or the end of the selection), wrapping once, and selects it.
@@ -307,7 +307,7 @@ impl<M: Measure + Clone> App<M> {
 			k if st.field().is_some_and(|(buf, len, caret)| {
 				crate::edit::field_key(k, buf, len, caret, &Some)
 			}) => {}
-			Key::Char(b' ') => match st.focus {
+			Key::Char(' ') => match st.focus {
 				Focus::Case => st.case = !st.case,
 				Focus::Word => st.word = !st.word,
 				_ => {}

@@ -36,7 +36,7 @@ fn letter(doc: &mut Document) {
 fn type_text(doc: &mut Document, text: &str) {
 	doc.with(|app, s, f| {
 		for b in text.bytes() {
-			app.key(s, f, Key::Char(b));
+			app.key(s, f, Key::ansi(b));
 		}
 	});
 }

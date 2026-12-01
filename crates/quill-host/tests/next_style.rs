@@ -30,7 +30,7 @@ fn build(paras: &[(&str, usize)]) -> Rig {
 	app.reset(&mut s).unwrap();
 	for (i, (text, _)) in paras.iter().enumerate() {
 		for b in text.bytes() {
-			app.key(&mut s, &mut f, Key::Char(b));
+			app.key(&mut s, &mut f, Key::ansi(b));
 		}
 		if i + 1 < paras.len() {
 			app.key(&mut s, &mut f, Key::Enter);
@@ -87,7 +87,7 @@ fn enter(r: &mut Rig) {
 
 fn type_str(r: &mut Rig, t: &str) {
 	for b in t.bytes() {
-		r.0.key(&mut r.1, &mut r.2, Key::Char(b));
+		r.0.key(&mut r.1, &mut r.2, Key::ansi(b));
 	}
 }
 

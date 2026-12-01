@@ -206,7 +206,7 @@ impl<M: Measure + Clone> App<M> {
 				pfmt,
 			}
 		} else {
-			let starts = at == 0 || self.doc.body.read_byte(s, at - 1) == Some(0x0D);
+			let starts = at == 0 || self.doc.body.char_at_raw(s, at - 1) == Some('\r');
 			PasteStyle::Rich {
 				first_pfmt: (!starts).then_some(pfmt),
 			}

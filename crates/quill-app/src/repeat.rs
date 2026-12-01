@@ -52,10 +52,10 @@ impl<M: Measure + Clone> App<M> {
 			Mode::Menu { .. } => matches!(k, Key::Left | Key::Right | Key::Up | Key::Down),
 			// A space may flip a check box, and Tab and Enter move on or answer.
 			Mode::Prompt { .. } | Mode::Find(_) | Mode::Form(_) => {
-				motion(k) || matches!(k, Key::Char(c) if c != b' ')
+				motion(k) || matches!(k, Key::Char(c) if c != ' ')
 			}
 			#[cfg(feature = "text-file-dialog")]
-			Mode::File => motion(k) || matches!(k, Key::Char(c) if c != b' '),
+			Mode::File => motion(k) || matches!(k, Key::Char(c) if c != ' '),
 			_ => false,
 		}
 	}

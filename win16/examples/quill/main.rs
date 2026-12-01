@@ -1997,7 +1997,7 @@ extern "C" fn wnd_proc(hwnd: u32, msg: u32, wparam: u32, lparam: u32) -> u32 {
 					0x09 => Some(Key::Tab),
 					0x1B => Some(Key::Esc),
 					1..=26 => Some(Key::Ctrl(c + 0x60)),
-					0x20..=0xFF => Some(Key::Char(c)),
+					0x20..=0xFF => Some(Key::ansi(c)),
 					_ => None,
 				};
 				if let Some(k) = k {

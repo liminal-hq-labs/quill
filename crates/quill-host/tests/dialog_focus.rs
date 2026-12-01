@@ -55,8 +55,8 @@ fn nav_key() -> impl Strategy<Value = Key> {
 		Just(Key::Right),
 		Just(Key::Up),
 		Just(Key::Down),
-		Just(Key::Char(b' ')),
-		Just(Key::Char(b'a')),
+		Just(Key::Char(' ')),
+		Just(Key::Char('a')),
 		Just(Key::Backspace),
 	]
 }
