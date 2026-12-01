@@ -28,11 +28,12 @@ fail() {
 
 head -c 4096 /dev/zero | tr '\0' 'a' >"$SCRATCH/in/QUILLDOS.EXE"
 head -c 3072 /dev/zero | tr '\0' 'p' >"$SCRATCH/in/QUILLPIC.DMD"
+head -c 3584 /dev/zero | tr '\0' 'l' >"$SCRATCH/in/QUILLDLG.DMD"
 head -c 2048 /dev/zero | tr '\0' 'f' >"$SCRATCH/in/QUILL.FNT"
 head -c 1024 /dev/zero | tr '\0' 'd' >"$SCRATCH/in/EN_CA.DIC"
 
 build() {
-	QUILL_TRY_OUT="$OUT" QUILLDOS_EXE="$SCRATCH/in/QUILLDOS.EXE" QUILLPIC_DMD="$SCRATCH/in/QUILLPIC.DMD" QUILL_FNT="$SCRATCH/in/QUILL.FNT" QUILL_DICT="$SCRATCH/in/EN_CA.DIC" \
+	QUILL_TRY_OUT="$OUT" QUILLDOS_EXE="$SCRATCH/in/QUILLDOS.EXE" QUILLPIC_DMD="$SCRATCH/in/QUILLPIC.DMD" QUILLDLG_DMD="$SCRATCH/in/QUILLDLG.DMD" QUILL_FNT="$SCRATCH/in/QUILL.FNT" QUILL_DICT="$SCRATCH/in/EN_CA.DIC" \
 		SOURCE_DATE_EPOCH="${1:-1767225600}" bash "$HERE/build-try.sh" >"$SCRATCH/build.log" 2>&1 || {
 		cat "$SCRATCH/build.log" >&2
 		fail "build-try.sh failed"
@@ -78,11 +79,11 @@ verify "second build"
 [ "$(field built)" = "2027-01-15T08:00:00Z" ] || fail "built is not the build's time (SOURCE_DATE_EPOCH)"
 
 # The bundle's floppy holds the picture module beside the program, and a changed module changes the bundle (the Try Quill page's PNGs need it).
-python3 -I - "$OUT/$(field bundle)" <<'PY' || fail "the bundle's floppy has no QUILLPIC.DMD beside QUILLDOS.EXE"
+python3 -I - "$OUT/$(field bundle)" <<'PY' || fail "the bundle's floppy has no QUILLPIC.DMD or QUILLDLG.DMD beside QUILLDOS.EXE"
 import sys, zipfile
 
 image = zipfile.ZipFile(sys.argv[1]).read("fl.img")
-assert b"QUILLPICDMD" in image and b"QUILLDOSEXE" in image
+assert b"QUILLPICDMD" in image and b"QUILLDLGDMD" in image and b"QUILLDOSEXE" in image
 PY
 before_module="$(field bundle)"
 printf 'changed' >>"$SCRATCH/in/QUILLPIC.DMD"

@@ -123,12 +123,12 @@ class Judging(unittest.TestCase):
 		self.assertEqual(gate.judge(BUDGETS, self.facts()), [])
 
 	def test_exe_over_budget(self):
-		failures = gate.judge(BUDGETS, self.facts(executable={"QUILLDOS": 483329}))
+		failures = gate.judge(BUDGETS, self.facts(executable={"QUILLDOS": 438273}))
 		self.assertEqual(len(failures), 1)
 		self.assertIn("1 over", failures[0].replace(",", ""))
 
 	def test_exe_at_budget_passes(self):
-		self.assertEqual(gate.judge(BUDGETS, self.facts(executable={"QUILLDOS": 483328})), [])
+		self.assertEqual(gate.judge(BUDGETS, self.facts(executable={"QUILLDOS": 438272})), [])
 
 	def test_exe_past_stop(self):
 		failures = gate.judge(BUDGETS, self.facts(executable={"QUILLDOS": 491521}))
@@ -186,12 +186,12 @@ class Judging(unittest.TestCase):
 
 class BudgetsFile(unittest.TestCase):
 	def test_figures_the_plan_names(self):
-		self.assertEqual(BUDGETS["executable"]["QUILLDOS"]["budget"], 483328)
+		self.assertEqual(BUDGETS["executable"]["QUILLDOS"]["budget"], 438272)
 		self.assertEqual(BUDGETS["executable"]["QUILLDOS"]["stop"], 491520)
 		self.assertEqual(BUDGETS["win16"]["data_segment"]["min_free"], 1024)
 		self.assertEqual(BUDGETS["disk"]["dos"]["min_free"], 131072)
 		self.assertEqual(BUDGETS["module"]["QUILLPIC.DMD"]["budget"], 16384)
-		self.assertEqual(BUDGETS["module"]["QUILLDLG.DMD"]["budget"], 65536)
+		self.assertEqual(BUDGETS["module"]["QUILLDLG.DMD"]["budget"], 69632)
 
 	def test_windows_95_rows(self):
 		quill32 = BUDGETS["executable"]["QUILL32"]

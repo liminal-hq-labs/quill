@@ -10,11 +10,11 @@
 [floppy]
 capacity = 1457664
 
-# QUILLDOS.EXE as dos/build.sh leaves it, before packing (DOS-48, DOS-70). The budget is 472 KB since DOS-114 (456 KB from DOS-112, 452 KB from DOS-113, 448 KB from DOS-146); the stop is 480 KB (491,520); a package that passes this
+# QUILLDOS.EXE as dos/build.sh leaves it, before packing (DOS-48, DOS-70). The budget is 428 KB (438,272) since DOS-60, which took the file dialog out of the program (WP-MOD-4: 479,232 to 436,224 bytes, rounded up to 4 KB; before it 472 KB from DOS-114, 456 KB from DOS-112, 452 KB from DOS-113, 448 KB from DOS-146); the stop is 480 KB (491,520); a package that passes this
 # figure first takes savings, then raises it by its measured cost rounded up to 4 KB, in a DOS decision row of its own.
 [executable.QUILLDOS]
 file = "dos-x86/QUILLDOS.EXE"
-budget = 483328
+budget = 438272
 stop = 491520
 
 # QUILL32.EXE as win9x/build.sh leaves it (W9X-138). The budget was the size at WP-MOD-11's branch point, 456,704 bytes, rounded up to
@@ -52,12 +52,12 @@ program = "QUILL32.EXE"
 min_free = 65536
 
 # Optional modules on the DOS disk (DOS-52, modules plan section 5.9): each file's own budget, in bytes as staged in
-# installer/dist/dos-x86 and built in dos/dist. None exists yet; a `*.DMD` staged without a row here fails the gate.
+# installer/dist/dos-x86 and built in dos/dist. A `*.DMD` staged without a row here fails the gate. QUILLPIC.DMD is 13,512 bytes. QUILLDLG.DMD (WP-MOD-4) is 67,944 bytes, so its budget is 68 KB (69,632), 4 KB over the plan's 64 KB (DOS-60). The loader costs the program about 8.5 KB (DOS-59) and is paid for once, by the first module; the dialog host's own glue is in the program's 436,224.
 [module."QUILLPIC.DMD"]
 budget = 16384
 
 [module."QUILLDLG.DMD"]
-budget = 65536
+budget = 69632
 
 # Optional modules on the Windows disks (INS-28): the same stem ships on both Windows builds (CORE-94), so each row is keyed by the target
 # folder, in bytes as staged in installer/dist/<target>. None exists yet; a staged `*.DLL` without a row here fails the gate.
