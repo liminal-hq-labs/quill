@@ -1,21 +1,97 @@
 /*
-	Layout for the ReactOS experiment page, on top of the site and Try Quill styles.
+	Layout for the ReactOS experiment page, on top of the site styles and the player shell (../css/player.css): the v86 screen, the heading
+	row, the folds, the builder and diagnostics (shown only with ?debug=1), and the Host Link Kit's controls.
 
 	(c) Copyright 2026 Liminal HQ, Scott Morris
 	SPDX-License-Identifier: Apache-2.0 OR MIT
 */
 
-.stage--reactos {
+/* The heading row: the title and the switch between the two pages. */
+.try-head {
 	max-width: 64rem;
-	aspect-ratio: 4 / 3;
 	display: flex;
+	flex-wrap: wrap;
 	align-items: center;
-	justify-content: center;
+	justify-content: space-between;
+	gap: 0.5rem 1rem;
 }
 
+.try-intro h1 {
+	font-size: clamp(1.6rem, 1.2rem + 2vw, 2.6rem);
+	margin: 0;
+	letter-spacing: -0.01em;
+}
+
+.try-intro .lede {
+	max-width: var(--measure);
+	margin: 0.5rem 0 0;
+	font-size: clamp(1rem, 0.9rem + 0.5vw, 1.15rem);
+}
+
+.section.try-intro {
+	padding-top: clamp(1rem, 3vw, 2.25rem);
+	padding-bottom: 2rem;
+}
+
+.try-switch {
+	display: inline-flex;
+	border: 1px solid var(--rule);
+	border-radius: 999px;
+	overflow: hidden;
+}
+
+.try-switch a {
+	display: inline-flex;
+	align-items: center;
+	min-height: 2.75rem;
+	padding: 0 1.1rem;
+	color: var(--text);
+	text-decoration: none;
+	font-weight: 600;
+}
+
+.try-switch a[aria-current="page"] {
+	background: var(--button-bg);
+	color: var(--button-text);
+}
+
+.try-switch a:hover:not([aria-current]) {
+	background: var(--tool-hover);
+}
+
+/* The screen. v86 draws into .screen; the stage sizes it and the cover sits over it. */
 .stage--reactos .screen {
-	width: 100%;
-	height: 100%;
+	position: absolute;
+	inset: 0;
+	visibility: hidden;
+}
+
+.stage--reactos[data-live] .screen,
+.stage--reactos[data-power="shutdown"] .screen {
+	visibility: visible;
+}
+
+.stage--reactos[data-live] .qp-still,
+.stage--reactos[data-power="shutdown"] .qp-still {
+	display: none;
+}
+
+.stage--reactos .qp-cover {
+	z-index: 3;
+}
+
+.stage--reactos:focus-within {
+	outline: 3px solid var(--focus);
+	outline-offset: 3px;
+}
+
+.stage--reactos:fullscreen {
+	max-width: none;
+	width: 100vw;
+	height: 100vh;
+	aspect-ratio: auto;
+	border: 0;
+	border-radius: 0;
 }
 
 .stage--reactos .screen-text {
@@ -46,32 +122,6 @@
 	filter: brightness(0.35) saturate(0.5);
 }
 
-.caption {
-	color: var(--text-muted);
-	font-size: 0.8rem;
-	margin-top: -0.5rem;
-}
-
-.hint-list {
-	color: var(--text-muted);
-	font-size: 0.9rem;
-	margin: 0.75rem 0 0;
-	padding-left: 1.2rem;
-	max-width: 64rem;
-}
-
-.hint-list code {
-	white-space: nowrap;
-}
-
-.hint-list li + li {
-	margin-top: 0.3rem;
-}
-
-.stage--reactos {
-	position: relative;
-}
-
 /* The pointer the page draws itself, ahead of the guest's own (?cursor=local); moved by transform from try-reactos.js. */
 .local-cursor {
 	position: absolute;
@@ -82,105 +132,117 @@
 	z-index: 2;
 }
 
-.local-cursor[hidden] {
-	display: none;
-}
-
-.player-controls {
-	flex-wrap: wrap;
-}
-
-/* The Sound button and the volume slider, kept together on one line. */
-.sound {
-	display: inline-flex;
-	align-items: center;
+/* The cover's quiet links, and its links to other pages. */
+.qp-quiet {
+	display: flex;
 	gap: 0.5rem;
 }
 
-.sound-volume {
-	width: 7rem;
+.qp-quiet button {
 	min-height: 2.75rem;
-	accent-color: var(--button-bg);
+	padding: 0 0.75rem;
+	color: #e9dcb0;
+	background: none;
+	border: 0;
+	text-decoration: underline;
+	text-underline-offset: 0.2em;
 }
 
-.mic {
-	display: inline-flex;
-	align-items: center;
+.qp-card a {
+	color: #fff4d6;
+}
+
+/* The clipboard's wrapper takes no space of its own; a group with nothing to show is not drawn. */
+[data-clip-bar] {
+	display: contents;
+}
+
+.qp-group:has(> [data-clip-bar][hidden]) {
+	display: none;
+}
+
+/* The CD panel's fallback line shows only while the kit's own bar is not drawn. */
+[data-kit-bar]:not([hidden]) ~ .qp-note {
+	display: none;
+}
+
+.qp-pop progress {
+	width: 100%;
+}
+
+.clip-dialog {
+	display: grid;
 	gap: 0.5rem;
 }
 
-.mic-live {
-	display: inline-flex;
-	align-items: center;
-	gap: 0.4rem;
-	font-weight: 700;
-	color: #b3261e;
+.clip-dialog textarea {
+	width: 100%;
+	box-sizing: border-box;
 }
 
-.mic-live[hidden],
-.mic-note[hidden] {
-	display: none;
+.qp-keylist {
+	display: grid;
+	grid-template-columns: max-content 1fr;
+	gap: 0.3rem 1rem;
 }
 
-.mic-dot {
-	width: 0.7rem;
-	height: 0.7rem;
-	border-radius: 50%;
-	background: #b3261e;
-}
-
-/* kit: begin */
-.sound-badge {
-	font-weight: 700;
-	color: #8a5a00;
-	cursor: help;
-}
-
-.sound-badge[hidden] {
-	display: none;
-}
-/* kit: end */
-
-.mic-note {
-	flex: 1 1 100%;
+.qp-keylist dd {
 	margin: 0;
+}
+
+kbd {
+	font-family: var(--font-mono);
+	font-size: 0.9em;
+	background: var(--code-bg);
+	border: 1px solid var(--rule);
+	border-bottom-width: 2px;
+	border-radius: 0.3rem;
+	padding: 0.05em 0.4em;
+}
+
+/* How it works: one fold per topic under the player. */
+.try-about {
+	max-width: 64rem;
+	margin-top: 2rem;
+}
+
+.try-about h2 {
+	font-size: 1.15rem;
+	margin: 0 0 0.5rem;
+}
+
+.try-about details {
+	border-top: 1px solid var(--rule);
+	padding: 0.2rem 0;
+}
+
+.try-about summary {
+	cursor: pointer;
+	min-height: 2.75rem;
+	display: flex;
+	align-items: center;
+	font-weight: 600;
+}
+
+.try-about p {
+	margin: 0 0 0.75rem;
+	max-width: var(--measure);
 	color: var(--text-muted);
-	font-size: 0.9rem;
 }
 
-.sound-volume:disabled,
-.sound .button:disabled {
-	opacity: 0.6;
+.build {
+	font-family: var(--font-mono);
+	font-size: 0.85rem;
+	color: var(--text-muted);
 }
 
-@media (max-width: 40rem) {
-	.player-controls .button {
-		flex: 1 1 auto;
-		padding-inline: 0.75rem;
-	}
-
-	.sound,
-	.mic {
-		flex: 1 1 100%;
-	}
-
-	.sound-volume {
-		flex: 1 1 auto;
-		width: auto;
-	}
-
-	.diag-form label {
-		flex: 1 1 100%;
-		justify-content: space-between;
-	}
-
-	.diag-form input[type="text"] {
-		width: 55%;
-	}
+/* The builder and diagnostics: in the page for the script and the harness, drawn only with ?debug=1. */
+.try-debug {
+	margin-top: 1.5rem;
+	max-width: 64rem;
 }
 
 .diag {
-	margin-top: 1.5rem;
 	border: 1px solid var(--ink-700);
 	border-radius: 0.5rem;
 	padding: 0.75rem 1rem;
@@ -188,6 +250,11 @@
 
 .diag summary {
 	cursor: pointer;
+	font-weight: 600;
+}
+
+.diag-error {
+	color: var(--part);
 	font-weight: 600;
 }
 
@@ -218,74 +285,32 @@
 
 .diag-readout dd {
 	margin: 0;
+	min-width: 0;
+	overflow-wrap: anywhere;
 }
 
-/* The clipboard bar: a status chip, a progress meter and the buttons (host-link.js). */
-.clip-bar {
-	display: flex;
-	flex-wrap: wrap;
-	align-items: center;
-	gap: 0.5rem 0.75rem;
-	margin: 0 0 0.75rem;
-	max-width: 64rem;
+@media (max-width: 40rem) {
+	.diag-form label {
+		flex: 1 1 100%;
+		justify-content: space-between;
+	}
+
+	.diag-form input[type="text"] {
+		width: 55%;
+	}
 }
 
-.clip-bar[hidden],
-.clip-dialog[hidden],
-.clip-bar [hidden] {
+/* kit: begin */
+.sound-badge {
+	font-weight: 700;
+	color: #8a5a00;
+	cursor: help;
+}
+
+.sound-badge[hidden] {
 	display: none;
 }
-
-.clip-chip {
-	display: inline-block;
-	border: 1px solid var(--border, currentColor);
-	border-radius: 999px;
-	padding: 0.2rem 0.8rem;
-	font-size: 0.85rem;
-	color: var(--text-muted);
-}
-
-.clip-chip[data-state="connected"] {
-	color: inherit;
-}
-
-.clip-chip[data-state="busy"],
-.clip-chip[data-state="note"] {
-	color: inherit;
-	font-weight: 600;
-}
-
-.clip-progress {
-	width: 8rem;
-}
-
-.clip-toggle {
-	font-size: 0.85rem;
-	color: var(--text-muted);
-	margin-left: auto;
-}
-
-.clip-dialog {
-	display: grid;
-	gap: 0.5rem;
-	max-width: 24rem;
-	margin: 0 0 0.75rem;
-}
-
-.clip-dialog textarea {
-	width: 100%;
-	box-sizing: border-box;
-}
-
-.help-copy {
-	max-width: 64rem;
-	margin-top: 1.5rem;
-}
-
-.help-copy h2 {
-	font-size: 1.15rem;
-	margin: 0 0 0.25rem;
-}
+/* kit: end */
 
 /* The Host Link Kit's controls (kit-link.js): the bar of buttons under the player and the PC's own rows in the diagnostics. */
 .kit-bar {

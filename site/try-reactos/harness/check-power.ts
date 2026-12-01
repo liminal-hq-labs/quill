@@ -8,7 +8,7 @@
 // (c) Copyright 2026 Liminal HQ, Scott Morris
 // SPDX-License-Identifier: Apache-2.0 OR MIT
 
-import { KEY, PROFILES, grab, launch, pageUrl, save, sleep, waitFor } from "./lib.ts";
+import { KEY, PROFILES, control, grab, launch, pageUrl, save, sleep, waitFor } from "./lib.ts";
 
 const outDir = process.argv[2];
 if (!outDir) throw new Error("usage: check-power.ts OUTDIR");
@@ -51,6 +51,9 @@ const ui = () =>
 			clipRow: document.querySelector("[data-clip-readout] dd")!.textContent ?? "",
 			machine: e ? (e.is_running() ? "running" : "stopped") : "none",
 			dim: getComputedStyle(document.querySelector(".screen-canvas")!).filter,
+			cover: [...document.querySelectorAll("[data-cover-state]")].find((card) => !(card as HTMLElement).hidden)?.getAttribute("data-cover-state") ?? "",
+			startHidden: b("[data-start]").hidden,
+			power_menu: !b("[data-power-menu]").hidden,
 		};
 	});
 type Ui = Awaited<ReturnType<typeof ui>>;
@@ -88,6 +91,10 @@ const matches = (state: string, u: Ui, why: string) => {
 	expect(u.clipboard === (state === "on"), `${why}: the clipboard is ${u.clipboard ? "attached" : "detached"} in the ${state} state`);
 	expect(u.bar === (state === "on"), `${why}: the clipboard chip is ${u.bar ? "shown" : "hidden"} in the ${state} state`);
 	if (state !== "on") expect(u.clipRow === "off", `${why}: the Clipboard row says "${u.clipRow}" in the ${state} state`);
+	// The cover follows the power state; a machine that is on shows its loading card until the first frame, so the desktop check below waits it out.
+	expect(state === "on" ? ["", "loading"].includes(u.cover) : u.cover === (state === "off" ? "idle" : "shutdown"), `${why}: the cover shows "${u.cover}" in the ${state} state`);
+	expect(u.startHidden === (state === "on"), `${why}: the start button is ${u.startHidden ? "hidden" : "shown"} in the ${state} state`);
+	expect(u.power_menu === (state === "on"), `${why}: the Power button is ${u.power_menu ? "shown" : "hidden"} in the ${state} state`);
 	for (const [field, value] of Object.entries(want[state])) expect((u as any)[field] === value, `${why}: ${field} is ${(u as any)[field]}, wanted ${value} (${state})`);
 	expect(state === "shutdown" ? /brightness/.test(u.dim) : u.dim === "none", `${why}: the screen's filter is ${u.dim}`);
 };
@@ -109,6 +116,7 @@ const settled = () => page.waitForFunction("document.querySelector('[data-build]
 const toDesktop = async (why: string) => {
 	expect((await waitFor(page, desktop, 240000)) !== null, `${why}: no themed taskbar`);
 	await sleep(3000);
+	expect(await page.evaluate(() => ![...document.querySelectorAll("[data-cover-state]")].some((card) => !(card as HTMLElement).hidden)), `${why}: the cover is still over the desktop`);
 };
 // Shut Down from the guest's Start menu: the Windows key, Up (wraps to the last item), Enter (the Shut Down ReactOS dialog, with Shut Down
 // selected) and Enter again.
@@ -134,7 +142,8 @@ const shutDown = async (why: string) => {
 
 const report: Record<string, unknown> = { helloMs: {} };
 try {
-	await page.goto(params ? pageUrl("", params) : pageUrl("", {}, { plain: true }));
+	// The visitor's address (the page boots from the manifest), with the builder shown for the readouts and the cold boot button.
+	await page.goto(params ? pageUrl("", params) : pageUrl("", { debug: "1" }, { plain: true }));
 	await settled();
 	matches("off", await ui(), "before Start");
 	await shoot("1-off");
@@ -156,7 +165,7 @@ try {
 	await sleep(1500);
 	const down = await ui();
 	matches("shutdown", down, "after Shut Down");
-	expect(/^ReactOS has shut down/.test(down.status), `the status after Shut Down is "${down.status}"`);
+	expect(/^The PC is off\. Turn on brings the saved desktop back\./.test(down.status), `the status after Shut Down is "${down.status}"`);
 	expect(!down.coldOff, "the cold boot button is disabled after Shut Down");
 	report.statusAfterShutdown = down.status;
 	await shoot("3-shut-down");
@@ -175,7 +184,7 @@ try {
 	await shoot("4-turned-on");
 
 	// 4. Stop.
-	await page.click("[data-stop]");
+	await (await control(page, "[data-stop]")).click();
 	const stopped = await ui();
 	matches("off", stopped, "Stop");
 	expect(/^Stopped\./.test(stopped.status), `the status after Stop is "${stopped.status}"`);
@@ -189,7 +198,7 @@ try {
 
 	// 6. Reset.
 	await page.evaluate("window.__first = window.tryReactos.emulator");
-	await page.click("[data-reset]");
+	await (await control(page, "[data-reset]")).click();
 	expect((await ui()).power === "starting", "Reset did not show the starting state");
 	await toDesktop("Reset");
 	matches("on", await ui(), "Reset");
@@ -198,15 +207,15 @@ try {
 	expect(await page.evaluate("window.tryReactos.soundHandle.stats().registered && window.tryReactos.soundHandle.stats().stateError === ''"), "Reset: the new card is registered and took the saved registers");
 	await shoot("6-reset");
 
-	// 7. Shut Down once more, then Reset from the shut down state, then Stop from it.
+	// 7. Shut Down once more, then Reset from the shut down state, then Stop from it (the cover carries both while the Power button is away).
 	await shutDown("second Shut Down");
 	matches("shutdown", await ui(), "second Shut Down");
-	await page.click("[data-reset]");
+	await page.click("[data-reset-cover]");
 	await toDesktop("Reset after Shut Down");
 	matches("on", await ui(), "Reset after Shut Down");
 	await helperUp("Reset after Shut Down");
 	await shutDown("third Shut Down");
-	await page.click("[data-stop]");
+	await page.click("[data-stop-cover]");
 	matches("off", await ui(), "Stop after Shut Down");
 	await page.click("[data-start]");
 	await toDesktop("Start after Stop after Shut Down");
@@ -220,12 +229,12 @@ try {
 	// 9. The cold boot option: no saved desktop.
 	await page.click("[data-cold-boot]");
 	const cold = await ui();
-	expect(/^Starting ReactOS\. This takes a while/.test(cold.status) || cold.power === "starting", `the cold boot status is "${cold.status}"`);
+	expect(/^Starting ReactOS from its disk\. This takes a few minutes/.test(cold.status) || cold.power === "starting", `the cold boot status is "${cold.status}"`);
 	expect((await waitFor(page, "window.tryReactos.powerState() === 'on'", 60000)) !== null, "the cold boot never reached the on state");
 	matches("on", await ui(), "cold boot");
 	expect((await page.evaluate("window.tryReactos.config.state")) === "", "the cold boot kept a saved state");
 	expect(await page.evaluate("window.tryReactos.soundHandle.stats().registered && window.tryReactos.soundHandle.stats().counters.dmaFrames === 0"), "the cold boot has a card of its own, with no saved registers");
-	await page.click("[data-stop]");
+	await (await control(page, "[data-stop]")).click();
 	matches("off", await ui(), "Stop after the cold boot");
 
 	console.log(JSON.stringify({ ...report, failures }, null, 1));

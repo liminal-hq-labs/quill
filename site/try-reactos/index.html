@@ -1,10 +1,15 @@
 <!doctype html>
 <!--
-	Quill on ReactOS: a local experiment that boots ReactOS in v86, an x86 emulator in WebAssembly. Static, relative URLs only; the
-	disk and CD images are served by harness/serve.ts from /images/ and are never committed. Nothing here is published.
+	Quill on ReactOS: a local experiment that boots ReactOS in v86, an x86 emulator in WebAssembly, in the site's player shell. Static, relative URLs only.
 
 	(c) Copyright 2026 Liminal HQ, Scott Morris
 	SPDX-License-Identifier: Apache-2.0 OR MIT
+-->
+<!--
+	The shell is ../css/player.css and ../js/player.js. The disk and CD images are served by harness/serve.ts from /images/ and are never committed.
+	Every place a later package fills already exists here: the Sound, Clipboard and CD panels, [data-kit-power], [data-kit-disc], [data-kit-sound],
+	[data-kit-switches], [data-kit-step], the link line, the tip card and the folds under the player. The builder and diagnostics are in the page
+	but hidden unless the address has ?debug=1.
 -->
 <html lang="en-CA">
 	<head>
@@ -14,136 +19,289 @@
 		<meta name="description" content="Quill, a word processor written in Rust, running on ReactOS in an emulated PC inside your browser.">
 		<meta name="robots" content="noindex">
 		<meta name="color-scheme" content="light dark">
+		<meta name="theme-color" content="#fffaf0" media="(prefers-color-scheme: light)">
+		<meta name="theme-color" content="#070d24" media="(prefers-color-scheme: dark)">
 		<link rel="icon" href="../img/quill-small.svg" type="image/svg+xml">
 		<link rel="stylesheet" href="../css/site.css?v=a4d3a119">
-		<link rel="stylesheet" href="../css/try.css?v=4cfb372a">
-		<link rel="stylesheet" href="try-reactos.css?v=8a0da0de">
-		<script src="try-reactos.js?v=d3da198e" type="module"></script>
+		<link rel="stylesheet" href="../css/player.css?v=73e58c64">
+		<link rel="stylesheet" href="try-reactos.css?v=e26bab35">
+		<script>
+			// Apply a remembered theme before the first paint, so the page does not flash the other one.
+			try {
+				var t = localStorage.getItem("quill-theme");
+				if (t === "light" || t === "dark") document.documentElement.setAttribute("data-theme", t);
+			} catch (e) {}
+		</script>
+		<script src="../js/site.js?v=732915f9" defer></script>
+		<script src="../js/player.js?v=e9920441" defer></script>
+		<script src="try-reactos.js?v=1c5f3223" type="module"></script>
 	</head>
 	<body>
-		<main id="main">
-			<section class="section" aria-labelledby="title">
-				<div class="wrap">
-					<h1 id="title">Quill on ReactOS</h1>
-					<p class="lede">Quill is a small word processor written in Rust, and the same code runs on MS-DOS, Windows 3.1, Windows 9x and Linux. Here it runs on ReactOS, an open-source Windows, inside a PC that is emulated in this tab. Type in the letter, change the fonts and try the menus.</p>
-					<p class="caption">A Liminal HQ Labs experiment, running only on this computer. Nothing is uploaded.</p>
-					<p id="nowasm" class="notice" role="alert" hidden>This browser can't run WebAssembly, which the emulator needs.</p>
+		<a class="skip-link" href="#main">Skip to the content</a>
 
-					<div class="player" data-player>
-						<div class="player-controls">
-							<button class="button" type="button" data-start aria-describedby="player-status">Start</button>
-							<button class="button button--alt" type="button" data-fullscreen disabled>Full screen</button>
-							<button class="button button--alt" type="button" data-reset disabled>Reset</button>
-							<button class="button button--alt" type="button" data-stop disabled>Stop</button>
-							<span class="sound" role="group" aria-label="Sound">
-								<button class="button button--alt" type="button" data-sound aria-pressed="true">Sound on</button>
-								<input class="sound-volume" type="range" min="0" max="100" step="5" value="70" data-volume aria-label="Volume">
-							</span>
-							<span class="mic" role="group" aria-label="Microphone">
-								<button class="button button--alt" type="button" data-mic aria-pressed="false" disabled title="Start the machine first. The microphone is off until you select this.">Microphone</button>
-								<span class="mic-live" data-mic-live role="status" hidden><span class="mic-dot" aria-hidden="true"></span>Microphone on</span>
-							</span>
-							<p class="player-status" id="player-status" role="status" aria-live="polite" data-status>Not started. The first start downloads about 16 MB, then the desktop is up in a second or two.</p>
-							<p class="mic-note" data-mic-note aria-live="polite" hidden></p>
+		<header class="site-header">
+			<div class="wrap">
+				<a class="brand" href="../">
+					<img src="../img/quill-small.svg" alt="" width="28" height="28">
+					<span>Quill</span>
+				</a>
+				<nav class="site-nav" aria-label="Pages">
+					<ul>
+						<li><a href="../">Home</a></li>
+						<li><a href="../#screenshots">Screenshots</a></li>
+						<li><a href="../#platforms">Where it runs</a></li>
+						<li><a href="../try/">Try it</a></li>
+					</ul>
+				</nav>
+				<details class="mobile-nav" data-mobile-nav>
+					<summary>Pages</summary>
+					<nav aria-label="Pages">
+						<ul>
+							<li><a href="../">Home</a></li>
+							<li><a href="../#screenshots">Screenshots</a></li>
+							<li><a href="../#platforms">Where it runs</a></li>
+							<li><a href="../try/">Try it</a></li>
+						</ul>
+					</nav>
+				</details>
+				<button class="theme-toggle" type="button" data-theme-toggle hidden>
+					<span data-icon-moon><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="currentColor" d="M20 15.3A8.5 8.5 0 0 1 8.7 4a8.5 8.5 0 1 0 11.3 11.3Z"/></svg></span>
+					<span data-icon-sun hidden><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="4.5" fill="currentColor"/><path stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M12 1.5v3M12 19.5v3M1.5 12h3M19.5 12h3M4.6 4.6l2.1 2.1M17.3 17.3l2.1 2.1M4.6 19.4l2.1-2.1M17.3 6.7l2.1-2.1"/></svg></span>
+					<span data-theme-label>Dark</span>
+				</button>
+			</div>
+		</header>
+
+		<main id="main">
+			<section class="section try-intro" aria-labelledby="title">
+				<div class="wrap">
+					<div class="try-head">
+						<h1 id="title">Quill on ReactOS</h1>
+						<nav class="try-switch" aria-label="Quill on">
+							<a href="./" aria-current="page">ReactOS</a>
+							<a href="../try/">DOS</a>
+						</nav>
+					</div>
+					<p class="lede">Quill, a small word processor written in Rust, on ReactOS in a PC emulated in this tab. Type in the letter and try the menus. Nothing is uploaded.</p>
+
+					<section class="qp" data-player aria-label="The player">
+						<div class="qp-bar" role="toolbar" aria-label="Player controls">
+							<div class="qp-group" data-group="power">
+								<button class="qp-btn qp-primary" type="button" data-start aria-describedby="player-status" data-tip="Start the emulated PC" data-icon="play"><span data-start-label>Start</span></button>
+								<button class="qp-btn" type="button" data-power-menu aria-expanded="false" aria-controls="p-power" data-tip="Shut down, restart or stop" hidden data-icon="power"><span>Power</span></button>
+								<div class="qp-pop" id="p-power" role="dialog" aria-label="Power" hidden>
+									<p class="qp-title">Power</p>
+									<div data-kit-power></div>
+									<button class="qp-item" type="button" data-reset disabled data-icon="restart"><span>Restart<small>Back to the saved desktop. What you typed is not kept.</small></span></button>
+									<hr>
+									<button class="qp-item" type="button" data-stop disabled data-icon="stop"><span>Stop<small>Turns the emulator off and frees its memory.</small></span></button>
+								</div>
+							</div>
+							<div class="qp-group" data-group="sound">
+								<button class="qp-btn" type="button" data-sound-menu aria-expanded="false" aria-controls="p-sound" data-tip="Sound and microphone" hidden data-icon="sound"><span>Sound</span></button>
+								<span class="qp-pill" data-mic-live role="status" hidden><span class="qp-dot" data-tone="live" aria-hidden="true"></span>Microphone on</span>
+								<div class="qp-pop" id="p-sound" role="dialog" aria-label="Sound" hidden>
+									<p class="qp-title">Sound</p>
+									<button class="qp-item" type="button" data-sound aria-pressed="true">Sound on</button>
+									<div class="qp-volume"><input type="range" min="0" max="100" step="5" value="70" data-volume aria-label="Volume"></div>
+									<p class="qp-state"><button class="qp-item sound-badge" type="button" data-sound-badge hidden></button></p>
+									<div data-kit-sound></div>
+									<hr>
+									<button class="qp-item" type="button" data-mic aria-pressed="false" disabled title="Start the machine first. The microphone is off until you select this.">Microphone</button>
+									<p class="qp-note" data-mic-note aria-live="polite" hidden></p>
+								</div>
+							</div>
+							<div class="qp-group" data-group="clipboard">
+								<div data-clip-bar hidden>
+									<button class="qp-btn" type="button" data-clip-menu aria-expanded="false" aria-controls="p-clip" data-tip="Copy and paste with the PC" hidden data-icon="clip"><span>Clipboard</span><span class="qp-dot" data-clip-dot aria-hidden="true"></span></button>
+									<div class="qp-pop" id="p-clip" role="dialog" aria-label="Clipboard" hidden>
+										<p class="qp-title">Clipboard</p>
+										<p class="qp-state"><span class="qp-dot" aria-hidden="true"></span><span data-clip-chip data-state="off" role="status" aria-live="polite">Clipboard: off</span></p>
+										<progress data-clip-progress max="100" value="0" aria-label="Clipboard transfer" hidden></progress>
+										<button class="qp-item" type="button" data-clip-cancel hidden>Cancel</button>
+										<button class="qp-item" type="button" data-clip-copy disabled data-icon="to-host"><span>Copy from the PC<small>Puts what the PC last copied on your computer's clipboard.</small></span></button>
+										<button class="qp-item" type="button" data-clip-paste disabled data-icon="to-pc"><span>Paste into the PC<small>Sends your clipboard to the PC. Then paste there as usual.</small></span></button>
+										<div class="clip-dialog" data-clip-dialog hidden>
+											<label>Paste your text here, then send it to the PC
+												<textarea data-clip-dialog-text rows="4" autocomplete="off"></textarea>
+											</label>
+											<button class="qp-item" type="button" data-clip-dialog-send>Send to the PC</button>
+										</div>
+										<hr>
+										<label class="qp-switch">Share the clipboard<input type="checkbox" role="switch" data-clip-toggle checked></label>
+										<p class="qp-note">Ctrl+C and Ctrl+V work across too, while the screen has the keyboard. Nothing leaves this tab.</p>
+									</div>
+								</div>
+							</div>
+							<div class="qp-group" data-group="disc">
+								<button class="qp-btn" type="button" data-disc-menu aria-expanded="false" aria-controls="p-disc" data-tip="The PC's CD drive" hidden data-icon="disc"><span>CD</span></button>
+								<div class="qp-pop" id="p-disc" role="dialog" aria-label="CD drive" hidden>
+									<p class="qp-title">CD drive</p>
+									<div data-kit-disc>
+										<!-- kit-link: begin -->
+										<div class="kit-bar" data-kit-bar role="group" aria-label="The PC" hidden></div>
+										<!-- kit-link: end -->
+										<p class="qp-note">This desktop has no helper for the CD drive.</p>
+									</div>
+								</div>
+							</div>
+							<div class="qp-group" data-group="view">
+								<button class="qp-btn" type="button" data-fullscreen data-tip="Full screen (Esc to leave)" disabled hidden data-icon="full"><span>Full screen</span></button>
+							</div>
+							<span class="qp-spacer"></span>
+							<div class="qp-group" data-group="more">
+								<button class="qp-btn qp-wide-only" type="button" data-help data-drawer-open="help" data-tip="Keys and tips" data-icon="help"><span>Help</span></button>
+								<button class="qp-btn" type="button" data-settings data-drawer-open="settings" data-tip="Mouse, screen and sharing" data-icon="settings"><span class="qp-wide-only">Settings</span><span class="qp-phone-only">More</span></button>
+							</div>
 						</div>
-						<div class="clip-bar" data-clip-bar role="group" aria-label="Clipboard" hidden>
-							<span class="clip-chip" data-clip-chip data-state="off" role="status" aria-live="polite">Clipboard: off</span>
-							<progress class="clip-progress" data-clip-progress max="100" value="0" aria-label="Clipboard transfer" hidden></progress>
-							<button class="button button--alt" type="button" data-clip-cancel hidden>Cancel</button>
-							<button class="button button--alt" type="button" data-clip-copy disabled>Copy from ReactOS</button>
-							<button class="button button--alt" type="button" data-clip-paste disabled>Paste into ReactOS</button>
-							<label class="clip-toggle"><input type="checkbox" data-clip-toggle checked> Share the clipboard</label>
-						</div>
-						<div class="clip-dialog" data-clip-dialog hidden>
-							<label>Paste your text here, then send it to ReactOS
-								<textarea data-clip-dialog-text rows="4" autocomplete="off"></textarea>
-							</label>
-							<button class="button" type="button" data-clip-dialog-send>Send to ReactOS</button>
-						</div>
-						<!-- kit-link: begin -->
-						<div class="kit-bar" data-kit-bar role="group" aria-label="The PC" hidden></div>
-						<!-- kit-link: end -->
-						<div class="stage stage--reactos" data-stage tabindex="0" aria-label="ReactOS running in an emulated PC">
+
+						<div class="qp-stage stage--reactos" data-stage data-power="off" tabindex="0" aria-label="The emulated PC's screen. Select it to give it the keyboard and the mouse.">
+							<img class="qp-still" src="../img/shots/try-reactos.jpg" alt="" width="1024" height="768">
 							<div class="screen" data-screen>
 								<div class="screen-text"></div>
 								<canvas class="screen-canvas"></canvas>
 							</div>
 							<svg class="local-cursor" data-local-cursor width="12" height="19" viewBox="0 0 12 19" aria-hidden="true" hidden><path d="M0.5 0.5V15.2L4.1 11.9L6.7 18L9 17L6.4 11H11.2Z" fill="#fff" stroke="#000" stroke-linejoin="round"/></svg>
+							<div class="qp-cover" data-cover>
+								<div class="qp-card" data-cover-state="idle"><p class="qp-cover-title">Quill on ReactOS</p><button class="qp-start" type="button" data-start-cover data-icon="play">Start</button><p>Downloads about 16 MB, then the desktop is up in a few seconds.</p><p>Runs only in this tab. Nothing is uploaded.</p></div>
+								<div class="qp-card" data-cover-state="loading" hidden><p class="qp-cover-title">Starting the PC</p><div class="qp-meter" role="progressbar" aria-label="Downloading" aria-valuemin="0" aria-valuemax="100"><span></span></div><p data-cover-progress>Starting</p></div>
+								<div class="qp-card" data-cover-state="shutdown" hidden><p class="qp-cover-title">The PC is off</p><p>ReactOS was shut down.</p><button class="qp-start" type="button" data-turnon-cover data-icon="power">Turn on</button><p class="qp-quiet"><button type="button" data-reset-cover>Restart</button><button type="button" data-stop-cover>Stop</button></p></div>
+								<div class="qp-card" data-cover-state="error" hidden><p class="qp-cover-title">The PC could not start</p><p class="qp-err" data-cover-reason></p><p data-cover-alt hidden>The DOS demo is at <a href="../try/">Try Quill</a>.</p><button class="qp-start" type="button" data-start-cover data-icon="restart">Try again</button><button class="qp-ghost" type="button" data-show-details hidden>Show the details</button></div>
+								<div class="qp-card" data-cover-state="nowasm" id="nowasm" role="alert" hidden><p class="qp-cover-title">This browser can't run the PC</p><p>A current Firefox, Chrome, Edge or Safari will. <a href="../#screenshots">See Quill in screenshots.</a></p></div>
+							</div>
 						</div>
-						<ul class="hint-list" data-hints>
-							<li>Select the screen to give it the keyboard and the mouse. Press <kbd>Esc</kbd> to let the mouse go. In Firefox on Linux the screen follows the mouse without holding it: move off the screen, or click outside it.</li>
-							<li><strong>Full screen</strong> gives the biggest picture. Add <code>?scale=int</code> (whole-number sizes), <code>?scale=crisp</code> (sharp pixels) or <code>?scale=smooth</code> (smoothed) to the address to choose how the screen is scaled.</li>
-							<li>The <strong>Windows 3.x, slow</strong> icon runs inside WineVDM: that is emulation inside emulation, so it takes a few seconds to appear and types more slowly. The 32-bit build is the fast one.</li>
-							<li><strong>Sound</strong> starts on at 70 percent when you select <strong>Start</strong>. The button mutes and unmutes it, the slider sets the level, and the page remembers both in this browser. A browser that holds the sound back leaves the machine running silently: select the button to turn it on.</li>
-							<li><strong>Microphone</strong> is off, and the page never asks your browser for it, until you select the button (and only then; select it again to turn it off). Turned on, what it hears goes only into the emulated sound card's memory in this tab, so a recording program in ReactOS can use it: nothing is uploaded, stored or sent anywhere. It switches off on Stop, Reset and Shut Down and when you leave the page, and it starts off on every visit. With it off, a recording program hears silence.</li>
-							<li><strong>Reset</strong> loads the saved desktop again. Nothing you type is kept.</li>
-							<li>If you choose <strong>Shut Down</strong> in ReactOS, the screen dims and the page says so: <strong>Turn on</strong> brings the saved desktop back. A full boot of the disk, without the saved desktop, is in the builder and diagnostics.</li>
-						</ul>
-					</div>
 
-					<section class="help-copy" aria-labelledby="copy-title">
-						<h2 id="copy-title">Copy and paste</h2>
-						<ul class="hint-list">
-							<li>Copy and paste work between this page and ReactOS, for text, formatted text and pictures. Select the screen first (one click on it): sharing starts then, and not before.</li>
-							<li><strong>Copy in ReactOS</strong> as you would in Windows (<kbd>Ctrl</kbd>+<kbd>C</kbd>, or Edit then Copy), and your own clipboard has it, ready to paste anywhere on your computer. A web page may only write your clipboard just after you press a key or click, so a copy you make with the menu or a long while after pressing may show <strong>Copy from ReactOS</strong>: press it to finish. A large picture, such as a full screen, always takes that button.</li>
-							<li><strong>To paste into ReactOS</strong>, press <kbd>Ctrl</kbd>+<kbd>V</kbd> (<kbd>Cmd</kbd>+<kbd>V</kbd> on a Mac) while the screen is selected, or press <strong>Paste into ReactOS</strong> and then paste in ReactOS. A large paste shows its progress and can be cancelled with <kbd>Esc</kbd> or <strong>Cancel</strong>. The page reads your clipboard only when you do one of those, never on its own.</li>
-							<li>Text may be up to 1 MB, formatted text up to 4 MB and a picture up to 4 MB. Rich text reaches your computer as HTML next to the plain text (a web page cannot write RTF).</li>
-							<li>Nothing leaves this tab: the clipboard goes between the page and the emulated PC only, and is forgotten when you stop. <strong>Share the clipboard</strong> turns it all off (the setting is remembered), and so does <code>?clipboard=off</code> in the address.</li>
-							<li>If the chip says the guest helper was not found, the saved desktop is an older one without the helper, and everything else works as before.</li>
-						</ul>
+						<div class="qp-status">
+							<p id="player-status" role="status" aria-live="polite" data-status>Not started.</p>
+							<p class="qp-link" data-link-line hidden><span class="qp-dot" aria-hidden="true"></span><span data-link-text></span></p>
+						</div>
+						<aside class="qp-tip" aria-label="Tip" data-icon="bulb" hidden>
+							<div class="qp-tip-body">
+								<p data-tip-text></p>
+								<div class="qp-tip-actions"><span data-tip-count></span><button type="button" data-tip-next>Next tip</button><button type="button" data-tip-hide>Hide tips</button></div>
+							</div>
+						</aside>
 					</section>
 
-					<details class="diag" data-diag>
-						<summary>Builder and diagnostics</summary>
-						<p class="build"><span data-build>Build: loading</span> · <a href="./" data-fresh>Force fresh copy</a></p>
-						<form class="diag-form" data-config autocomplete="off">
-							<label>RAM (MB) <input name="ram" type="number" min="32" max="2048" step="32" value="256"></label>
-							<label>VGA memory (MB) <input name="vga" type="number" min="2" max="64" value="8"></label>
-							<label>ACPI <input name="acpi" type="checkbox" checked></label>
-							<label>JIT <input name="jit" type="checkbox" checked></label>
-							<label>cpuid level <input name="cpuid" type="text" placeholder="default" size="6"></label>
-							<label>Boot order
-								<select name="boot">
-									<option value="auto">auto</option>
-									<option value="cd">CD, floppy, disk</option>
-									<option value="hd">disk, CD, floppy</option>
-								</select>
-							</label>
-							<label>Disk URL <input name="disk" type="text" placeholder="/images/disk.img" size="40"></label>
-							<label>Disk chunk (bytes, blank = the parts' own size) <input name="chunk" type="text" placeholder="8388608" size="8"></label>
-							<label>CD URL <input name="cdrom" type="text" placeholder="/images/cd.iso" size="40"></label>
-							<label>State URL <input name="state" type="text" placeholder="/images/state.bin.zst" size="40"></label>
-							<label>Sound registers URL (a state named here needs them) <input name="audio" type="text" placeholder="/images/state.audio.json" size="40"></label>
-							<label>Pointer speed <input name="speed" type="number" min="0.25" max="6" step="0.25" value="1.5" size="4"></label>
-							<label>Pointer lock
-								<select name="lock">
-									<option value="os">with the system's pointer settings</option>
-									<option value="raw">raw counts (no acceleration)</option>
-								</select>
-							</label>
-							<label>Cursor
-								<select name="cursor">
-									<option value="guest">drawn by the guest</option>
-									<option value="local">local overlay (predicted)</option>
-								</select>
-							</label>
-							<label>Run id (only for the measuring server) <input name="run" type="text" size="14"></label>
-						</form>
-						<dl class="diag-readout" data-readout aria-live="off"></dl>
-						<dl class="diag-readout" data-link-readout aria-live="off"><dt>Link</dt><dd>off</dd></dl>
-						<dl class="diag-readout" data-sound-readout aria-live="off"><dt>Sound</dt><dd>off</dd></dl>
-						<dl class="diag-readout" data-clip-readout aria-live="off"><dt>Clipboard</dt><dd>off</dd></dl>
-						<!-- kit-link: begin -->
-						<div class="kit-diag" data-kit-diag hidden></div>
-						<!-- kit-link: end -->
-						<p class="diag-buttons">
-							<button class="button button--alt" type="button" data-shot>Screenshot (PNG)</button>
-							<button class="button button--alt" type="button" data-save-state>Save state</button>
-							<button class="button button--alt" type="button" data-cold-boot>Cold boot (no saved desktop)</button>
-						</p>
-					</details>
+					<section class="try-about" aria-labelledby="about-title">
+						<h2 id="about-title">How it works</h2>
+						<details open><summary>Privacy</summary><p>The PC runs only in this tab, on your computer. Nothing is uploaded. What you type stays in the page until you stop, restart or leave.</p></details>
+						<details><summary>Copy and paste</summary><p>Copy in the PC as you would in Windows and your computer's clipboard has it; paste into the PC with Ctrl+V while the screen is selected, or from the Clipboard button. Text, formatted text and pictures cross. <code>?clipboard=off</code> turns it off.</p></details>
+						<details><summary>Sound and the microphone</summary><p>Sound starts on at 70 percent. The microphone stays off until you turn it on, and what it hears never leaves this tab.</p></details>
+						<details><summary>The PC's own controls</summary><p>Restart puts the saved desktop back. If you choose Shut Down in ReactOS, Turn on brings it back too. The Windows 3.x, slow icon runs inside WineVDM, emulation inside emulation, so it takes a few seconds.</p></details>
+						<details><summary>The screen and the mouse</summary><p>Select the screen to give it the keyboard and the mouse; Esc lets the mouse go. Settings has the mouse and the screen's scaling.</p></details>
+					</section>
+
+					<section class="try-debug" id="debug" data-debug aria-label="Builder and diagnostics" hidden>
+						<details class="diag" data-diag open>
+							<summary>Builder and diagnostics</summary>
+							<p class="diag-error" data-diag-error role="status" hidden></p>
+							<form class="diag-form" data-config autocomplete="off">
+								<label>RAM (MB) <input name="ram" type="number" min="32" max="2048" step="32" value="256"></label>
+								<label>VGA memory (MB) <input name="vga" type="number" min="2" max="64" value="8"></label>
+								<label>ACPI <input name="acpi" type="checkbox" checked></label>
+								<label>JIT <input name="jit" type="checkbox" checked></label>
+								<label>cpuid level <input name="cpuid" type="text" placeholder="default" size="6"></label>
+								<label>Boot order
+									<select name="boot">
+										<option value="auto">auto</option>
+										<option value="cd">CD, floppy, disk</option>
+										<option value="hd">disk, CD, floppy</option>
+									</select>
+								</label>
+								<label>Disk URL <input name="disk" type="text" placeholder="/images/disk.img" size="40"></label>
+								<label>Disk chunk (bytes, blank = the parts' own size) <input name="chunk" type="text" placeholder="8388608" size="8"></label>
+								<label>CD URL <input name="cdrom" type="text" placeholder="/images/cd.iso" size="40"></label>
+								<label>State URL <input name="state" type="text" placeholder="/images/state.bin.zst" size="40"></label>
+								<label>Sound registers URL (a state named here needs them) <input name="audio" type="text" placeholder="/images/state.audio.json" size="40"></label>
+								<label>Run id (only for the measuring server) <input name="run" type="text" size="14"></label>
+							</form>
+							<dl class="diag-readout" data-readout aria-live="off"></dl>
+							<dl class="diag-readout" data-link-readout aria-live="off"><dt>Link</dt><dd>off</dd></dl>
+							<dl class="diag-readout" data-sound-readout aria-live="off"><dt>Sound</dt><dd>off</dd></dl>
+							<dl class="diag-readout" data-audio-readout aria-live="off"><dt>Audio</dt><dd>off</dd></dl>
+							<dl class="diag-readout" data-clip-readout aria-live="off"><dt>Clipboard</dt><dd>off</dd></dl>
+							<!-- kit-link: begin -->
+							<div class="kit-diag" data-kit-diag hidden></div>
+							<!-- kit-link: end -->
+							<p class="diag-buttons">
+								<button class="button button--alt" type="button" data-screenshot>Screenshot (PNG)</button>
+								<button class="button button--alt" type="button" data-save-state>Save state</button>
+								<button class="button button--alt" type="button" data-cold-boot>Cold boot (no saved desktop)</button>
+							</p>
+						</details>
+					</section>
 				</div>
 			</section>
 		</main>
+
+		<footer class="site-footer">
+			<div class="wrap">
+				<a class="brand" href="../">
+					<img src="../img/quill-small.svg" alt="" width="28" height="28">
+					<span>Quill</span>
+				</a>
+				<div>
+					<ul aria-label="Project links">
+						<li><a href="https://github.com/liminal-hq-labs/quill">Repository</a></li>
+						<li><a href="https://github.com/liminal-hq-labs">Liminal HQ Labs</a></li>
+						<li>Licence: <a href="https://github.com/liminal-hq-labs/quill/blob/main/LICENSE-APACHE">Apache-2.0</a> or <a href="https://github.com/liminal-hq-labs/quill/blob/main/LICENSE-MIT">MIT</a></li>
+					</ul>
+					<p>Quill is a Liminal HQ Labs experiment, licensed under Apache-2.0 OR MIT, at your option. This page runs <a href="https://reactos.org/">ReactOS</a> in <a href="https://github.com/copy/v86">v86</a>, an x86 emulator in WebAssembly, each under its own licence (<a href="https://github.com/liminal-hq-labs/quill/blob/main/site/try-reactos/v86/PROVENANCE.md">where the emulator came from</a>).</p>
+					<p class="build"><span data-build>Build: loading</span> · <a href="./" data-fresh>Force fresh copy</a></p>
+					<p>© 2026 Liminal HQ, Scott Morris. Windows is a trademark of Microsoft; Quill is not affiliated with Microsoft or the ReactOS Project.</p>
+				</div>
+			</div>
+		</footer>
+
+		<dialog class="qp-drawer" aria-labelledby="drawer-title">
+			<div class="qp-drawer-head">
+				<h2 id="drawer-title" data-drawer-title>Settings</h2>
+				<button class="qp-close" type="button" data-drawer-close aria-label="Close">✕</button>
+			</div>
+			<div class="qp-tabs" role="tablist" aria-label="Panels">
+				<button type="button" role="tab" id="tab-settings" data-tab="settings" aria-selected="true" aria-controls="panel-settings">Settings</button>
+				<button type="button" role="tab" id="tab-help" data-tab="help" aria-selected="false" aria-controls="panel-help">Help</button>
+			</div>
+			<div class="qp-drawer-body">
+				<div role="tabpanel" id="panel-settings" aria-labelledby="tab-settings">
+					<fieldset>
+						<legend>Mouse</legend>
+						<label class="qp-radio"><input type="radio" name="mouse" value="follow"><span>Follow<small>The PC's pointer stays under yours. Best for most mice.</small></span></label>
+						<label class="qp-radio"><input type="radio" name="mouse" value="lock"><span>Capture<small>Locks the mouse to the screen. Esc lets it go.</small></span></label>
+						<div class="qp-volume"><label for="speed">Pointer speed</label><input type="range" id="speed" data-speed-input min="0.5" max="3" step="0.1" value="1.5"><output for="speed" data-speed>1.5</output></div>
+						<p class="qp-hint">Speed applies in Capture and on touch.</p>
+					</fieldset>
+					<fieldset>
+						<legend>Screen</legend>
+						<label class="qp-radio"><input type="radio" name="scale" value="" checked><span>Fit<small>As large as the page allows, smoothed.</small></span></label>
+						<label class="qp-radio"><input type="radio" name="scale" value="int"><span>Whole sizes<small>The largest whole multiple that fits.</small></span></label>
+						<label class="qp-radio"><input type="radio" name="scale" value="crisp"><span>Sharp pixels<small>No smoothing.</small></span></label>
+						<p class="qp-hint">A <code>?scale=</code> in the address wins for the visit.</p>
+					</fieldset>
+					<fieldset data-kit-settings>
+						<legend>What the PC's helper may do</legend>
+						<div data-kit-switches></div>
+						<div data-kit-step></div>
+						<p class="qp-hint">These switches work once the PC answers.</p>
+					</fieldset>
+					<fieldset>
+						<legend>Tips</legend>
+						<button class="qp-item" type="button" data-tips-show>Show the tips again</button>
+					</fieldset>
+					<p class="qp-hint" data-debug-link hidden><a href="#debug">Builder and diagnostics</a> are open below the player.</p>
+				</div>
+				<div role="tabpanel" id="panel-help" aria-labelledby="tab-help" hidden>
+					<p>Start the PC, select the screen, then type. <kbd>Esc</kbd> gives your mouse back.</p>
+					<dl class="qp-keylist">
+						<dt><kbd>Alt</kbd> + a letter</dt><dd>Open a menu in Quill.</dd>
+						<dt><kbd>F10</kbd></dt><dd>Open the menus.</dd>
+						<dt><kbd>Ctrl</kbd>+<kbd>B</kbd>, <kbd>Ctrl</kbd>+<kbd>I</kbd></dt><dd>Bold and italic.</dd>
+						<dt><kbd>F7</kbd></dt><dd>Check the spelling.</dd>
+					</dl>
+					<p>If keys do nothing, select the screen first. If sound is missing, open Sound and turn it on.</p>
+				</div>
+			</div>
+		</dialog>
 	</body>
 </html>

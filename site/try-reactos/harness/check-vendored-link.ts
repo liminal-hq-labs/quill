@@ -36,7 +36,7 @@ const shot = async (name: string) => {
 	if (frame) save(outDir, `${browserName}-${name}.png`, frame.png);
 };
 try {
-	const started = await startStagedDesktop(page, pageUrl("", {}, { plain: true }));
+	const started = await startStagedDesktop(page, pageUrl("", { debug: "1" }, { plain: true }));
 	report.desktopMs = started.ms;
 	await page.evaluate(() => ((document.querySelector("[data-diag]") as HTMLDetailsElement).open = true));
 	expect((await ev<string>("document.querySelector('[data-link-readout] dd').textContent")).length > 0, "the Link row exists");
