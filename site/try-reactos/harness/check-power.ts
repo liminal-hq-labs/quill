@@ -108,7 +108,7 @@ const helperUp = async (why: string) => {
 	const helloMs = ready === null ? null : await page.evaluate("window.tryReactos.hostLink.stats().helloMs");
 	expect(ready !== null && (helloMs as number) < 1000, `${why}: the helper's hello was answered in ${helloMs} ms`);
 	const chip = await page.textContent("[data-clip-chip]");
-	expect(/^Clipboard: connected/.test(chip ?? ""), `${why}: the chip says "${chip}"`);
+	expect(/^Shared with the PC/.test(chip ?? ""), `${why}: the chip says "${chip}"`);
 	(report.helloMs as Record<string, unknown>)[why] = helloMs;
 };
 
