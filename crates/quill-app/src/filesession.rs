@@ -96,7 +96,9 @@ impl Session {
 
 	/// The New folder box's text, caret and selection, while it is open.
 	pub fn new_folder(&self) -> Option<(&[u8], usize, (usize, usize))> {
-		self.dlg.new_folder().map(|f| (f.as_bytes(), f.cursor(), f.selection()))
+		self.dlg
+			.new_folder()
+			.map(|f| (f.as_bytes(), f.cursor(), f.selection()))
 	}
 
 	/// Draws the dialog into the text grid, whose first `rows` rows are the screen; the caret's cell when it shows.
@@ -122,7 +124,10 @@ impl Session {
 
 	/// The path the dialog chose, and the format index it worked out.
 	pub fn chosen(&self) -> (&[u8], Option<u8>) {
-		(self.dlg.chosen(), self.dlg.chosen_format().map(|f| f.index() as u8))
+		(
+			self.dlg.chosen(),
+			self.dlg.chosen_format().map(|f| f.index() as u8),
+		)
 	}
 
 	/// A tick of the shell's poll.
@@ -223,7 +228,11 @@ impl Session {
 		} else if let Point::Item(i) = at {
 			let (t, k) = self.last;
 			let again = usize::from(k) == i && tick.wrapping_sub(t) <= crate::mouse::DOUBLE_TICKS;
-			self.last = if again { (0, u16::MAX) } else { (tick, i as u16) };
+			self.last = if again {
+				(0, u16::MAX)
+			} else {
+				(tick, i as u16)
+			};
 			if again {
 				at = Point::Open(i);
 			}

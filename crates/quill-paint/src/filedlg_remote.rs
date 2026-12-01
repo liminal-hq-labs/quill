@@ -14,10 +14,10 @@ use quill_dlg::types::Kind;
 use quill_dlg::wire::point_of;
 use quill_modabi::dlg::*;
 
-use quill_dlg::filedlg::Point;
 use crate::scroll;
 use crate::ui::Ui;
 use crate::{Rect, Rgb, Surface};
+use quill_dlg::filedlg::Point;
 
 /// The dialog's window as an overlay with a title and a size and no widgets, for [`crate::dialog::draw_dialog`].
 pub fn window(kind: Kind, off: (i16, i16)) -> Overlay {
@@ -58,7 +58,9 @@ unsafe fn bridge<'a, Sf: Surface + ?Sized>(c: u32) -> &'a mut Bridge<'a, Sf> {
 
 extern "C" fn sf_clip<Sf: Surface + ?Sized>(c: u32, on: u32, l: i32, t: i32, r: i32, b: i32) {
 	// SAFETY: see `bridge`.
-	unsafe { bridge::<Sf>(c) }.sf.clip((on != 0).then(|| Rect::new(l, t, r, b)));
+	unsafe { bridge::<Sf>(c) }
+		.sf
+		.clip((on != 0).then(|| Rect::new(l, t, r, b)));
 }
 
 extern "C" fn sf_advance<Sf: Surface + ?Sized>(c: u32, ch: u32) -> i32 {
@@ -69,7 +71,9 @@ extern "C" fn sf_advance<Sf: Surface + ?Sized>(c: u32, ch: u32) -> i32 {
 
 extern "C" fn sf_fill<Sf: Surface + ?Sized>(c: u32, l: i32, t: i32, r: i32, b: i32, col: u32) {
 	// SAFETY: see `bridge`.
-	unsafe { bridge::<Sf>(c) }.sf.fill_rect(Rect::new(l, t, r, b), rgb(col));
+	unsafe { bridge::<Sf>(c) }
+		.sf
+		.fill_rect(Rect::new(l, t, r, b), rgb(col));
 }
 
 extern "C" fn sf_hline<Sf: Surface + ?Sized>(c: u32, x0: i32, x1: i32, y: i32, col: u32) {
@@ -82,7 +86,14 @@ extern "C" fn sf_vline<Sf: Surface + ?Sized>(c: u32, x: i32, y0: i32, y1: i32, c
 	unsafe { bridge::<Sf>(c) }.sf.vline(x, y0, y1, rgb(col));
 }
 
-extern "C" fn sf_glyphs<Sf: Surface + ?Sized>(c: u32, base: i32, glyphs: u32, n: u32, col: u32, smooth: u32) {
+extern "C" fn sf_glyphs<Sf: Surface + ?Sized>(
+	c: u32,
+	base: i32,
+	glyphs: u32,
+	n: u32,
+	col: u32,
+	smooth: u32,
+) {
 	let mut run = [(0u8, 0i32); 32];
 	let n = (n as usize).min(32);
 	// SAFETY: the module gives `n` glyphs at `glyphs`.
@@ -92,7 +103,13 @@ extern "C" fn sf_glyphs<Sf: Surface + ?Sized>(c: u32, base: i32, glyphs: u32, n:
 	}
 	// SAFETY: see `bridge`.
 	let b = unsafe { bridge::<Sf>(c) };
-	b.sf.glyph_run(b.font, base, run.get(..n).unwrap_or(&[]), rgb(col), smooth != 0);
+	b.sf.glyph_run(
+		b.font,
+		base,
+		run.get(..n).unwrap_or(&[]),
+		rgb(col),
+		smooth != 0,
+	);
 }
 
 /// Draws the dialog's parts inside its window `win` (drawn already by [`crate::dialog::draw_dialog`]): the module draws on `sf` through a
@@ -158,14 +175,22 @@ fn fnaddr(p: *const ()) -> u32 {
 
 /// The part of the open dialog under pixel (`x`, `y`) in the window `win`, as the press it is.
 pub fn view_hit(win: &Overlay, v: &FileView<'_>, x: i32, y: i32) -> Point {
-	v.ask(DLG_HIT, (x, y), (i32::from(win.off.0), i32::from(win.off.1)))
-		.and_then(|c| point_of(c.value))
-		.unwrap_or(Point::Away)
+	v.ask(
+		DLG_HIT,
+		(x, y),
+		(i32::from(win.off.0), i32::from(win.off.1)),
+	)
+	.and_then(|c| point_of(c.value))
+	.unwrap_or(Point::Away)
 }
 
 /// The list's scroll bar as it is drawn.
 pub fn view_list_bar(win: &Overlay, v: &FileView<'_>) -> Option<scroll::Parts> {
-	let c = v.ask(DLG_GEOMETRY, (0, 0), (i32::from(win.off.0), i32::from(win.off.1)))?;
+	let c = v.ask(
+		DLG_GEOMETRY,
+		(0, 0),
+		(i32::from(win.off.0), i32::from(win.off.1)),
+	)?;
 	if c.value == 0 {
 		return None;
 	}
@@ -185,9 +210,13 @@ pub fn view_list_bar(win: &Overlay, v: &FileView<'_>) -> Option<scroll::Parts> {
 
 /// The file name field's rectangle, for a press to find the character under it.
 pub fn view_name_rect(win: &Overlay, v: &FileView<'_>) -> Rect {
-	v.ask(DLG_GEOMETRY, (0, 0), (i32::from(win.off.0), i32::from(win.off.1)))
-		.map_or(Rect::new(0, 0, 0, 0), |c| {
-			let w = c.out.get(..4).unwrap_or(&[0; 4]);
-			Rect::new(w[0], w[1], w[2], w[3])
-		})
+	v.ask(
+		DLG_GEOMETRY,
+		(0, 0),
+		(i32::from(win.off.0), i32::from(win.off.1)),
+	)
+	.map_or(Rect::new(0, 0, 0, 0), |c| {
+		let w = c.out.get(..4).unwrap_or(&[0; 4]);
+		Rect::new(w[0], w[1], w[2], w[3])
+	})
 }

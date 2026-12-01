@@ -122,7 +122,12 @@ impl FileView<'_> {
 
 	/// Asks the module a question about the graphics dialog (a hit test, its geometry) with the window dragged by `off`.
 	#[cfg(feature = "dlg-module")]
-	pub fn ask(&self, op: u32, at: (i32, i32), off: (i32, i32)) -> Option<quill_modabi::dlg::DlgCall> {
+	pub fn ask(
+		&self,
+		op: u32,
+		at: (i32, i32),
+		off: (i32, i32),
+	) -> Option<quill_modabi::dlg::DlgCall> {
 		self.sess.ask(op, at, off)
 	}
 
@@ -137,9 +142,17 @@ impl FileView<'_> {
 	/// The first entry the list shows, how many entries there are and how many rows the list has.
 	pub fn list(&self) -> (usize, usize, usize) {
 		#[cfg(not(feature = "dlg-module"))]
-		return (self.dlg.list().top(), self.dlg.list().count(), self.dlg.list().rows());
+		return (
+			self.dlg.list().top(),
+			self.dlg.list().count(),
+			self.dlg.list().rows(),
+		);
 		#[cfg(feature = "dlg-module")]
-		return (self.sess.snap.list_top as usize, self.sess.snap.list_count as usize, self.sess.snap.list_rows as usize);
+		return (
+			self.sess.snap.list_top as usize,
+			self.sess.snap.list_count as usize,
+			self.sess.snap.list_rows as usize,
+		);
 	}
 
 	/// The file name field's text and caret.
@@ -148,7 +161,11 @@ impl FileView<'_> {
 		return (self.dlg.name().as_bytes(), self.dlg.name().cursor());
 		#[cfg(feature = "dlg-module")]
 		return (
-			self.sess.snap.name.get(..usize::from(self.sess.snap.name_len)).unwrap_or(&[]),
+			self.sess
+				.snap
+				.name
+				.get(..usize::from(self.sess.snap.name_len))
+				.unwrap_or(&[]),
 			usize::from(self.sess.snap.name_cursor),
 		);
 	}
@@ -278,7 +295,11 @@ impl<M: Measure + Clone> App<M> {
 	/// What a painter of the file dialog draws: the dialog, the box over it and how dates and times are written. `None` when the dialog
 	/// is not open.
 	pub fn file_view(&self) -> Option<FileView<'_>> {
-		let sess = self.fd.session.as_ref().filter(|_| self.file_dialog_open())?;
+		let sess = self
+			.fd
+			.session
+			.as_ref()
+			.filter(|_| self.file_dialog_open())?;
 		Some(sess.view(self.fd.date_pattern(), self.fd.h24))
 	}
 

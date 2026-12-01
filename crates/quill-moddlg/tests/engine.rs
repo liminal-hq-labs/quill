@@ -47,15 +47,26 @@ fn a_typed_name_is_accepted_and_the_snapshot_says_what_was_chosen() {
 	assert!(engine.snap.list_count >= 1);
 	let mut saw = false;
 	for ch in "A.QLD".chars() {
-		let r = engine.call(&call(DLG_KEY, key_word(Key::Char(ch)) as i32), &mut fs, &mut store);
+		let r = engine.call(
+			&call(DLG_KEY, key_word(Key::Char(ch)) as i32),
+			&mut fs,
+			&mut store,
+		);
 		assert_eq!(r.step, STEP_STAY);
 		saw = true;
 	}
 	assert!(saw);
 	assert_eq!(&engine.snap.name[..engine.snap.name_len as usize], b"A.QLD");
-	let r = engine.call(&call(DLG_KEY, key_word(Key::Enter) as i32), &mut fs, &mut store);
+	let r = engine.call(
+		&call(DLG_KEY, key_word(Key::Enter) as i32),
+		&mut fs,
+		&mut store,
+	);
 	assert_eq!(r.step, STEP_ACCEPT);
-	assert_eq!(&engine.snap.chosen[..engine.snap.chosen_len as usize], b"C:\\DOCS\\A.QLD");
+	assert_eq!(
+		&engine.snap.chosen[..engine.snap.chosen_len as usize],
+		b"C:\\DOCS\\A.QLD"
+	);
 	// The dialog is gone: a further call says so.
 	let r = engine.call(&call(DLG_TICK, 0), &mut fs, &mut store);
 	assert_eq!(r.step, STEP_LOST);
@@ -69,16 +80,32 @@ fn a_missing_file_opens_a_box_the_snapshot_describes() {
 	let mut engine = Engine::new();
 	assert!(engine.open(&spec(Kind::Open), &mut fs, &mut store));
 	for ch in "NOPE.QLD".chars() {
-		engine.call(&call(DLG_KEY, key_word(Key::Char(ch)) as i32), &mut fs, &mut store);
+		engine.call(
+			&call(DLG_KEY, key_word(Key::Char(ch)) as i32),
+			&mut fs,
+			&mut store,
+		);
 	}
-	engine.call(&call(DLG_KEY, key_word(Key::Enter) as i32), &mut fs, &mut store);
+	engine.call(
+		&call(DLG_KEY, key_word(Key::Enter) as i32),
+		&mut fs,
+		&mut store,
+	);
 	assert_eq!(engine.snap.box_kind, BOX_OK);
 	assert_eq!(engine.snap.flags & 1, 1);
 	assert!(engine.snap.line1_len > 0);
-	let r = engine.call(&call(DLG_KEY, key_word(Key::Esc) as i32), &mut fs, &mut store);
+	let r = engine.call(
+		&call(DLG_KEY, key_word(Key::Esc) as i32),
+		&mut fs,
+		&mut store,
+	);
 	assert_eq!(r.step, STEP_STAY);
 	assert_eq!(engine.snap.box_kind, BOX_NONE);
-	let r = engine.call(&call(DLG_KEY, key_word(Key::Esc) as i32), &mut fs, &mut store);
+	let r = engine.call(
+		&call(DLG_KEY, key_word(Key::Esc) as i32),
+		&mut fs,
+		&mut store,
+	);
 	assert_eq!(r.step, STEP_CANCEL);
 }
 
@@ -96,7 +123,13 @@ fn the_text_painter_and_the_geometry_answer() {
 	assert!(cursor.is_some());
 	let mut reply = quill_moddlg::Reply::default();
 	geometry(
-		&quill_dlg::filedlg::FileDlg::new(Kind::Open, quill_dlg::filedlg::Start::new(b"C:\\DOCS", b"", 15), &mut fs, &mut store).unwrap(),
+		&quill_dlg::filedlg::FileDlg::new(
+			Kind::Open,
+			quill_dlg::filedlg::Start::new(b"C:\\DOCS", b"", 15),
+			&mut fs,
+			&mut store,
+		)
+		.unwrap(),
 		(0, 0),
 		DLG_GEOMETRY,
 		&mut reply,

@@ -121,7 +121,15 @@ impl FileSystem for HostFs {
 		let cb_ref = &mut cb as *mut &mut dyn FnMut(Found<'_>);
 		let each_fn: EachFn = each;
 		// SAFETY: the entry reads `dir` and calls `each` only for the length of the call.
-		let r = unsafe { f(self.0.ctx, address(dir), dir.len() as u32, each_fn as usize as u32, cb_ref as usize as u32) };
+		let r = unsafe {
+			f(
+				self.0.ctx,
+				address(dir),
+				dir.len() as u32,
+				each_fn as usize as u32,
+				cb_ref as usize as u32,
+			)
+		};
 		if r == 0 {
 			Ok(())
 		} else {
@@ -146,7 +154,12 @@ impl FileSystem for HostFs {
 		let mut buf = [0u8; 96];
 		// SAFETY: see `entry!`; the entry writes at most `cap` bytes at `out`.
 		let r = unsafe {
-			transmute::<usize, F>(fs_ops(self.0).current_dir as usize)(self.0.ctx, u32::from(drive), buf.as_mut_ptr() as usize as u32, buf.len() as u32)
+			transmute::<usize, F>(fs_ops(self.0).current_dir as usize)(
+				self.0.ctx,
+				u32::from(drive),
+				buf.as_mut_ptr() as usize as u32,
+				buf.len() as u32,
+			)
 		};
 		if r & 0x8000_0000 != 0 {
 			return Err(error_of(r & 0x7FFF_FFFF));
@@ -178,7 +191,13 @@ impl FileSystem for HostFs {
 		type F = unsafe extern "C" fn(u32, u32, u32, u32, u32) -> u32;
 		// SAFETY: see `entry!`.
 		let r = unsafe {
-			transmute::<usize, F>(fs_ops(self.0).rename as usize)(self.0.ctx, address(from), from.len() as u32, address(to), to.len() as u32)
+			transmute::<usize, F>(fs_ops(self.0).rename as usize)(
+				self.0.ctx,
+				address(from),
+				from.len() as u32,
+				address(to),
+				to.len() as u32,
+			)
 		};
 		if r == 0 {
 			Ok(())
@@ -210,7 +229,13 @@ impl ReadStore for HostStore {
 		type F = unsafe extern "C" fn(u32, u32, u32, u32, u32);
 		// SAFETY: see `entry!`; the entry writes `out.len()` bytes at `out`.
 		unsafe {
-			transmute::<usize, F>(store_ops(self.0).read as usize)(self.0.ctx, u32::from(id.0), u32::from(offset), out.as_mut_ptr() as usize as u32, out.len() as u32)
+			transmute::<usize, F>(store_ops(self.0).read as usize)(
+				self.0.ctx,
+				u32::from(id.0),
+				u32::from(offset),
+				out.as_mut_ptr() as usize as u32,
+				out.len() as u32,
+			)
 		}
 	}
 
@@ -246,7 +271,13 @@ impl Store for HostStore {
 		type F = unsafe extern "C" fn(u32, u32, u32, u32, u32);
 		// SAFETY: see `entry!`.
 		unsafe {
-			transmute::<usize, F>(store_ops(self.0).write as usize)(self.0.ctx, u32::from(id.0), u32::from(offset), address(data), data.len() as u32)
+			transmute::<usize, F>(store_ops(self.0).write as usize)(
+				self.0.ctx,
+				u32::from(id.0),
+				u32::from(offset),
+				address(data),
+				data.len() as u32,
+			)
 		}
 	}
 
@@ -304,7 +335,9 @@ impl Surface for HostSurface {
 	fn fill_rect(&mut self, r: Rect, c: Rgb) {
 		type F = unsafe extern "C" fn(u32, i32, i32, i32, i32, u32);
 		// SAFETY: see `entry!`.
-		unsafe { transmute::<usize, F>(surface_ops(self.0).fill_rect as usize)(self.0.ctx, r.left, r.top, r.right, r.bottom, rgb(c)) }
+		unsafe {
+			transmute::<usize, F>(surface_ops(self.0).fill_rect as usize)(self.0.ctx, r.left, r.top, r.right, r.bottom, rgb(c))
+		}
 	}
 
 	fn hline(&mut self, x0: i32, x1: i32, y: i32, c: Rgb) {
@@ -324,7 +357,10 @@ impl Surface for HostSurface {
 		for chunk in glyphs.chunks(32) {
 			let mut run = [Glyph::default(); 32];
 			for (slot, (ch, x)) in run.iter_mut().zip(chunk) {
-				*slot = Glyph { x: *x, ch: u32::from(*ch) };
+				*slot = Glyph {
+					x: *x,
+					ch: u32::from(*ch),
+				};
 			}
 			// SAFETY: see `entry!`; the entry reads `chunk.len()` glyphs at `run`.
 			unsafe {
@@ -385,7 +421,10 @@ unsafe extern "C" fn open(block: u32) -> Status {
 	let mut folders = [PlaceSpec { label: b"", path: b"" }; 4];
 	let nf = (o.folder_count as usize).min(4);
 	for (slot, w) in folders.iter_mut().zip(o.folders.iter()).take(nf) {
-		*slot = PlaceSpec { label: text_of(w.label), path: text_of(w.path) };
+		*slot = PlaceSpec {
+			label: text_of(w.label),
+			path: text_of(w.path),
+		};
 	}
 	let mut recent: [&[u8]; 4] = [&[]; 4];
 	let nr = (o.recent_count as usize).min(4);
@@ -463,7 +502,11 @@ unsafe extern "C" fn gfx(block: u32) -> Status {
 	}
 	let mut sf = HostSurface(g.sf);
 	let store = HostStore(g.store);
-	let ui = Ui { font: (), ascent: g.ascent, height: g.height };
+	let ui = Ui {
+		font: (),
+		ascent: g.ascent,
+		height: g.height,
+	};
 	let held = (g.held < 255).then_some(g.held as usize);
 	let bar = match g.bar {
 		0 => Some(scroll::Part::LineUp),
@@ -473,7 +516,14 @@ unsafe extern "C" fn gfx(block: u32) -> Status {
 		4 => Some(scroll::Part::Thumb),
 		_ => None,
 	};
-	engine().gfx(&mut sf, &ui, &store, (g.off_x as i16, g.off_y as i16), (held, bar), (text_of(g.date), g.h24 != 0));
+	engine().gfx(
+		&mut sf,
+		&ui,
+		&store,
+		(g.off_x as i16, g.off_y as i16),
+		(held, bar),
+		(text_of(g.date), g.h24 != 0),
+	);
 	QS_OK
 }
 

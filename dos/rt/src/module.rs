@@ -34,8 +34,8 @@ use core::alloc::Layout;
 use core::mem::size_of;
 use core::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use desk_module::{load_into, FormatError, LoadError, Module as Image, KIND_MODULE};
-pub use quill_modabi::Policy;
 use quill_modabi::dlg::DlgTableV1;
+pub use quill_modabi::Policy;
 use quill_modabi::{self as abi, Accepted, ModInfo, ModStart, PicTableV1, Status};
 
 /// The service table version this loader binds: Desk's SDK 1 (`desk_log`, `desk_panic`, `desk_alloc`, `desk_free`), and SDK 2 for the

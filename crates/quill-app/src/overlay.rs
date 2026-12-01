@@ -260,7 +260,11 @@ impl<M: Measure + Clone> crate::App<M> {
 	fn file_overlay(&self, o: &mut Overlay) {
 		use crate::filedialog::FileBox;
 		// A message box: two lines, and the buttons from `names` (the first `n` of them), the focused one the default.
-		let boxed = self.fd.session.as_ref().map_or(FileBox::None, |s| s.boxed());
+		let boxed = self
+			.fd
+			.session
+			.as_ref()
+			.map_or(FileBox::None, |s| s.boxed());
 		let new_folder = self.fd.session.as_ref().and_then(|s| s.new_folder());
 		let (l1, l2, names, n, focus) = match boxed {
 			FileBox::Ask(focus, l1, l2) => (l1, l2, [&b"Yes"[..], b"No"], 2, focus),

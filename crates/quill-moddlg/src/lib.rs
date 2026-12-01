@@ -115,7 +115,8 @@ impl Engine {
 			snap.kind = kind_word(dlg.kind());
 			let boxed = sess.boxed();
 			let nf = dlg.new_folder();
-			snap.flags = u8::from(boxed != FileBox::None || nf.is_some()) | (u8::from(nf.is_some()) << 1);
+			snap.flags =
+				u8::from(boxed != FileBox::None || nf.is_some()) | (u8::from(nf.is_some()) << 1);
 			match boxed {
 				FileBox::None => {}
 				FileBox::Ask(focus, l1, l2) => {
@@ -229,7 +230,9 @@ impl Engine {
 		(date, h24): (&[u8], bool),
 	) -> Option<(usize, usize)> {
 		let scheme = if mono { Scheme::Mono } else { Scheme::Colour };
-		self.session.as_ref()?.paint_text(s, g, rows, (scheme, date, h24))
+		self.session
+			.as_ref()?
+			.paint_text(s, g, rows, (scheme, date, h24))
 	}
 
 	/// Draws the dialog on the graphics screen, in the window dragged by `off`.
@@ -253,7 +256,11 @@ impl Engine {
 
 /// Writes `rect` at word `at` of `out`.
 fn put_rect(out: &mut [i32; 24], at: usize, r: quill_paint::Rect) {
-	for (slot, v) in out.iter_mut().skip(at).zip([r.left, r.top, r.right, r.bottom]) {
+	for (slot, v) in out
+		.iter_mut()
+		.skip(at)
+		.zip([r.left, r.top, r.right, r.bottom])
+	{
 		*slot = v;
 	}
 }

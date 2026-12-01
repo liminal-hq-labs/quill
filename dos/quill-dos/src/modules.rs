@@ -12,7 +12,9 @@ use core::cell::UnsafeCell;
 use quill_formats::io::Source;
 use quill_image::ImageError;
 use quill_modabi::dlg::DlgTableV1;
-use quill_modabi::{self as abi, Chunk, ChunkList, PicCloseFn, PicOpen, PicOpenFn, PicRows, PicRowsFn, Status, KIND_DLG, KIND_PIC};
+use quill_modabi::{
+	self as abi, Chunk, ChunkList, PicCloseFn, PicOpen, PicOpenFn, PicRows, PicRowsFn, Status, KIND_DLG, KIND_PIC,
+};
 use quill_picture::WINDOW;
 use rt::module::{self, Module, Options, Policy};
 

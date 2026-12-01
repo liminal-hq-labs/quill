@@ -791,7 +791,8 @@ pub fn draw_rows<M: Measure + Clone, S: ReadStore + ?Sized, const ROWS: usize>(
 		#[cfg(feature = "text-file-dialog")]
 		Mode::File => {
 			if let Some(sess) = app.fd.session.as_ref() {
-				cursor = sess.paint_text(s, g, rows, (app.scheme, app.fd.date_pattern(), app.fd.h24));
+				cursor =
+					sess.paint_text(s, g, rows, (app.scheme, app.fd.date_pattern(), app.fd.h24));
 			}
 		}
 		Mode::Edit => {}

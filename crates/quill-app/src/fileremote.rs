@@ -17,8 +17,8 @@ use quill_input::Key;
 use quill_modabi::dlg::*;
 use quill_modabi::QS_OK;
 
-pub use crate::filespec::{OpenSpec, Step};
 use crate::filedialog::{FileBox, FileView, Line};
+pub use crate::filespec::{OpenSpec, Step};
 use crate::{Scheme, NAME_MAX};
 
 /// The open dialog, kept by the module.
@@ -49,7 +49,11 @@ impl Session {
 	) -> Option<Session> {
 		let mut fs = fs?;
 		let open = api.open?;
-		let (mut snap, fs_ops, st_ops) = (DlgSnapshot::default(), host::fs_ops(), host::store_ops::<S>());
+		let (mut snap, fs_ops, st_ops) = (
+			DlgSnapshot::default(),
+			host::fs_ops(),
+			host::store_ops::<S>(),
+		);
 		let mut store: &mut S = s;
 		let mut o = DlgOpen {
 			size: core::mem::size_of::<DlgOpen>() as u32,
@@ -115,7 +119,10 @@ impl Session {
 			(
 				bytes(&self.snap.folder, self.snap.folder_len),
 				usize::from(self.snap.folder_cursor),
-				(usize::from(self.snap.folder_lo), usize::from(self.snap.folder_hi)),
+				(
+					usize::from(self.snap.folder_lo),
+					usize::from(self.snap.folder_hi),
+				),
 			)
 		})
 	}
@@ -123,7 +130,10 @@ impl Session {
 	/// The path the dialog chose, and the format index it worked out.
 	pub fn chosen(&self) -> (&[u8], Option<u8>) {
 		let format = self.snap.chosen_format;
-		(bytes(&self.snap.chosen, self.snap.chosen_len), (format != 0xFF).then_some(format))
+		(
+			bytes(&self.snap.chosen, self.snap.chosen_len),
+			(format != 0xFF).then_some(format),
+		)
 	}
 
 	/// Copies the chosen path into `out`; returns its length.
@@ -209,12 +219,22 @@ impl Session {
 	}
 
 	/// A key.
-	pub fn key<S: Store + ?Sized>(&mut self, k: Key, fs: Option<&mut dyn FileSystem>, s: &mut S) -> Step {
+	pub fn key<S: Store + ?Sized>(
+		&mut self,
+		k: Key,
+		fs: Option<&mut dyn FileSystem>,
+		s: &mut S,
+	) -> Step {
 		self.serve(DLG_KEY, [key_word(k) as i32, 0, 0, 0], fs, s)
 	}
 
 	/// A pointer press on part `p`.
-	pub fn point<S: Store + ?Sized>(&mut self, p: Point, fs: Option<&mut dyn FileSystem>, s: &mut S) -> Step {
+	pub fn point<S: Store + ?Sized>(
+		&mut self,
+		p: Point,
+		fs: Option<&mut dyn FileSystem>,
+		s: &mut S,
+	) -> Step {
 		self.serve(DLG_POINT, [point_word(p) as i32, 0, 0, 0], fs, s)
 	}
 
@@ -227,7 +247,12 @@ impl Session {
 		fs: Option<&mut dyn FileSystem>,
 		s: &mut S,
 	) -> Step {
-		self.serve(DLG_PRESS_CELL, [i32::from(x), i32::from(y), i32::from(rows), tick as i32], fs, s)
+		self.serve(
+			DLG_PRESS_CELL,
+			[i32::from(x), i32::from(y), i32::from(rows), tick as i32],
+			fs,
+			s,
+		)
 	}
 
 	/// Presses button `id` of the box over the dialog, or the New folder box's OK (`ok`) or Cancel.

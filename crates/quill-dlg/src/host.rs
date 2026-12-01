@@ -56,7 +56,15 @@ extern "C" fn fs_list(c: u32, dir: u32, len: u32, each: u32, user: u32) -> u32 {
 	unsafe {
 		let each = transmute::<usize, Each>(each as usize);
 		match fs_of(c).list(bytes(dir, len), &mut |f: Found<'_>| {
-			each(user, f.name.as_ptr() as usize as u32, f.name.len() as u32, u32::from(f.attr), f.size, u32::from(f.date), u32::from(f.time))
+			each(
+				user,
+				f.name.as_ptr() as usize as u32,
+				f.name.len() as u32,
+				u32::from(f.attr),
+				f.size,
+				u32::from(f.date),
+				u32::from(f.time),
+			)
 		}) {
 			Ok(()) => 0,
 			Err(e) => error_word(e),
@@ -82,7 +90,8 @@ extern "C" fn fs_current_dir(c: u32, drive: u32, out: u32, cap: u32) -> u32 {
 			Ok(()) => {
 				let p = path.as_bytes();
 				let n = p.len().min(cap as usize);
-				slice::from_raw_parts_mut(out as usize as *mut u8, n).copy_from_slice(p.get(..n).unwrap_or(&[]));
+				slice::from_raw_parts_mut(out as usize as *mut u8, n)
+					.copy_from_slice(p.get(..n).unwrap_or(&[]));
 				n as u32
 			}
 			Err(e) => 0x8000_0000 | error_word(e),
@@ -102,7 +111,11 @@ extern "C" fn fs_mkdir(c: u32, p: u32, n: u32) -> u32 {
 
 extern "C" fn fs_rename(c: u32, a: u32, an: u32, b: u32, bn: u32) -> u32 {
 	// SAFETY: see `fs_of` and `bytes`.
-	unsafe { fs_of(c).rename(bytes(a, an), bytes(b, bn)).map_or_else(error_word, |()| 0) }
+	unsafe {
+		fs_of(c)
+			.rename(bytes(a, an), bytes(b, bn))
+			.map_or_else(error_word, |()| 0)
+	}
 }
 
 extern "C" fn fs_remove(c: u32, p: u32, n: u32) -> u32 {
@@ -127,7 +140,11 @@ pub fn fs_ops() -> FsOps {
 
 extern "C" fn st_alloc<S: Store + ?Sized>(c: u32, len: u32) -> u32 {
 	// SAFETY: `c` is the address of a `&mut S` local of the call in progress.
-	unsafe { (**(c as usize as *mut &mut S)).alloc(len as u16).map_or(0xFFFF_FFFF, |id| u32::from(id.0)) }
+	unsafe {
+		(**(c as usize as *mut &mut S))
+			.alloc(len as u16)
+			.map_or(0xFFFF_FFFF, |id| u32::from(id.0))
+	}
 }
 
 extern "C" fn st_free<S: Store + ?Sized>(c: u32, id: u32) {
@@ -145,13 +162,26 @@ extern "C" fn st_read<S: Store + ?Sized>(c: u32, id: u32, off: u32, out: u32, le
 
 extern "C" fn st_write<S: Store + ?Sized>(c: u32, id: u32, off: u32, data: u32, len: u32) {
 	// SAFETY: see `st_alloc` and `bytes`.
-	unsafe { (**(c as usize as *mut &mut S)).write(ChunkId(id as u16), off as u16, bytes(data, len)) }
+	unsafe {
+		(**(c as usize as *mut &mut S)).write(ChunkId(id as u16), off as u16, bytes(data, len))
+	}
 }
 
-extern "C" fn st_copy<S: Store + ?Sized>(c: u32, from: u32, from_off: u32, to: u32, to_off: u32, len: u32) {
+extern "C" fn st_copy<S: Store + ?Sized>(
+	c: u32,
+	from: u32,
+	from_off: u32,
+	to: u32,
+	to_off: u32,
+	len: u32,
+) {
 	// SAFETY: see `st_alloc`.
 	unsafe {
-		(**(c as usize as *mut &mut S)).copy((ChunkId(from as u16), from_off as u16), (ChunkId(to as u16), to_off as u16), len as u16)
+		(**(c as usize as *mut &mut S)).copy(
+			(ChunkId(from as u16), from_off as u16),
+			(ChunkId(to as u16), to_off as u16),
+			len as u16,
+		)
 	}
 }
 

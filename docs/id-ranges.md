@@ -42,6 +42,7 @@ Status: **reserved** (no rows in `decisions.md` yet), **in use** (some rows are 
 | Range | Owner | Status | Source |
 |---|---|---|---|
 | DOS-50 to DOS-59 | Optional modules (WP-MOD) | in use | [plans/modules.md](plans/modules.md) |
+| DOS-60 to DOS-62 | Optional modules, the file dialog module (WP-MOD-4) | in use | [plans/modules.md](plans/modules.md) |
 | DOS-70 to DOS-79 | Editor track (WP-ED) | in use | [work-packages.md](work-packages.md#decision-ids) |
 | DOS-80 to DOS-89 | Preferences (WP-PREF) | reserved | [plans/preferences.md](plans/preferences.md) |
 | DOS-90 to DOS-99 | Reveal Codes (WP-CODES) | reserved | [plans/reveal-codes.md](plans/reveal-codes.md) |

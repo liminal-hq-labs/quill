@@ -140,7 +140,10 @@ pub fn error_word(e: FsError) -> u32 {
 
 /// The failure a word stands for; a word no encoder makes is a refusal.
 pub fn error_of(w: u32) -> FsError {
-	ERRORS.get((w as usize).wrapping_sub(1)).copied().unwrap_or(FsError::Denied)
+	ERRORS
+		.get((w as usize).wrapping_sub(1))
+		.copied()
+		.unwrap_or(FsError::Denied)
 }
 
 /// A kind of drive as a word.
@@ -224,7 +227,12 @@ mod tests {
 		for e in ERRORS {
 			assert_eq!(error_of(error_word(e)), e);
 		}
-		for k in [DriveKind::Fixed, DriveKind::Removable, DriveKind::CdRom, DriveKind::Network] {
+		for k in [
+			DriveKind::Fixed,
+			DriveKind::Removable,
+			DriveKind::CdRom,
+			DriveKind::Network,
+		] {
 			assert_eq!(drive_of(drive_word(k)), k);
 		}
 	}

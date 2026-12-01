@@ -25,8 +25,8 @@ use quill_grid::Grid;
 
 use super::{put_label, shadow, Cursor, HOT};
 use crate::filedialog::{FileBox, Line};
-use crate::filetext::{counts, date_text, field_window, icon_of, size_text, time_text, type_name};
 use crate::filesession::Session;
+use crate::filetext::{counts, date_text, field_window, icon_of, size_text, time_text, type_name};
 use crate::{recent, Scheme};
 
 /// How the painters write dates and times: the country's date pattern and whether the clock shows 24 hours.
@@ -456,14 +456,7 @@ fn list<const R: usize, S: ReadStore + ?Sized>(
 }
 
 /// A file's date in its column, with two-digit years.
-fn stamp<const R: usize>(
-	g: &mut Grid<R>,
-	fmt: &Fmt<'_>,
-	e: &Entry,
-	x: u16,
-	y: u16,
-	a: u8,
-) {
+fn stamp<const R: usize>(g: &mut Grid<R>, fmt: &Fmt<'_>, e: &Entry, x: u16, y: u16, a: u8) {
 	if e.date() == 0 {
 		return;
 	}

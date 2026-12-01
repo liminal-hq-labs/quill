@@ -10,7 +10,7 @@
 [floppy]
 capacity = 1457664
 
-# QUILLDOS.EXE as dos/build.sh leaves it, before packing (DOS-48, DOS-70). The budget is 428 KB (438,272) since DOS-60, which took the file dialog out of the program (WP-MOD-4: 479,232 to 436,224 bytes, rounded up to 4 KB; before it 472 KB from DOS-114, 456 KB from DOS-112, 452 KB from DOS-113, 448 KB from DOS-146); the stop is 480 KB (491,520); a package that passes this
+# QUILLDOS.EXE as dos/build.sh leaves it, before packing (DOS-48, DOS-70). The budget is 428 KB (438,272) since DOS-61, which took the file dialog out of the program (WP-MOD-4: 479,232 to 436,224 bytes, rounded up to 4 KB; before it 472 KB from DOS-114, 456 KB from DOS-112, 452 KB from DOS-113, 448 KB from DOS-146); the stop is 480 KB (491,520); a package that passes this
 # figure first takes savings, then raises it by its measured cost rounded up to 4 KB, in a DOS decision row of its own.
 [executable.QUILLDOS]
 file = "dos-x86/QUILLDOS.EXE"
@@ -52,7 +52,7 @@ program = "QUILL32.EXE"
 min_free = 65536
 
 # Optional modules on the DOS disk (DOS-52, modules plan section 5.9): each file's own budget, in bytes as staged in
-# installer/dist/dos-x86 and built in dos/dist. A `*.DMD` staged without a row here fails the gate. QUILLPIC.DMD is 13,512 bytes. QUILLDLG.DMD (WP-MOD-4) is 67,944 bytes, so its budget is 68 KB (69,632), 4 KB over the plan's 64 KB (DOS-60). The loader costs the program about 8.5 KB (DOS-59) and is paid for once, by the first module; the dialog host's own glue is in the program's 436,224.
+# installer/dist/dos-x86 and built in dos/dist. A `*.DMD` staged without a row here fails the gate. QUILLPIC.DMD is 13,512 bytes. QUILLDLG.DMD (WP-MOD-4) is 67,944 bytes, so its budget is 68 KB (69,632), 4 KB over the plan's 64 KB (DOS-61). The loader costs the program about 8.5 KB (DOS-59) and is paid for once, by the first module; the dialog host's own glue is in the program's 436,224.
 [module."QUILLPIC.DMD"]
 budget = 16384
 
