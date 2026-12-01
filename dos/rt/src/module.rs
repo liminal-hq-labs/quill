@@ -289,7 +289,9 @@ pub fn file_name(kind: u16) -> Option<String> {
 pub fn missing_message(kind: u16) -> &'static str {
 	match kind {
 		abi::KIND_PIC => "This picture needs QUILLPIC.DMD, which is missing or from another build of Quill.",
-		abi::KIND_DLG => "Quill cannot show this dialog: QUILLDLG.DMD is missing or from another build. Run Setup again to repair Quill.",
+		abi::KIND_DLG => {
+			"Quill cannot show this dialog: QUILLDLG.DMD is missing or from another build. Run Setup again to repair Quill."
+		}
 		_ => "Quill cannot use a module that is missing or from another build. Run Setup again to repair Quill.",
 	}
 }

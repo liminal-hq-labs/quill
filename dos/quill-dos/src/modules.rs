@@ -10,9 +10,7 @@ use alloc::vec::Vec;
 use core::cell::UnsafeCell;
 use quill_formats::io::Source;
 use quill_image::ImageError;
-use quill_modabi::{
-	self as abi, Chunk, ChunkList, PicCloseFn, PicOpen, PicOpenFn, PicRows, PicRowsFn, Status, KIND_PIC,
-};
+use quill_modabi::{self as abi, Chunk, ChunkList, PicCloseFn, PicOpen, PicOpenFn, PicRows, PicRowsFn, Status, KIND_PIC};
 use quill_picture::WINDOW;
 use rt::module::{self, Module, Options, Policy};
 
@@ -46,11 +44,14 @@ struct Entries {
 enum Slot {
 	/// Not asked for yet.
 	Idle,
-	/// Loaded and kept until the program ends (DOS-54).
-	Loaded(Module, Entries),
+	/// Loaded and kept until the program ends (DOS-54). The module is held, never read: dropping it would unload the entries.
+	Loaded(#[allow(dead_code)] Module, Entries),
 	/// Asked for, and missing or refused: not tried again.
 	Absent,
 }
+
+/// The row function of the picture being drawn, as a pointer the program keeps for the length of one decode.
+type Emit = *mut (dyn FnMut(u32, &[u8]) + 'static);
 
 struct State {
 	slot: Slot,
@@ -59,7 +60,7 @@ struct State {
 	/// The person has been told, so it is said once a session (CORE-93).
 	told: bool,
 	/// The row function of the picture being drawn.
-	emit: Option<*mut (dyn FnMut(u32, &[u8]) + 'static)>,
+	emit: Option<Emit>,
 }
 
 struct Holder(UnsafeCell<State>);
@@ -103,7 +104,11 @@ pub fn take_notice() -> Option<&'static str> {
 fn entries() -> Option<Entries> {
 	let state = state();
 	if let Slot::Idle = state.slot {
-		let policy = if abi::is_dirty(BUILD) { Policy::Development } else { Policy::Release };
+		let policy = if abi::is_dirty(BUILD) {
+			Policy::Development
+		} else {
+			Policy::Release
+		};
 		state.slot = match module::load(&Options::new(KIND_PIC, BUILD, policy)) {
 			Ok(module) => match module.pic().map(|t| (t.open, t.rows, t.close)) {
 				Some((Some(open), Some(rows), Some(close))) => Slot::Loaded(module, Entries { open, rows, close }),
@@ -188,11 +193,19 @@ fn decode(
 	// SAFETY: the entries are the module's, checked to lie inside it; every block passed is a live local or `bytes`, and the module keeps none
 	// past `close`. `emit` lives until `rows` returns and is cleared before then.
 	let status = unsafe {
-		let opened = (entries.open)(0, kind, &list as *const ChunkList as usize as u32, &mut open as *mut PicOpen as usize as u32);
+		let opened = (entries.open)(
+			0,
+			kind,
+			&list as *const ChunkList as usize as u32,
+			&mut open as *mut PicOpen as usize as u32,
+		);
 		if opened != abi::QS_OK {
 			opened
 		} else {
-			state().emit = Some(core::mem::transmute::<&mut dyn FnMut(u32, &[u8]), *mut (dyn FnMut(u32, &[u8]) + 'static)>(emit));
+			state().emit = Some(core::mem::transmute::<
+				&mut dyn FnMut(u32, &[u8]),
+				*mut (dyn FnMut(u32, &[u8]) + 'static),
+			>(emit));
 			let done = (entries.rows)(&mut call as *mut PicRows as usize as u32);
 			state().emit = None;
 			(entries.close)();

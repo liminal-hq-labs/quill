@@ -458,6 +458,23 @@ jobs:
       - name: Run clippy
         run: cargo clippy --workspace --all-targets --locked -- -D warnings
 
+  # The DOS workspace (dos/) is a Cargo workspace of its own, with its own rustfmt.toml and a DOS target, so the jobs above do not reach it.
+  dos-lints:
+    name: DOS format and lints
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    container:
+      image: ghcr.io/liminal-hq/ci-dos@sha256:08ef2d984d71ed635d38e1ba8e164c0d8d1be6b34265c3b466ccf4894d934930
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      # rustfmt and clippy over the DOS workspace, its host-tested crates and the module crates, as `make dos` runs them.
+      - name: Check formatting and lints
+        run: bash dos/check.sh --lint
+
   wasm:
     name: WebAssembly build of quill-paint
     runs-on: ubuntu-24.04

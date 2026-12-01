@@ -608,7 +608,7 @@ fn run_gfx(want: Graphics, kept: &Kept) -> Result<i32, &'static str> {
 			let rows = scr.present();
 			// A picture the program could not decode for want of its module is said once, on the status line, from the next frame on.
 			if let Some(notice) = modules::take_notice() {
-				app.set_message(&notice);
+				app.set_message(notice);
 				repaint_after = true;
 			}
 			let t2 = gfx::clocks();

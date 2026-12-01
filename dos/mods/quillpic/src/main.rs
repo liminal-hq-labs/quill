@@ -135,7 +135,8 @@ unsafe extern "C" fn rows(block: u32) -> Status {
 			if call.dst == 0 || width == 0 || call.shown_height == 0 {
 				return QS_CORRUPT;
 			}
-			let sink: extern "C" fn(u32, u32, u32) = core::mem::transmute::<usize, extern "C" fn(u32, u32, u32)>(call.dst as usize);
+			let sink: extern "C" fn(u32, u32, u32) =
+				core::mem::transmute::<usize, extern "C" fn(u32, u32, u32)>(call.dst as usize);
 			return match session.stream(&mut state.window, width, call.shown_height as u32, &mut |row, rgb| {
 				sink(row, rgb.as_ptr() as usize as u32, rgb.len() as u32)
 			}) {
