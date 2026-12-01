@@ -1,6 +1,6 @@
 // Checks the tips, the Help tab and the folded text on both try pages (SITE-135) in headless Chromium: the card is hidden until the PC runs,
 // shows one tip at a time in the plan's order, Next tip walks and wraps, Hide tips is remembered in quill-try-tips across a reload, Show the
-// tips again in Settings brings it back, the card is a complementary region named Tip, Privacy is open on the first visit only, and the
+// tips again in Settings brings it back, the card is a group named Tip, Privacy is open on the first visit only, and the
 // switch between the pages names the page it is on.
 //
 // (c) Copyright 2026 Liminal HQ, Scott Morris
@@ -103,8 +103,8 @@ try {
 
 		await begin(page, url);
 		expect(await cardShown(page), `${c.name}: the tip shows once the PC runs`);
-		const role = await page.getByRole("complementary", { name: "Tip" }).count();
-		expect(role === 1, `${c.name}: the card is one complementary region named Tip`);
+		const role = await page.getByRole("group", { name: "Tip" }).count();
+		expect(role === 1, `${c.name}: the card is one group named Tip`);
 		expect((await page.locator(".qp-tip [aria-live]").count()) === 0, `${c.name}: the card is not a live region`);
 		expect(c.tips[0].test((await tipText(page)) ?? ""), `${c.name}: first tip is "${await tipText(page)}"`);
 		expect((await tipCount(page)) === `Tip 1 of ${c.shownFirst}`, `${c.name}: count says "${await tipCount(page)}"`);

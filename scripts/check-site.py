@@ -12,7 +12,7 @@
 # at the root of a server, and as a local file; it has to reach the same file in all three. Every image needs an alt attribute,
 # every page a lang, a title and a meta description, and headings may not skip a level. Files under site/img that nothing references
 # are reported. With --external, http(s) links are fetched too (a HEAD request, then GET if HEAD is refused); without it they are
-# listed only. Style sheets under VENDORED are third-party and not scanned. Exits 1 on any problem.
+# listed only. Style sheets under VENDORED are third-party and not scanned, and so is any node_modules folder. Exits 1 on any problem.
 
 import html.parser
 import os
@@ -137,7 +137,9 @@ def main():
 	parsed = {}
 	pages = []
 	css = []
-	for base, _, files in os.walk(ROOT):
+	for base, dirs, files in os.walk(ROOT):
+		# The harness's installed packages (a dev dependency, not published) are not the site's pages.
+		dirs[:] = [d for d in dirs if d != "node_modules"]
 		for name in files:
 			full = os.path.join(base, name)
 			if name.endswith(".html"):

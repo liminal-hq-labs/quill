@@ -19,7 +19,7 @@
 		<link rel="icon" href="../favicon.ico" sizes="16x16 32x32 48x48">
 		<link rel="icon" href="../img/quill-small.svg" type="image/svg+xml">
 		<link rel="apple-touch-icon" href="../img/quill-256.png">
-		<link rel="stylesheet" href="../css/site.css?v=a4d3a119">
+		<link rel="stylesheet" href="../css/site.css?v=b9ac86cc">
 		<link rel="stylesheet" href="../css/player.css?v=73e58c64">
 		<link rel="stylesheet" href="../css/try.css?v=98312a23">
 		<script>
@@ -33,7 +33,7 @@
 		<script src="../js/pointer.js?v=10b883d8" defer></script>
 		<script src="../js/player.js?v=e9920441" defer></script>
 		<script src="bridge.js?v=3bdc0994" data-module="lib/dos-bridge.js?v=b2e050c0" defer></script>
-		<script src="try.js?v=9f9054a3" defer></script>
+		<script src="try.js?v=518c163f" defer></script>
 	</head>
 	<body>
 		<a class="skip-link" href="#main">Skip to the content</a>
@@ -112,7 +112,7 @@
 					</div>
 				</div>
 
-				<div class="qp-stage" data-stage tabindex="-1" aria-label="Quill on FreeDOS in an emulated PC. Select it to give it the keyboard and the mouse.">
+				<div class="qp-stage" data-stage tabindex="-1" role="group" aria-label="Quill on FreeDOS in an emulated PC. Select it to give it the keyboard and the mouse.">
 					<img class="qp-still" src="../img/shots/try-graphics.png" width="960" height="720" alt="A still of Quill for DOS: the sample document with its menus, toolbars and ruler.">
 					<div class="stage-dos" data-dos></div>
 					<div class="qp-cover" data-cover>
@@ -127,7 +127,7 @@
 					<p id="player-status">Not started.</p>
 					<p class="mouse-hint" data-mouse-hint aria-live="polite"></p>
 				</div>
-				<aside class="qp-tip" aria-label="Tip" hidden><svg aria-hidden="true"><use href="#i-bulb"/></svg><div class="qp-tip-body"><p data-tip-text></p><div class="qp-tip-actions"><span data-tip-count></span><button type="button" data-tip-next>Next tip</button><button type="button" data-tip-hide>Hide tips</button></div></div></aside>
+				<div class="qp-tip" role="group" aria-label="Tip" hidden><svg aria-hidden="true"><use href="#i-bulb"/></svg><div class="qp-tip-body"><p data-tip-text></p><div class="qp-tip-actions"><span data-tip-count></span><button type="button" data-tip-next>Next tip</button><button type="button" data-tip-hide>Hide tips</button></div></div></div>
 				<div class="qp-keys" data-keybar hidden role="group" aria-label="On-screen keys">
 					<button type="button" data-key="f10">F10 menu</button>
 					<button type="button" data-key="esc">Esc</button>
@@ -216,6 +216,7 @@
 						<dt><kbd>F10</kbd></dt><dd>Open the menus.</dd>
 						<dt><kbd>Ctrl</kbd>+<kbd>B</kbd>, <kbd>Ctrl</kbd>+<kbd>I</kbd></dt><dd>Bold and italic.</dd>
 						<dt><kbd>F7</kbd></dt><dd>Check the spelling.</dd>
+						<dt><kbd>Shift</kbd>+<kbd>Esc</kbd></dt><dd>Move the keyboard between the page and the PC.</dd>
 					</dl>
 					<p>If an <kbd>Alt</kbd> shortcut does nothing, your browser kept it: use <kbd>F10</kbd>. If no key does anything, select the screen. <em>File &gt; Exit</em> leaves Quill for the FreeDOS prompt; type <code>QUILLDOS</code> to start it again. The rest is under <em>How it works</em>, below the player.</p>
 				</div>

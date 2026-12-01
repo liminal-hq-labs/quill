@@ -145,6 +145,7 @@ Status: **reserved** (no rows in `decisions.md` yet), **in use** (some rows are 
 | SITE-110 to SITE-113 | Try Quill wheel and the Save As clicks audit (fix/dos-page-wheel) | in use | [decisions.md](decisions.md) |
 | SITE-120 to SITE-129 | Host Link Kit (WP-KIT) | in use | [plans/host-link-kit.md](plans/host-link-kit.md) |
 | SITE-130 to SITE-139 | Try pages UI (WP-SITE-UI) | in use | [plans/try-pages-ui.md](plans/try-pages-ui.md) |
+| SITE-140 to SITE-141 | Try pages UI accessibility pass (WP-SITE-UI-8) | in use | [plans/try-pages-ui.md](plans/try-pages-ui.md) |
 
 ## CI
 

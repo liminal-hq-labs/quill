@@ -1151,6 +1151,11 @@ td li {
 	color: #ffd27a;
 }
 
+/* The build line sits on the footer's dark band in both themes. */
+.site-footer .build {
+	color: var(--parchment-300);
+}
+
 .site-footer .wrap {
 	display: grid;
 	gap: 1.5rem;

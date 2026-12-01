@@ -10,6 +10,7 @@
 		"measure": "bun measure.ts --scenario spike-a"
 	},
 	"devDependencies": {
+		"axe-core": "4.10.2",
 		"playwright-core": "1.65.0"
 	}
 }

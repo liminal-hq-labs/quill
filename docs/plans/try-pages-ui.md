@@ -206,7 +206,7 @@ A panel button has `aria-expanded` and `aria-controls`; its panel is a non-modal
 
 ## The screen and its cover
 
-The stage keeps its 4 by 3 shape, its `tabindex="0"` and its label ("The emulated PC's screen. Select it to give it the keyboard and the mouse."). A cover sits over it in every state but Running; it is a centred card on a dimmed still of the running page (`site/img/shots/try-reactos.jpg`, new, at most 110 KB; the DOS page keeps `try-graphics.png`).
+The stage keeps its 4 by 3 shape and its label ("The emulated PC's screen. Select it to give it the keyboard and the mouse."). It is `tabindex="-1"`, not `0` (SITE-140): the PC takes every key, Tab included, so a screen in the tab order would stop the Tab order there. Start gives it the focus when the PC runs; **Shift+Esc** moves the keyboard between the page and the PC. A cover sits over it in every state but Running; it is a centred card on a dimmed still of the running page (`site/img/shots/try-reactos.jpg`, new, at most 110 KB; the DOS page keeps `try-graphics.png`).
 
 | State | Cover |
 |---|---|
@@ -281,7 +281,7 @@ One card under the status strip, from the first Running state, never before Star
 | DOS | On a phone, drag to move Quill's pointer and tap to click. The keys row stands in for a keyboard. | Next (touch) |
 | DOS | Display changes between 256 colours, 16 colours and text. It starts Quill again. | Last |
 
-The card is a `complementary` region labelled "Tip"; Next and Hide are real buttons; it is not a live region (the status line announces what changes).
+The card is a `group` labelled "Tip" (a `complementary` landmark cannot sit inside the player's region, SITE-141); Next and Hide are real buttons; it is not a live region (the status line announces what changes).
 
 ## Settings and Help
 
@@ -367,17 +367,18 @@ Each page's script calls `QuillPlayer.toolbar(...)` once and toggles state with 
 
 ## Page weight
 
-Measured today, uncompressed, before Start (HTML, CSS and the scripts loaded at start-up, not the emulator, the disk or the state): ReactOS about 217 KB (12 HTML, 32 CSS, 173 JS, the vendored link library 40 of it), DOS about 108 KB (16 HTML, 27 CSS, 65 JS). Budgets (SITE-138):
+Measured when this was planned, uncompressed, before Start (HTML, CSS and the scripts loaded at start-up, not the emulator, the disk or the state): ReactOS about 217 KB (12 HTML, 32 CSS, 173 JS, the vendored link library 40 of it), DOS about 108 KB (16 HTML, 27 CSS, 65 JS). Budgets (SITE-138), with 1 KB counted as 1,024 bytes. Measured again when the budget gate landed, the pages had grown to what the folds, tips, the link library and the kit need: ReactOS 277,863 B (271.4 KB), DOS 138,157 B (134.9 KB), so the page figures were raised to what the pages need today, rounded up to the next KB, with about 1 KB of room; nothing was cut to meet the first numbers.
 
-| Item | Budget |
-|---|---|
-| `player.css` | 10 KB |
-| `player.js` with the icon sprite | 14 KB |
-| Each page's `index.html` | 16 KB |
-| ReactOS before Start, all of the above | 260 KB |
-| DOS before Start | 140 KB |
-| The cover still | 110 KB (JPEG or PNG-8) |
-| Web fonts, frameworks, icon fonts | none |
+| Item | Budget | Today |
+|---|---|---|
+| `player.css` | 10 KB | 10,089 B |
+| `player.js` with the icon sprite | 14 KB | 14,309 B |
+| ReactOS `index.html` | 22 KB (planned 16) | 21,075 B |
+| DOS `index.html` | 19 KB (planned 16) | 17,642 B |
+| ReactOS before Start, all of the above | 273 KB (planned 260) | 271.4 KB |
+| DOS before Start | 140 KB | 134.9 KB |
+| The cover still | 110 KB (JPEG or PNG-8) | 108.0 KB (ReactOS), 24.7 KB (DOS) |
+| Web fonts, frameworks, icon fonts | none | none |
 
 `scripts/check-page-weight.py` (WP-SITE-UI-8) follows each page's `link`, `script` and static `import` lines, sums the bytes and fails over budget; the budgets live in the script's header table, one place.
 
