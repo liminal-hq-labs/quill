@@ -25,6 +25,7 @@ import { chromium, firefox } from "playwright-core";
 import type { Browser, Page } from "playwright-core";
 // @ts-ignore: plain JavaScript module shared with the Node tests
 import { startServer } from "../../../scripts/pointer/serve.mjs";
+import { pickMode } from "./dos-controls.ts";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const args = process.argv.slice(2);
@@ -127,7 +128,7 @@ async function open(base: string, browser: Browser, key: string) {
 	const page: Page = await browser.newPage({ viewport: { width: 1100, height: 900 }, deviceScaleFactor: 1 });
 	await page.addInitScript(INIT);
 	await page.goto(base + "?mouse=follow");
-	await page.check(`input[name=mode][value=${key}]`);
+	await pickMode(page, key);
 	await page.click("[data-start]");
 	await page.waitForFunction(() => (window as any).__ci, null, { timeout: 90000 });
 	await sleep(14000);

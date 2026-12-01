@@ -22,6 +22,7 @@ import path from "node:path";
 import { createHash } from "node:crypto";
 import { chromium, firefox } from "playwright-core";
 import type { Browser, Page } from "playwright-core";
+import { pickMode, restartQuill } from "./dos-controls.ts";
 
 const args = process.argv.slice(2);
 const outDir = args[0];
@@ -137,7 +138,8 @@ async function runCase(browser: Browser, browserName: string, mode: Mode, bridge
 	const problems: string[] = [];
 	page.on("pageerror", (e) => problems.push(String(e)));
 	if (bridgeOn) await page.clock.setFixedTime(new Date(2026, 11, 25, 10, 0, 0));
-	await page.goto(BASE + (bridgeOn ? "" : "?bridge=off"), { waitUntil: "load" });
+	// ?debug=1 shows the builder's view, where the bridge line is (the page hides it otherwise, SITE-134).
+	await page.goto(BASE + (bridgeOn ? "?debug=1" : "?bridge=off&debug=1"), { waitUntil: "load" });
 	const shot = async (name: string): Promise<void> => {
 		const canvas = page.locator("[data-dos] canvas").first();
 		fs.writeFileSync(path.join(outDir, `${tag}-${name}.png`), await canvas.screenshot());
@@ -174,7 +176,7 @@ async function runCase(browser: Browser, browserName: string, mode: Mode, bridge
 		}
 	}, hold);
 
-	await page.check(`input[name=mode][value=${mode}]`);
+	await pickMode(page, mode);
 	const started = Date.now();
 	await page.click("[data-start]");
 	await page.waitForFunction(() => (window as any).__ci, null, { timeout: 120000 });
@@ -299,7 +301,7 @@ async function runCase(browser: Browser, browserName: string, mode: Mode, bridge
 
 	// Stop and restart: the bridge lets go and attaches again (the page's own Restart button).
 	if (bridgeOn && mode === "gfx") {
-		await page.click("[data-restart]");
+		await restartQuill(page);
 		await sleep(500);
 		const mid = await page.evaluate(() => ({ active: (window as any).quillBridge.active() !== null, text: (document.querySelector("[data-bridge-state]") as HTMLElement).textContent }));
 		expect(!mid.active || mid.text !== "", `${tag}: restart left the bridge in a strange state`);
@@ -312,7 +314,7 @@ async function runCase(browser: Browser, browserName: string, mode: Mode, bridge
 	expect(requests.every((r) => r.method === "GET" && !r.body), `${tag}: a request was not a bodiless GET`);
 	const odd = requests.filter((r) => {
 		const q = new URL(r.url).search;
-		return q !== "" && !/^\?(v=[0-9a-f]+|t=\d+|bridge=off)$/.test(q);
+		return q !== "" && !/^\?(v=[0-9a-f]+|t=\d+|debug=1|bridge=off(&debug=1)?)$/.test(q);
 	});
 	expect(odd.length === 0, `${tag}: a request carried a query: ${odd.map((r) => r.url).join(", ")}`);
 	expect(problems.length === 0, `${tag}: page errors: ${problems.join("; ")}`);
@@ -329,7 +331,7 @@ async function compareBaseline(browser: Browser, browserName: string, mode: Mode
 		const context = await browser.newContext({ viewport: { width: 1000, height: 900 }, serviceWorkers: "block" });
 		const page = await context.newPage();
 		await page.goto(url, { waitUntil: "load" });
-		await page.check(`input[name=mode][value=${mode}]`);
+		await pickMode(page, mode);
 		await page.click("[data-start]");
 		await page.waitForSelector("[data-dos] canvas", { timeout: 120000 });
 		await sleep(mode === "text" ? 11000 : 14000);

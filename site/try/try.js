@@ -12,21 +12,34 @@
 	var player = document.querySelector("[data-player]");
 	if (!player) return;
 	var startButton = player.querySelector("[data-start]");
+	var startLabel = player.querySelector("[data-start-label]");
+	var powerMenu = player.querySelector("[data-power-menu]");
 	var restartButton = player.querySelector("[data-restart]");
+	var stopButton = player.querySelector("[data-stop]");
+	var displayMenu = player.querySelector("[data-display-menu]");
+	var keysToggle = player.querySelector("[data-keys-toggle]");
 	var fullButton = player.querySelector("[data-fullscreen]");
 	var status = player.querySelector("#player-status");
 	var stage = player.querySelector("[data-stage]");
 	var host = player.querySelector("[data-dos]");
 	var keysBar = player.querySelector("[data-keybar]");
 	var modes = player.querySelectorAll("input[name=mode]");
-	var speedRow = player.querySelector("[data-speed]");
-	var speedInput = player.querySelector("[data-speed-input]");
+	var shell = window.QuillPlayer || null;
+	var drawer = shell ? shell.drawer(document.querySelector(".qp-drawer")) : null;
+	var toolbar = shell ? shell.toolbar(player, { drawer: drawer }) : null;
+	var cover = shell ? shell.cover(player.querySelector("[data-stage]")) : null;
+	var statusLine = shell ? shell.status(player.querySelector("#player-status")) : null;
+	var SPEED_NOTE = "Speed applies in Capture and on touch.";
+	var speedRow = document.querySelector("[data-speed]");
+	var speedInput = document.querySelector("[data-speed-input]");
 	var mouseHint = player.querySelector("[data-mouse-hint]");
-	var mouseControls = player.querySelector("[data-mouse-controls]");
-	var mouseMode = player.querySelector("[data-mouse-mode]");
-	var mouseRadios = player.querySelectorAll("input[name=mouse]");
-	var pointerDebug = player.querySelector("[data-pointer-debug]");
-	var traceButton = player.querySelector("[data-trace]");
+	var mouseMode = document.querySelector("[data-mouse-mode]");
+	var mouseRadios = document.querySelectorAll("input[name=mouse]");
+	var mouseNote = document.querySelector("[data-mouse-note]");
+	var diagView = document.querySelector("[data-diag]");
+	var pointerDebug = document.querySelector("[data-pointer-debug]");
+	var traceButton = document.querySelector("[data-trace]");
+	var coverError = player.querySelector("[data-cover-error]");
 	var buildLine = document.querySelector("[data-build]");
 	var freshLink = document.querySelector("[data-fresh]");
 
@@ -48,7 +61,13 @@
 	var menuTimer = 0;
 
 	function say(text) {
-		status.textContent = text;
+		if (statusLine) statusLine.say(text);
+		else status.textContent = text;
+	}
+
+	function showCover(name, text) {
+		if (cover) cover.show(name);
+		if (cover && name === "loading" && text) cover.progress(null, text);
 	}
 
 	function canRun() {
@@ -157,22 +176,31 @@
 
 	if (freshLink) freshLink.addEventListener("click", forceFresh);
 
-	manifestReady = loadManifest().then(
-		function (m) {
-			showBuild(m);
-			clearCaches(STORE + hashOf(m));
-			return m;
-		},
-		function (error) {
-			if (buildLine) buildLine.textContent = "Build: not available";
-			throw error;
-		},
-	);
-	manifestReady.catch(function () {});
+	var manifestFailed = false;
+	function readManifest() {
+		manifestFailed = false;
+		manifestReady = loadManifest().then(
+			function (m) {
+				showBuild(m);
+				clearCaches(STORE + hashOf(m));
+				return m;
+			},
+			function (error) {
+				manifestFailed = true;
+				if (buildLine) buildLine.textContent = "Build: not available";
+				throw error;
+			},
+		);
+		manifestReady.catch(function () {});
+	}
+	readManifest();
 
 	if (!canRun()) {
 		document.getElementById("nowasm").hidden = false;
 		startButton.disabled = true;
+		displayMenu.disabled = true;
+		player.setAttribute("data-power", "error");
+		showCover("nowasm");
 		say("This browser can't run the player.");
 		return;
 	}
@@ -217,7 +245,10 @@
 
 	var pointer = null;
 	var query = new URLSearchParams(window.location.search);
-	var debugPointer = query.get("pointer") === "debug";
+	// ?debug=1 shows the builder's view (the bridge line, the pointer line and the trace button); ?pointer=debug shows the last two, as before.
+	var debugView = query.get("debug") === "1";
+	var debugPointer = debugView || query.get("pointer") === "debug";
+	if (debugPointer && diagView) diagView.hidden = false;
 	var debugTimer = 0;
 	var frameSizeAt = "";
 
@@ -268,6 +299,7 @@
 		// The slider acts only where counts are scaled by it: Capture, and a finger. In Follow the guest's pointer is under yours.
 		speedRow.hidden = !(state.mode === "capture" || touchOnly || state.pointerType === "touch");
 		if (Number(speedInput.value) !== state.speed) speedInput.value = String(state.speed);
+		mouseNote.textContent = SPEED_NOTE;
 		hint(state);
 	}
 
@@ -473,14 +505,29 @@
 		});
 	}
 
-	function show(state) {
+	// state is the page's (idle, loading, running); failed marks an idle page after a start that did not work.
+	var touchKeys = true;
+	function show(state, failed) {
+		var running = state === "running";
 		player.setAttribute("data-state", state);
-		startButton.hidden = state !== "idle";
-		restartButton.hidden = state === "idle";
-		fullButton.hidden = state !== "running";
-		keysBar.hidden = state !== "running";
-		mouseControls.hidden = state !== "running";
+		player.setAttribute("data-power", failed ? "error" : state);
+		startButton.hidden = running;
+		startButton.disabled = state !== "idle";
+		startLabel.textContent = failed ? "Try again" : state === "loading" ? "Starting…" : "Start";
+		powerMenu.hidden = !running;
+		displayMenu.disabled = state === "loading";
+		fullButton.hidden = !running;
+		// The keys row is for a touch screen, which has no keyboard for the PC; Keys hides it.
+		keysToggle.hidden = !(running && touchOnly);
+		keysBar.hidden = !(running && touchOnly && touchKeys);
 		for (var i = 0; i < modes.length; i++) modes[i].disabled = state === "loading";
+		for (var j = 0; j < mouseRadios.length; j++) mouseRadios[j].disabled = !running;
+		speedInput.disabled = !running;
+		if (!running) {
+			speedRow.hidden = true;
+			mouseNote.textContent = SPEED_NOTE + " The mouse choices work once Quill is running.";
+		}
+		showCover(running ? "" : state === "loading" ? "loading" : failed ? "error" : "idle", "Loading the player…");
 	}
 
 	// Picks the FreeDOS menu entry for the chosen mode. The menu is on screen when the emulator is ready and waits there for a key.
@@ -498,14 +545,14 @@
 		} catch (e) {
 			// Not remembered.
 		}
-		startButton.disabled = true;
-		restartButton.disabled = true;
 		say("Loading the player…");
 		show("loading");
+		if (manifestFailed) readManifest();
 		manifestReady
 			.then(function (m) {
 				return load(m).then(function (Dos) {
 					say("Starting FreeDOS…");
+					showCover("loading", "Starting FreeDOS…");
 					ci = null;
 					running = Dos(host, {
 						// The bundle's name holds its hash, and so does the storage folder: one build never sees another's copy.
@@ -535,18 +582,21 @@
 								watchFrameSize();
 								chooseMode(mode);
 								show("running");
-								restartButton.disabled = false;
-								say("Running in " + MODE_NAMES[mode] + ". Move the mouse over the screen, or on a touch screen drag to move the pointer and tap to click.");
+								say("Running in " + MODE_NAMES[mode] + ". Select the screen to type.");
 							}
 						},
 					});
 				});
 			})
 			.catch(function (error) {
-				show("idle");
-				startButton.disabled = false;
-				restartButton.disabled = false;
-				say("Quill could not start: " + error.message + " Reload the page to try again.");
+				// The exact message stays in the console; the visitor gets a plain reason.
+				if (window.console) console.error(error);
+				var reason = /manifest/i.test(error.message) ? "the disk could not be fetched." : "the player did not load.";
+				var sentence = "Quill could not start: " + reason + " Check your connection and try again.";
+				stop();
+				show("idle", true);
+				if (coverError) coverError.textContent = sentence;
+				say(sentence);
 			});
 	}
 
@@ -572,6 +622,15 @@
 		start();
 	}
 
+	// js-dos listens for keys on the window. Keys pressed in the toolbar, its panels or the drawer are the visitor's, not the PC's: without
+	// this, closing a panel with Esc would hand the PC the key's release.
+	[player, document.querySelector(".qp-drawer")].forEach(function (area) {
+		["keydown", "keyup", "keypress"].forEach(function (type) {
+			area.addEventListener(type, function (event) {
+				if (!stage.contains(event.target)) event.stopPropagation();
+			});
+		});
+	});
 	speedInput.addEventListener("input", function () {
 		if (pointer) pointer.setSpeed(speedInput.value);
 	});
@@ -582,12 +641,50 @@
 	}
 	traceButton.addEventListener("click", saveTrace);
 	startButton.addEventListener("click", start);
-	restartButton.addEventListener("click", restart);
+	Array.prototype.forEach.call(player.querySelectorAll("[data-start-cover]"), function (button) {
+		button.addEventListener("click", start);
+	});
+	restartButton.addEventListener("click", function () {
+		if (toolbar) toolbar.close(false);
+		restart();
+		stage.focus({ preventScroll: true });
+	});
+	// Stop turns the emulator off and goes back to the cover; Start runs it again.
+	stopButton.addEventListener("click", function () {
+		if (toolbar) toolbar.close(false);
+		stop();
+		show("idle");
+		say("Stopped. What you typed is gone.");
+		startButton.focus();
+	});
+	// A change of display while Quill runs starts it again. The wait lets the arrow keys pass over a choice on the way to another.
+	var modeTimer = 0;
+	for (var d = 0; d < modes.length; d++) {
+		modes[d].addEventListener("change", function () {
+			window.clearTimeout(modeTimer);
+			if (player.getAttribute("data-state") !== "running" || currentMode() === currentRunMode) return;
+			modeTimer = window.setTimeout(function () {
+				if (player.getAttribute("data-state") !== "running" || currentMode() === currentRunMode) return;
+				if (toolbar) toolbar.close(false);
+				say("Starting Quill again in " + MODE_NAMES[currentMode()] + "…");
+				restart();
+			}, 600);
+		});
+	}
+	keysToggle.addEventListener("click", function () {
+		touchKeys = keysToggle.getAttribute("aria-pressed") !== "true";
+		keysToggle.setAttribute("aria-pressed", String(touchKeys));
+		keysBar.hidden = !(touchKeys && touchOnly && player.getAttribute("data-state") === "running");
+	});
 	fullButton.addEventListener("click", function () {
 		var el = stage;
 		var go = el.requestFullscreen || el.webkitRequestFullscreen;
-		if (go) go.call(el);
-		else say("This browser can't show the screen full size; the page's screen is as large as it will go.");
+		var refused = function () {
+			say("This browser kept full screen for itself.");
+		};
+		if (!go) return refused();
+		var asked = go.call(el);
+		if (asked && typeof asked.catch === "function") asked.catch(refused);
 	});
 	keysBar.addEventListener("click", function (event) {
 		var b = event.target.closest("[data-key]");
