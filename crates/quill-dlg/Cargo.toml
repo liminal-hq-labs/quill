@@ -13,6 +13,7 @@ description = "Quill's dialog logic: 8.3 names, file types, Save As naming, widg
 
 [dependencies]
 quill-core = { path = "../quill-core" }
+quill-input = { path = "../quill-input" }
 
 [features]
 # `fake`: an in-memory file system tree (`fake::FakeFs`) for the shells' host tests; it uses `std`, so it is off by default.

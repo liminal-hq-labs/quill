@@ -3,8 +3,8 @@
 // (c) Copyright 2026 Liminal HQ, Scott Morris
 // SPDX-License-Identifier: Apache-2.0 OR MIT
 
-/// One key press, as the dialogs see it. `Key` lives in `quill-app`, which depends on this crate, so the shell maps its own keys
-/// to these; a key with no entry here is not passed to a dialog at all.
+/// One key press, as the dialogs see it. `Key` lives in `quill-input`; `DlgKey::try_from(key)` is the mapping, and a key with no entry
+/// here is not passed to a dialog at all.
 #[derive(Copy, Clone, Debug, PartialEq, Eq)]
 pub enum DlgKey {
 	/// A printable character, as typed (any case)
@@ -36,6 +36,41 @@ pub enum DlgKey {
 	ShiftRight,
 	ShiftHome,
 	ShiftEnd,
+}
+
+impl TryFrom<quill_input::Key> for DlgKey {
+	/// The editor key has no use in a dialog.
+	type Error = ();
+
+	fn try_from(k: quill_input::Key) -> Result<Self, ()> {
+		use quill_input::{Dir, Key};
+		Ok(match k {
+			Key::Char(c) => DlgKey::Char(c),
+			Key::Alt(c) => DlgKey::Alt(c),
+			Key::Enter => DlgKey::Enter,
+			Key::Esc => DlgKey::Esc,
+			Key::Tab => DlgKey::Tab,
+			Key::BackTab => DlgKey::BackTab,
+			Key::Backspace => DlgKey::Backspace,
+			Key::Delete => DlgKey::Delete,
+			Key::Insert => DlgKey::Insert,
+			Key::Left => DlgKey::Left,
+			Key::Right => DlgKey::Right,
+			Key::Up => DlgKey::Up,
+			Key::Down => DlgKey::Down,
+			Key::Home => DlgKey::Home,
+			Key::End => DlgKey::End,
+			Key::PageUp => DlgKey::PgUp,
+			Key::PageDown => DlgKey::PgDn,
+			Key::F(4) => DlgKey::F4,
+			Key::F(5) => DlgKey::F5,
+			Key::Select(Dir::Left) => DlgKey::ShiftLeft,
+			Key::Select(Dir::Right) => DlgKey::ShiftRight,
+			Key::Select(Dir::Home) => DlgKey::ShiftHome,
+			Key::Select(Dir::End) => DlgKey::ShiftEnd,
+			_ => return Err(()),
+		})
+	}
 }
 
 #[cfg(test)]

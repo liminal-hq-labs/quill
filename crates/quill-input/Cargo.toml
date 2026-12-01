@@ -1,0 +1,23 @@
+# quill-input: the key vocabulary every shell shares: `Key`, `Dir`, the BIOS and virtual-key decoders and the scenario key tokens.
+#
+# (c) Copyright 2026 Liminal HQ, Scott Morris
+# SPDX-License-Identifier: Apache-2.0 OR MIT
+
+[package]
+name = "quill-input"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+description = "Quill's keys: Key and Dir, INT 16h and virtual-key decoding, and the key tokens of the test scenarios (no_std, no alloc, no floats)"
+
+[features]
+# The key tokens the text-mode file dialog needs (`backtab`, `backslash`, `colon`, `star`, `pipe`, `alt` with a character). `quill-app` turns
+# it on with its own `text-file-dialog`.
+text-file-dialog = []
+
+[package.metadata.quill]
+layer = "base"
+no_std = true
+alloc = false
+float = false

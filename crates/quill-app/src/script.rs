@@ -5,66 +5,7 @@
 
 use crate::Key;
 
-/// Turns one token into a key: a letter or digit, or a name such as `enter`, `f10`, `down`, `space`. With the file dialog (feature
-/// `text-file-dialog`) also `backtab`, `backslash`, `colon`, `star`, `pipe` and `alt` with a letter or digit (`alt1`).
-pub fn parse_token(t: &str) -> Option<Key> {
-	Some(match t {
-		"enter" => Key::Enter,
-		"bspace" => Key::Backspace,
-		"delete" => Key::Delete,
-		"esc" => Key::Esc,
-		"tab" => Key::Tab,
-		#[cfg(feature = "text-file-dialog")]
-		"backtab" => Key::BackTab,
-		"left" => Key::Left,
-		"right" => Key::Right,
-		"up" => Key::Up,
-		"down" => Key::Down,
-		"home" => Key::Home,
-		"end" => Key::End,
-		"pageup" => Key::PageUp,
-		"pagedown" => Key::PageDown,
-		"space" => Key::Char(b' '),
-		"period" => Key::Char(b'.'),
-		"minus" => Key::Char(b'-'),
-		"insert" => Key::Insert,
-		// The DOS zoom keys: Alt with the minus key (scan code 82h) or the keypad's minus (4Ah), and with the keypad's plus (4Eh).
-		"altminus" => Key::Alt(b'-'),
-		"altplus" => Key::Alt(b'+'),
-		// Ctrl+Page Up and Ctrl+Page Down on DOS: the view scrolls three lines and the caret stays.
-		"ctrlpageup" => Key::Ctrl(0x18),
-		"ctrlpagedown" => Key::Ctrl(0x19),
-		#[cfg(feature = "text-file-dialog")]
-		"backslash" => Key::Char(b'\\'),
-		#[cfg(feature = "text-file-dialog")]
-		"colon" => Key::Char(b':'),
-		#[cfg(feature = "text-file-dialog")]
-		"star" => Key::Char(b'*'),
-		#[cfg(feature = "text-file-dialog")]
-		"pipe" => Key::Char(b'|'),
-		_ => {
-			let b = t.as_bytes();
-			// `ctrl-i`: Ctrl with a letter. AUTOTYPE has no such token, so only a host play (or a real keyboard) makes it.
-			if let Some([c]) = t.strip_prefix("ctrl-").map(str::as_bytes) {
-				if c.is_ascii_lowercase() {
-					return Some(Key::Ctrl(*c));
-				}
-			}
-			// `alt1`, `altn`: Alt with a letter or a digit, for the mnemonics and the sort keys of a dialog.
-			#[cfg(feature = "text-file-dialog")]
-			if let Some([c]) = t.strip_prefix("alt").map(str::as_bytes) {
-				if c.is_ascii_alphanumeric() {
-					return Some(Key::Alt(c.to_ascii_lowercase()));
-				}
-			}
-			if b.len() == 1 && b.first().is_some_and(u8::is_ascii_alphanumeric) {
-				return b.first().map(|c| Key::Char(*c));
-			}
-			let n = t.strip_prefix('f')?.parse::<u8>().ok()?;
-			Key::F(n)
-		}
-	})
-}
+pub use quill_input::script::parse_token;
 
 /// One step of a scenario that has a pointer: a key, or a pointer action at a place. The place is a cell on the text screen and a
 /// pixel in graphics. `@click x y`, `@shiftclick x y`, `@dclick x y`, `@tclick x y`, `@drag x1 y1 x2 y2`, `@wheel n` and `@shiftwheel n` are the

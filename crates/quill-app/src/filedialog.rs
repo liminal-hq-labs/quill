@@ -178,33 +178,7 @@ fn named(label: &[u8], path: &[u8]) -> Named {
 
 /// The key a dialog sees for an editor key; `None` for one it has no use for.
 fn dlg_key(k: Key) -> Option<DlgKey> {
-	use crate::Dir;
-	Some(match k {
-		Key::Char(c) => DlgKey::Char(c),
-		Key::Alt(c) => DlgKey::Alt(c),
-		Key::Enter => DlgKey::Enter,
-		Key::Esc => DlgKey::Esc,
-		Key::Tab => DlgKey::Tab,
-		Key::BackTab => DlgKey::BackTab,
-		Key::Backspace => DlgKey::Backspace,
-		Key::Delete => DlgKey::Delete,
-		Key::Insert => DlgKey::Insert,
-		Key::Left => DlgKey::Left,
-		Key::Right => DlgKey::Right,
-		Key::Up => DlgKey::Up,
-		Key::Down => DlgKey::Down,
-		Key::Home => DlgKey::Home,
-		Key::End => DlgKey::End,
-		Key::PageUp => DlgKey::PgUp,
-		Key::PageDown => DlgKey::PgDn,
-		Key::F(4) => DlgKey::F4,
-		Key::F(5) => DlgKey::F5,
-		Key::Select(Dir::Left) => DlgKey::ShiftLeft,
-		Key::Select(Dir::Right) => DlgKey::ShiftRight,
-		Key::Select(Dir::Home) => DlgKey::ShiftHome,
-		Key::Select(Dir::End) => DlgKey::ShiftEnd,
-		_ => return None,
-	})
+	DlgKey::try_from(k).ok()
 }
 
 /// The words of the boxes.

@@ -15,7 +15,7 @@
 )]
 
 pub mod accel;
-pub mod bios;
+pub use quill_input::bios;
 mod chrome;
 mod clip;
 pub mod cmdline;
@@ -76,76 +76,7 @@ pub use paint::{
 pub use pointer::Grain;
 pub use quill_spell::{Candidate, Suggestions};
 
-/// A key, as the platform decodes it.
-#[derive(Copy, Clone, Debug, PartialEq, Eq)]
-pub enum Key {
-	/// A printable character (ANSI).
-	Char(u8),
-	/// Enter.
-	Enter,
-	/// Backspace.
-	Backspace,
-	/// Delete.
-	Delete,
-	/// Escape.
-	Esc,
-	/// Tab.
-	Tab,
-	/// Shift+Tab: with a picture selected, the previous picture; otherwise nothing.
-	BackTab,
-	/// Cursor keys.
-	Left,
-	/// Right arrow.
-	Right,
-	/// Up arrow.
-	Up,
-	/// Down arrow.
-	Down,
-	/// Home.
-	Home,
-	/// End.
-	End,
-	/// Page Up.
-	PageUp,
-	/// Page Down.
-	PageDown,
-	/// Ctrl+Home.
-	CtrlHome,
-	/// Ctrl+End.
-	CtrlEnd,
-	/// Shift with an arrow, Home, End or a page key: the same movement, extending the selection.
-	Select(Dir),
-	/// The Insert key.
-	Insert,
-	/// A function key, 1 to 12.
-	F(u8),
-	/// Ctrl with a letter, as the lower-case letter.
-	Ctrl(u8),
-	/// Alt with a letter or digit (the lower-case letter), or with Backspace (8). A shell without native menus passes it so Alt+letter
-	/// opens the menu with that mnemonic.
-	Alt(u8),
-}
-
-/// A direction for the movement keys.
-#[derive(Copy, Clone, Debug, PartialEq, Eq)]
-pub enum Dir {
-	/// Left arrow.
-	Left,
-	/// Right arrow.
-	Right,
-	/// Up arrow.
-	Up,
-	/// Down arrow.
-	Down,
-	/// Home.
-	Home,
-	/// End.
-	End,
-	/// Page Up.
-	PageUp,
-	/// Page Down.
-	PageDown,
-}
+pub use quill_input::{Dir, Key};
 
 /// The attribute scheme of text mode.
 #[derive(Copy, Clone, Debug, PartialEq, Eq)]
