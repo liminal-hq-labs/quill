@@ -72,7 +72,7 @@ The browser run needs Playwright's Firefox (`PLAYWRIGHT_SKIP_BROWSER_GC=1 node n
 
 ## The player
 
-`css/player.css` and `js/player.js` are the shell both try pages share (SITE-130, SITE-131, SITE-133; `docs/plans/try-pages-ui.md` has the design): a toolbar framing the screen, disclosure panels, a cover over the screen, a status line, a tip card and one Settings and Help drawer. `player.js` is a classic script setting `QuillPlayer`; every call is given the element it works on and queries only inside it. A page changes state with attributes (`hidden`, `disabled`, `aria-*`, `data-power`) and the shell follows; the shell never knows about v86 or js-dos. Every class is prefixed `qp-`. Budgets: 10 KB of CSS, 14 KB of script with its icon sprite.
+`css/player.css` and `js/player.js` are the shell both try pages share (SITE-130, SITE-131, SITE-133; `docs/plans/try-pages-ui.md` has the design): a toolbar framing the screen, disclosure panels, a cover over the screen, a status line, a tip card and one Settings and Help drawer. `player.js` is a classic script setting `QuillPlayer`; every call is given the element it works on and queries only inside it. A page changes state with attributes (`hidden`, `disabled`, `aria-*`, `data-power`) and the shell follows; the shell never knows about v86 or js-dos. Every class is prefixed `qp-`. Budgets: 10 KB of CSS, 14 KB of script with its icon sprite (see *Page weight*).
 
 | Call | What it does |
 |---|---|
@@ -91,6 +91,21 @@ The tokens `--tool-bg`, `--tool-hover`, `--tool-pressed`, `--live`, `--live-bg` 
 node --test scripts/player/*.test.mjs                                          # the shell on a stand-in DOM, and the CSS rules
 cd site/try-reactos/harness && env -u WAYLAND_DISPLAY node player-shell.ts     # the fixture in Chromium and Firefox at both widths (--browser, --shots DIR)
 ```
+
+## Page weight
+
+`scripts/check-page-weight.py` follows each try page's stylesheet links, `script src` and static `import` lines (and a followed sheet's `@import`), adds up the bytes of the files in the repository and fails over a budget (SITE-138). The budgets are one table in the script's header: `player.css` 10 KB, `player.js` 14 KB, each page's `index.html` 22 KB (ReactOS) and 19 KB (DOS), the pages' totals before Start 273 KB and 140 KB, a cover still 110 KB, and no web font, framework or icon font. A KB is 1,024 bytes; the numbers are uncompressed files in the repository, not what travels over the network. A dynamic `import()`, the emulator, the disk, the saved state and the js-dos player load after Start and are not counted. `--list` prints every file and its size. CI runs it and its tests (`scripts/test_check_page_weight.py`) in the *Try page weight* job. When a page grows past a budget, raise the figure in the table in the same change, with the reason in the pull request, rather than cutting what the page needs.
+
+## Accessibility
+
+`site/try-reactos/harness/a11y.ts` (SITE-140, SITE-141) runs axe-core, a dev dependency of the harness only, over both pages in the cover, each toolbar panel, the Settings and Help drawer, the debug view and the running PC, in light and dark, at 1280 by 900 and at 390 by 844 with touch, and walks the page with the keyboard alone: the tab stops, each panel and the drawer by Enter and Esc, Start, Shift+Esc to and from the PC, and Full screen. `BASE=http://127.0.0.1:PORT node a11y.ts OUTDIR [--pages reactos,dos] [--quick]` (`BROWSER=firefox` for Firefox) needs the server, the staged ReactOS desktop and the DOS bundle, so it is not in CI.
+
+The screen is not a tab stop on either page. The PC takes every key, Tab included, so a screen in the tab order would trap the Tab order there; and js-dos listens on the window, so on DOS a tab stop would add nothing. The screen has `role="application"` (ReactOS) or `role="group"` (DOS) and its label, Start gives it the focus when the PC runs, and Shift+Esc moves the keyboard between the page and the PC (SITE-140). On the DOS page the player's style sheet is inserted before the page's own, because its reset styles the whole document (SITE-141).
+
+## Known limitations of the harness
+
+- `check-vendored-link.ts` in headless Firefox: the two paste steps fail (the page sends the text to the guest, and the text comes back out of Notepad). It is not the paste event (it arrives at once with the right text) and not a short wait: the page's send reaches about 99 per cent and the guest's helper never acknowledges the last chunk, for at least a minute, while the guest itself keeps running; the same steps pass in Chromium in about a second. The cause is not found and the first part of the check (the helper, the link row, the guest's copy reaching the page, no request leaving the origin) passes in both browsers. A person should try Ctrl+V into the PC in a real Firefox before the ReactOS page is launched.
+- The duplicated rules for the page switch and the key list in `css/try.css` and `try-reactos/try-reactos.css` stay where they are: moving them into `player.css` (about 1 KB) would put it over its 10 KB budget.
 
 ## Screenshots
 

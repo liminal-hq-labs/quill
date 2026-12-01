@@ -859,6 +859,28 @@ function bindSettings() {
 	document.querySelector("[data-tips-show]").addEventListener("click", () => tips.show());
 }
 
+// The PC takes every key, Tab included, so a visitor with a keyboard only could not leave it, and a screen that is a tab stop would stop the Tab order there.
+// Shift+Esc moves the keyboard between the page and the PC: on the screen it goes to the toolbar; anywhere else (outside a panel or the drawer) it goes to the screen.
+window.addEventListener(
+	"keydown",
+	(event) => {
+		if (event.key !== "Escape" || !event.shiftKey || event.ctrlKey || event.altKey || event.metaKey || stage.dataset.power !== "on") return;
+		const inStage = stage.contains(event.target);
+		if (!inStage && event.target instanceof Element && event.target.closest('dialog, [role="dialog"], input, textarea, select')) return;
+		event.preventDefault();
+		event.stopImmediatePropagation();
+		if (inStage) {
+			const stop = player.querySelector('[role="toolbar"] button[tabindex="0"]') || player.querySelector('[role="toolbar"] button:not([hidden])');
+			if (stop) stop.focus();
+			say("The keyboard is back on the page. Shift+Esc gives it to the PC again.");
+		} else {
+			stage.focus({ preventScroll: true });
+			say("The PC has the keyboard. Shift+Esc gives it back to the page.");
+		}
+	},
+	true,
+);
+
 // While the screen does not have the focus the guest does not get the keys: Enter or Space on a toolbar button, or Esc closing a panel, must not reach the PC.
 function guardKeyboard() {
 	stage.addEventListener("focusin", syncKeyboard);

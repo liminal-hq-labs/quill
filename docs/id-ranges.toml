@@ -821,3 +821,11 @@ last = 146
 owner = "WP-UNI-4 files (the QUILL32.EXE budget)"
 status = "in use"
 source = "docs/id-ranges.toml"
+
+[[block]]
+prefix = "SITE"
+first = 140
+last = 141
+owner = "Try pages UI accessibility pass (WP-SITE-UI-8)"
+status = "in use"
+source = "docs/plans/try-pages-ui.md"

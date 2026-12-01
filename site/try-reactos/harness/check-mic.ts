@@ -55,7 +55,7 @@ interface Opened {
 	sockets: string[];
 }
 
-async function open(flags: { fakeDevice: boolean; fakeUi: boolean }, secure = true): Promise<Opened> {
+async function open(flags: { fakeDevice: boolean; fakeUi: boolean }, secure = true, absent = false): Promise<Opened> {
 	const browser = isFirefox
 		? await firefox.launch({ headless: true, firefoxUserPrefs: { "media.navigator.streams.fake": flags.fakeDevice, "media.navigator.permission.disabled": flags.fakeUi } })
 		: await chromium.launch({
@@ -65,7 +65,7 @@ async function open(flags: { fakeDevice: boolean; fakeUi: boolean }, secure = tr
 			});
 	const context = await browser.newContext({ viewport: { width: 1280, height: 1000 }, serviceWorkers: "block" });
 	await context.addInitScript({ path: new URL("./inpage.js", import.meta.url).pathname });
-	await context.addInitScript((isSecure: boolean) => {
+	await context.addInitScript(([isSecure, noDevice]: [boolean, boolean]) => {
 		// Count the asks and keep every stream, so the check can see what was asked for and that every track ended.
 		(window as any).__asks = 0;
 		(window as any).__streams = [];
@@ -74,13 +74,15 @@ async function open(flags: { fakeDevice: boolean; fakeUi: boolean }, secure = tr
 			const real = md.getUserMedia.bind(md);
 			md.getUserMedia = async (c?: MediaStreamConstraints) => {
 				(window as any).__asks++;
+				// "No microphone" is faked here: on a machine with a real audio input the browser would find it, so the answer a machine with none gives is made by hand.
+				if (noDevice) throw new DOMException("Requested device not found", "NotFoundError");
 				const stream = await real(c);
 				(window as any).__streams.push(stream);
 				return stream;
 			};
 		}
 		if (!isSecure) Object.defineProperty(window, "isSecureContext", { value: false });
-	}, secure);
+	}, [secure, absent] as [boolean, boolean]);
 	const page = await context.newPage();
 	const requests: Opened["requests"] = [];
 	const sockets: string[] = [];
@@ -366,10 +368,9 @@ for (const [name, flags, secure, want] of [
 	["no microphone", { fakeDevice: false, fakeUi: true }, true, /No microphone|cannot give|could not be started/],
 	["insecure page", { fakeDevice: true, fakeUi: true }, false, /HTTPS/],
 ] as const) {
-	// Firefox on this machine finds a real (null) input even with its fake device off, so there is no "no microphone" to test there; its permission
-	// question stays open in headless mode instead of being refused, and the page says so.
-	if (isFirefox && name === "no microphone") continue;
-	const o = await open(flags, secure);
+	// The browser's own answer for a machine with no input depends on the machine (a real or null input device is found even with the fake device off,
+	// and Firefox leaves its permission question open in headless mode), so "no microphone" is the answer a machine with none gives, made in the page.
+	const o = await open(flags, secure, name === "no microphone");
 	try {
 		await o.page.goto(cold);
 		await o.page.waitForFunction("document.querySelector('[data-build]').textContent !== 'Build: loading'", null, { timeout: 15000 });

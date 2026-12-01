@@ -225,7 +225,10 @@
 			var css = document.createElement("link");
 			css.rel = "stylesheet";
 			css.href = "js-dos/js-dos.css?v=" + m.assets["js-dos.css"];
-			document.head.appendChild(css);
+			// The player's sheet carries a reset (Tailwind's preflight) that styles the whole document: links lose their colour and underline, headings their size.
+			// Placed before the page's own sheets, the page's rules win where the two meet, and the reset still applies inside the player.
+			var first = document.head.querySelector('link[rel="stylesheet"]');
+			document.head.insertBefore(css, first);
 			var script = document.createElement("script");
 			script.src = "js-dos/js-dos.js" + v;
 			script.onload = function () {
@@ -595,6 +598,8 @@
 								watchFrameSize();
 								chooseMode(mode);
 								show("running");
+								// Start has hidden itself; a focus the page lost (a keyboard visitor pressed Enter on it) comes to the screen, so the next Tab goes on from there. A focus the visitor put elsewhere stays.
+								if (!document.activeElement || document.activeElement === document.body) stage.focus({ preventScroll: true });
 								say("Running in " + MODE_NAMES[mode] + ". Select the screen to type.");
 							}
 						},
@@ -644,6 +649,27 @@
 			});
 		});
 	});
+	// The PC takes every key, Tab included, so a visitor with a keyboard only could not leave it. Shift+Esc moves the keyboard between the page and the PC:
+	// on the screen it goes to the toolbar; anywhere else (outside a panel or the drawer) it goes to the screen.
+	window.addEventListener(
+		"keydown",
+		function (event) {
+			if (event.key !== "Escape" || !event.shiftKey || event.ctrlKey || event.altKey || event.metaKey || player.getAttribute("data-state") !== "running") return;
+			var inStage = stage.contains(event.target);
+			if (!inStage && event.target instanceof Element && event.target.closest('dialog, [role="dialog"], input, textarea, select')) return;
+			event.preventDefault();
+			event.stopImmediatePropagation();
+			if (inStage) {
+				var stop = player.querySelector('[role="toolbar"] button[tabindex="0"]') || player.querySelector('[role="toolbar"] button:not([hidden])');
+				if (stop) stop.focus();
+				say("The keyboard is back on the page. Shift+Esc gives it to the PC again.");
+			} else {
+				stage.focus({ preventScroll: true });
+				say("The PC has the keyboard. Shift+Esc gives it back to the page.");
+			}
+		},
+		true,
+	);
 	speedInput.addEventListener("input", function () {
 		if (pointer) pointer.setSpeed(speedInput.value);
 	});
