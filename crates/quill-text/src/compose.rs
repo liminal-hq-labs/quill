@@ -44,6 +44,7 @@ pub(crate) fn valid(table: Seq<'_>) -> bool {
 	let whole = match table {
 		Seq::Words(_) => true,
 		Seq::Bytes(b) => b.len() % 4 == 0,
+		Seq::Far(_) => true,
 	};
 	whole && (1..table.len()).all(|i| table.get(i - 1) < table.get(i))
 }

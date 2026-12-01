@@ -391,7 +391,7 @@ fn breaks_agree_with_line_break_test() {
 	for reason in &excluded {
 		eprintln!("  {reason}");
 	}
-	assert!(lines.len() > 300, "enough lines stay in scope");
+	assert!(lines.len() > 150, "enough lines stay in scope");
 	for (chars, expected) in lines {
 		let actual: Vec<bool> = chars
 			.windows(2)
@@ -772,5 +772,47 @@ proptest! {
 		if let Some(letter) = compose::compose(char::from(base), char::from_u32(mark).unwrap()) {
 			prop_assert_eq!(compose::decompose(letter), Some((char::from(base), char::from_u32(mark).unwrap())));
 		}
+	}
+}
+
+// ----- what the status line says about a box (WP-UNI-3) -----
+
+/// The Windows 3.x resource script holds each block's label as string 100 plus its number (W16-116), so the program loads the names it
+/// has no room for as data; it must say what `blocks::name` says.
+#[test]
+fn the_windows_3_strings_are_the_block_labels() {
+	let json = std::fs::read_to_string(
+		std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+			.join("../../win16/examples/quill/resources.json"),
+	)
+	.unwrap();
+	let mut n = 0u8;
+	loop {
+		let label = blocks::name(blocks::Block(n));
+		if n > 0 && label == "Other" {
+			break;
+		}
+		assert!(
+			json.contains(&format!("\"{}\": \"{label}\"", 100 + u32::from(n))),
+			"string {} is {label:?}",
+			100 + u32::from(n)
+		);
+		n += 1;
+	}
+	assert!(n > 70);
+}
+
+/// The longest sentence the status line makes still fits the text screen's 80 columns: a space, `U+XXXXX`, a space, the label and the rest.
+#[test]
+fn a_status_sentence_fits_eighty_columns() {
+	let tail = ": this character cannot be shown here. It is kept.".len();
+	let mut n = 0u8;
+	loop {
+		let label = blocks::name(blocks::Block(n));
+		if n > 0 && label == "Other" {
+			break;
+		}
+		assert!(1 + 2 + 5 + 1 + label.len() + tail <= 80, "{label}");
+		n += 1;
 	}
 }

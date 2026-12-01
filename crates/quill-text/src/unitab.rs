@@ -32,6 +32,23 @@ pub(crate) enum Seq<'a> {
 	Words(&'a [u32]),
 	/// Four little-endian bytes a word.
 	Bytes(&'a [u8]),
+	/// Words a slice cannot reach: far memory on Windows 3.x, where a resource is read through the segment it was loaded in.
+	Far(&'a dyn Far),
+}
+
+/// A table whose words are read one at a time from somewhere a slice cannot reach.
+#[allow(clippy::len_without_is_empty)]
+pub trait Far {
+	/// The number of words.
+	fn len(&self) -> usize;
+	/// The word at `i`, or 0 past the end.
+	fn word(&self, i: usize) -> u32;
+}
+
+/// A copy of `assets/unicode/UNITAB.BIN` held somewhere a slice cannot reach.
+pub trait Blob {
+	/// The four little-endian bytes at `at`, or 0 past the end.
+	fn le32(&self, at: usize) -> u32;
 }
 
 impl Seq<'_> {
@@ -40,6 +57,7 @@ impl Seq<'_> {
 		match self {
 			Seq::Words(w) => w.len(),
 			Seq::Bytes(b) => b.len() / 4,
+			Seq::Far(f) => f.len(),
 		}
 	}
 
@@ -53,6 +71,7 @@ impl Seq<'_> {
 					.and_then(|four| <[u8; 4]>::try_from(four).ok())
 					.map_or(0, u32::from_le_bytes)
 			}
+			Seq::Far(f) => f.word(i),
 		}
 	}
 }
@@ -158,12 +177,86 @@ pub(crate) fn valid_ranges(table: Seq<'_>) -> bool {
 	let whole = match table {
 		Seq::Words(_) => true,
 		Seq::Bytes(b) => b.len() % 4 == 0,
+		Seq::Far(_) => true,
 	};
 	if !whole || table.len() == 0 || table.get(0) >> 8 != 0 {
 		return false;
 	}
 	(1..table.len()).all(|i| table.get(i - 1) >> 8 < table.get(i) >> 8)
 		&& table.get(table.len() - 1) >> 8 <= LAST
+}
+
+/// A question about one or two characters that the editor asks of whichever tables a build has (the built-in ones, or a blob in a
+/// resource): the answers are plain numbers so one hook serves them all.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Query {
+	/// The [`cluster::Class`] of a character, as its number.
+	Cluster(char),
+	/// The [`breaks::Brk`] class of a character, as its number.
+	Brk(char),
+	/// The Windows-1252 letter a base and a combining mark compose to, as its code point; 0 when there is none.
+	Compose(char, char),
+	/// The script flags of a character: bit 0 is a script drawn as placeholders (needs shaping or bidi), bit 1 draws nothing.
+	Script(char),
+	/// The [`blocks::Block`] of a character, as its number.
+	Block(char),
+}
+
+/// The built-in tables' answer to `q`. Only a build that has no resource to read them from links the tables through this.
+pub fn answer_builtin(q: Query) -> u32 {
+	match q {
+		Query::Cluster(c) => cluster::class(c) as u32,
+		Query::Brk(c) => breaks::brk(c) as u32,
+		Query::Compose(base, mark) => compose::compose(base, mark).map_or(0, u32::from),
+		Query::Script(c) => script::flags(c),
+		Query::Block(c) => u32::from(blocks::block(c).0),
+	}
+}
+
+/// `q` answered from a blob in the shape of `assets/unicode/UNITAB.BIN`, read through `blob`. A blob that is not one answers 0.
+pub fn answer_blob(blob: &dyn Blob, q: Query) -> u32 {
+	let (which, a, b) = match q {
+		Query::Cluster(c) => (0, c, '\0'),
+		Query::Brk(c) => (1, c, '\0'),
+		Query::Compose(base, mark) => (4, base, mark),
+		Query::Script(c) => (6, c, '\0'),
+		Query::Block(c) => (7, c, '\0'),
+	};
+	let entry = blob.le32(8 + 4 * which);
+	let section = Section {
+		blob,
+		start: (entry & 0xFFFF) as usize,
+		words: (entry >> 16) as usize / 4,
+	};
+	let table = Seq::Far(&section);
+	let cp = u32::from(a);
+	match which {
+		0 => cluster::class_in(table, cp) as u32,
+		1 => breaks::brk_in(table, cp) as u32,
+		4 => compose::compose_in(table, cp, u32::from(b)).map_or(0, u32::from),
+		6 => script::flags_in(table, cp),
+		_ => u32::from(blocks::block_in(table, cp).0),
+	}
+}
+
+/// One section of a [`Blob`] as a table.
+struct Section<'a> {
+	blob: &'a dyn Blob,
+	start: usize,
+	words: usize,
+}
+
+impl Far for Section<'_> {
+	fn len(&self) -> usize {
+		self.words
+	}
+
+	fn word(&self, i: usize) -> u32 {
+		if i >= self.words {
+			return 0;
+		}
+		self.blob.le32(self.start.saturating_add(4 * i))
+	}
 }
 
 impl Tables<'_> {
@@ -236,8 +329,8 @@ mod tests {
 	#[test]
 	fn tables_stay_within_their_budgets() {
 		let sizes = [
-			("cluster", 4 * cluster::RANGES.len(), 3_500),
-			("breaks", 4 * breaks::RANGES.len(), 3_400),
+			("cluster", 4 * cluster::RANGES.len(), 1_200),
+			("breaks", 4 * breaks::RANGES.len(), 2_600),
 			("word", 4 * word::RANGES.len(), 2_500),
 			("fold", 4 * fold::RUNS.len(), 1_600),
 			("compose", 4 * compose::LETTERS.len(), 240),

@@ -127,6 +127,7 @@ pub(crate) fn valid(table: Seq<'_>) -> bool {
 	let whole = match table {
 		Seq::Words(_) => true,
 		Seq::Bytes(b) => b.len() % 8 == 0,
+		Seq::Far(_) => true,
 	};
 	if !whole {
 		return false;
