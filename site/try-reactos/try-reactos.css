@@ -300,6 +300,15 @@ kbd {
 	}
 }
 
+/* The volume's percentage beside the slider (sound.js). */
+.qp-percent {
+	min-width: 2.6rem;
+	text-align: right;
+	font-variant-numeric: tabular-nums;
+	color: var(--text-muted);
+	font-size: 0.85rem;
+}
+
 /* kit: begin */
 .sound-badge {
 	font-weight: 700;
