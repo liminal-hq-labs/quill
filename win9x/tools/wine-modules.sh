@@ -10,8 +10,10 @@
 # dist/test/ into a work folder and runs MODHOST.EXE there with WINEDEBUG=+loaddll. MODHOST.EXE loads QUILLTST.DLL by full path
 # 200 times and checks the version handshake, the relocated copy (QUILLTSTR.DLL, linked at the program's own base), another build in a
 # release and a development policy, another interface major, a missing file, a file that is not a PE image, a Windows 3.x (NE) file and the
-# module's own checks of what it is handed. The run fails unless MODHOST.EXE exits 0 and Wine's `+loaddll` shows QUILLTSTR.DLL loaded
-# away from 0x400000. `--log FILE` keeps MODHOST.LOG there. Needs wine and Xvfb; exits 0 with a note when they are missing. Uses its own
+# module's own checks of what it is handed; then the picture module (WP-MOD-9): 200 cycles of QUILLPICT.DLL (QUILLPIC.DLL built with the
+# clean id) that decode the sample PNG through the row function and in slices, the copy linked at the program's own base (QUILLPICR.DLL) and
+# one from another build (QUILLPICB.DLL). The run fails unless MODHOST.EXE exits 0 and Wine's `+loaddll` shows QUILLTSTR.DLL loaded away
+# from 0x400000. `--log FILE` keeps MODHOST.LOG there. Needs wine and Xvfb; exits 0 with a note when they are missing. Uses its own
 # display (QUILL_MODULES_DISPLAY, default :186) and its own WINEPREFIX under ~/.cache, which is removed with the run unless
 # QUILL_KEEP_PREFIX is set. Local only.
 set -euo pipefail
@@ -28,8 +30,16 @@ fail() { echo "wine-modules: FAIL: $*" >&2; exit 1; }
 bash "$HERE/tools/check-dll.sh" "$HERE/dist/test/QUILLTST.DLL" 0x61F00000
 bash "$HERE/tools/check-dll.sh" "$HERE/dist/test/QUILLTSTR.DLL" 0x00400000
 for name in QUILLTSTB QUILLTSTD QUILLTSTM; do bash "$HERE/tools/check-dll.sh" "$HERE/dist/test/$name.DLL" 0x61F00000; done
+bash "$HERE/tools/check-dll.sh" "$HERE/dist/QUILLPIC.DLL" 0x61000000
+bash "$HERE/tools/check-dll.sh" "$HERE/dist/test/QUILLPICR.DLL" 0x00400000
+bash "$HERE/tools/check-dll.sh" "$HERE/dist/test/QUILLPICB.DLL" 0x61000000
+bash "$HERE/tools/check-dll.sh" "$HERE/dist/test/QUILLPICT.DLL" 0x61000000
 (
 	cd "$HERE"
+	for name in dist/QUILLPIC dist/test/QUILLPICR dist/test/QUILLPICB dist/test/QUILLPICT; do
+		bash tools/check-imports.sh "$name.DLL" mods/quillpic/imports.allow
+		bash tools/scan-pentium.sh "$name.DLL"
+	done
 	for name in QUILLTST QUILLTSTR QUILLTSTB QUILLTSTD QUILLTSTM; do
 		bash tools/check-imports.sh "dist/test/$name.DLL" mods/tst/imports.allow
 		bash tools/scan-pentium.sh "dist/test/$name.DLL"
@@ -54,7 +64,7 @@ Xvfb "$DISPLAY" -screen 0 640x480x24 > /dev/null 2>&1 &
 XPID=$!
 sleep 1
 [ -d "$WINEPREFIX/drive_c" ] || WINEDEBUG=-all wineboot --init > /dev/null 2>&1 || true
-cp "$HERE"/dist/test/QUILLTST*.DLL "$HERE/dist/test/MODHOST.EXE" "$WORK/"
+cp "$HERE"/dist/test/QUILLTST*.DLL "$HERE"/dist/test/QUILLPIC?.DLL "$HERE/dist/test/MODHOST.EXE" "$WORK/"
 code=0
 (cd "$WORK" && wine MODHOST.EXE > "$WORK/wine.log" 2>&1) || code=$?
 [ -f "$WORK/MODHOST.LOG" ] || fail "MODHOST.EXE wrote no MODHOST.LOG (exit $code)"

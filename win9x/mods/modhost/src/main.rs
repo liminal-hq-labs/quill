@@ -5,7 +5,9 @@
 
 //! The loader's test program. It expects the folder it runs from to hold `QUILLTST.DLL` and four variants of it (build.sh makes them):
 //! `QUILLTSTR.DLL` linked at the program's own base, `QUILLTSTB.DLL` from another build, `QUILLTSTD.DLL` from another development
-//! build, `QUILLTSTM.DLL` reporting another interface major. It exits 0 only if every check passes.
+//! build, `QUILLTSTM.DLL` reporting another interface major. When the folder also holds `QUILLPICT.DLL` (QUILLPIC.DLL built with the clean id, WP-MOD-9) it decodes the sample PNG
+//! through it 200 times, in both of the picture kind's shapes (a row function and slices), and checks `QUILLPICR.DLL` (linked at the
+//! program's own base) and `QUILLPICB.DLL` (from another build). It exits 0 only if every check passes.
 
 #![no_std]
 #![no_main]
@@ -162,6 +164,199 @@ fn draw(loaded: &Loaded, width: u16) -> Option<u32> {
 				.iter()
 				.fold(0u32, |sum, byte| sum.wrapping_mul(31).wrapping_add(u32::from(*byte))),
 		)
+	}
+}
+
+/// The sample picture (a 64 by 64 PNG) the module is asked to decode.
+static SAMPLE: &[u8] = include_bytes!("../../../../tests/docs/pic.png");
+/// The checksum of the rows the module's row function was given, and how many.
+static ROW_SUM: AtomicU32 = AtomicU32::new(0);
+static ROW_COUNT: AtomicU32 = AtomicU32::new(0);
+static ROW_ORDER_OK: AtomicU32 = AtomicU32::new(1);
+
+fn sum_bytes(mut sum: u32, bytes: &[u8]) -> u32 {
+	for byte in bytes {
+		sum = sum.wrapping_mul(31).wrapping_add(u32::from(*byte));
+	}
+	sum
+}
+
+/// What the module calls with each row it makes (a `stride` of 0, ABI minor 1).
+extern "C" fn on_row(index: u32, rgb: u32, len: u32) {
+	if index != ROW_COUNT.load(Relaxed) {
+		ROW_ORDER_OK.store(0, Relaxed);
+	}
+	ROW_COUNT.fetch_add(1, Relaxed);
+	// SAFETY: the module passes `len` readable bytes for the length of the call.
+	let rgb = unsafe { core::slice::from_raw_parts(rgb as usize as *const u8, len as usize) };
+	ROW_SUM.store(sum_bytes(ROW_SUM.load(Relaxed), rgb), Relaxed);
+}
+
+static mut PIXELS: [u8; 32 * 32 * 3] = [0; 32 * 32 * 3];
+
+/// Decodes `SAMPLE` through a loaded picture module at 32 by 32 pixels, once with the row function and once in slices, and answers the
+/// checksum of the row function's rows if both shapes gave the same bytes and every row came in order.
+fn decode_sample(loaded: &Loaded) -> Option<u32> {
+	if (loaded.table_len as usize) < core::mem::size_of::<PicTableV1>() {
+		return None;
+	}
+	// SAFETY: the module said the table at this flat address is `table_len` bytes of a PicTableV1, which it keeps until it is freed.
+	unsafe {
+		let table = &*(loaded.table as usize as *const PicTableV1);
+		let (open, rows, close) = (table.open?, table.rows?, table.close?);
+		let chunk = Chunk {
+			addr: SAMPLE.as_ptr() as usize as u32,
+			len: SAMPLE.len() as u32,
+		};
+		let list = ChunkList {
+			count: 1,
+			pad: 0,
+			chunks: &chunk as *const Chunk as usize as u32,
+		};
+		let mut answer = PicOpen::default();
+		let mut open_it = || {
+			open(
+				1,
+				1,
+				&list as *const ChunkList as usize as u32,
+				&mut answer as *mut PicOpen as usize as u32,
+			)
+		};
+		// The row function.
+		if open_it() != QS_OK {
+			return None;
+		}
+		ROW_SUM.store(0, Relaxed);
+		ROW_COUNT.store(0, Relaxed);
+		ROW_ORDER_OK.store(1, Relaxed);
+		let mut call = PicRows {
+			dst: on_row as *const () as usize as u32,
+			stride: 0,
+			shown_width: 32,
+			rows: 32,
+			done: 0,
+			shown_height: 32,
+			palette: 0,
+		};
+		let status = rows(&mut call as *mut PicRows as usize as u32);
+		close();
+		if status != QS_OK || call.done != 1 || ROW_COUNT.load(Relaxed) != 32 || ROW_ORDER_OK.load(Relaxed) != 1 {
+			return None;
+		}
+		let streamed = ROW_SUM.load(Relaxed);
+		// Slices: every row in one call.
+		if open_it() != QS_OK {
+			return None;
+		}
+		let pixels = &mut *core::ptr::addr_of_mut!(PIXELS);
+		pixels.fill(0);
+		let mut call = PicRows {
+			dst: pixels.as_mut_ptr() as usize as u32,
+			stride: 32 * 3,
+			shown_width: 32,
+			rows: 32,
+			done: 0,
+			shown_height: 32,
+			palette: 0,
+		};
+		let status = rows(&mut call as *mut PicRows as usize as u32);
+		close();
+		if status != QS_OK || call.done != 1 || call.rows != 32 {
+			return None;
+		}
+		(sum_bytes(0, pixels) == streamed).then_some(streamed)
+	}
+}
+
+/// The picture module's checks, when `QUILLPIC.DLL` is in the folder.
+fn pictures() {
+	if module::load_file(b"QUILLPICT.DLL", KIND_PIC, OWN).map(module::free).is_err() {
+		note(format_args!("note: no QUILLPICT.DLL beside this program; the picture module is not checked"));
+		return;
+	}
+	let mut reference = 0u32;
+	match load(b"QUILLPICT.DLL", OWN) {
+		Ok(loaded) => {
+			check("QUILLPICT.DLL is accepted in a release build", true);
+			check(
+				"it reports the picture kind, the program's build and no newer minor",
+				loaded.info.kind == KIND_PIC
+					&& loaded.info.build_id == OWN
+					&& !loaded.accepted.other_build
+					&& !loaded.accepted.newer_minor
+					&& loaded.table_len as usize == core::mem::size_of::<PicTableV1>(),
+			);
+			check(
+				"it answers ABI minor 1 or later",
+				loaded.info.abi_minor >= 1,
+			);
+			if let Some(sum) = decode_sample(&loaded) {
+				reference = sum;
+			}
+			check("it decodes the sample PNG in both shapes, with the same bytes", reference != 0);
+			check("FreeLibrary unmaps it", {
+				module::free(loaded);
+				!is_mapped(b"QUILLPICT.DLL\0")
+			});
+		}
+		Err(_) => check("QUILLPICT.DLL is accepted in a release build", false),
+	}
+	let mut cycles = 0;
+	let mut same = true;
+	for _ in 0..200 {
+		let Ok(loaded) = module::load_file(b"QUILLPICT.DLL", KIND_PIC, OWN) else {
+			break;
+		};
+		same &= decode_sample(&loaded) == Some(reference);
+		module::free(loaded);
+		cycles += 1;
+	}
+	check("200 load, decode and free cycles of the picture module", cycles == 200);
+	check("every cycle gives the same checksum", same && reference != 0);
+	check("the picture module is gone after the cycles", !is_mapped(b"QUILLPICT.DLL\0"));
+	if let Ok(loaded) = load(b"QUILLPICR.DLL", OWN) {
+		let preferred = preferred_base(loaded.handle);
+		check("the relocated QUILLPIC copy asks for the program's own base", preferred == 0x0040_0000);
+		check("it loaded elsewhere, so its relocations were applied", loaded.handle != preferred as usize);
+		check("and it decodes the same picture", decode_sample(&loaded) == Some(reference));
+		module::free(loaded);
+	} else {
+		check("the relocated QUILLPIC copy is accepted", false);
+	}
+	expect_refused(b"QUILLPICB.DLL", OWN, QS_VERSION, "a picture module from another build is QS_VERSION");
+	check("and the module is freed", !is_mapped(b"QUILLPICB.DLL\0"));
+	// The module's own checks of what a caller hands it.
+	if let Ok(loaded) = load(b"QUILLPICT.DLL", OWN) {
+		// SAFETY: the table is the module's, `table_len` bytes of a PicTableV1.
+		unsafe {
+			let table = &*(loaded.table as usize as *const PicTableV1);
+			if let (Some(open), Some(rows), Some(close)) = (table.open, table.rows, table.close) {
+				check("rows with no picture open is QS_CORRUPT", rows(0) == QS_CORRUPT);
+				check("open(null list) is QS_CORRUPT", open(1, 1, 0, 0) == QS_CORRUPT);
+				let junk = [0x89u8, b'P', b'N', b'G', 13, 10, 26, 10, 0, 0];
+				let chunk = Chunk {
+					addr: junk.as_ptr() as usize as u32,
+					len: junk.len() as u32,
+				};
+				let list = ChunkList {
+					count: 1,
+					pad: 0,
+					chunks: &chunk as *const Chunk as usize as u32,
+				};
+				let mut answer = PicOpen::default();
+				let at = |answer: &mut PicOpen| answer as *mut PicOpen as usize as u32;
+				check(
+					"a damaged PNG is refused by open",
+					open(1, 1, &list as *const ChunkList as usize as u32, at(&mut answer)) != QS_OK,
+				);
+				check(
+					"a kind that is not PNG is QS_UNSUPPORTED",
+					open(1, 0, &list as *const ChunkList as usize as u32, at(&mut answer)) == QS_UNSUPPORTED,
+				);
+				check("close with nothing open is QS_OK", close() == QS_OK);
+			}
+		}
+		module::free(loaded);
 	}
 }
 
@@ -375,6 +570,7 @@ fn run() {
 
 	// The module's own checks of what a caller hands it.
 	exports();
+	pictures();
 }
 
 type Call = unsafe extern "C" fn(u32) -> Status;

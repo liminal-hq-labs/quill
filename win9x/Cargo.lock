@@ -144,6 +144,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "quill-mod-pic"
+version = "0.0.0"
+dependencies = [
+ "quill-modabi",
+ "quill-modpic",
+ "quill-w32rt",
+]
+
+[[package]]
 name = "quill-mod-tst"
 version = "0.0.0"
 dependencies = [
@@ -162,6 +171,16 @@ dependencies = [
  "quill-modabi",
  "quill-pdf",
  "quill-pdfdoc",
+]
+
+[[package]]
+name = "quill-modpic"
+version = "0.0.0"
+dependencies = [
+ "quill-formats",
+ "quill-image",
+ "quill-inflate",
+ "quill-modabi",
 ]
 
 [[package]]

@@ -34,6 +34,10 @@ use quill_modabi::{Status, QS_CORRUPT, QS_MORE, QS_OK, QS_TOO_LARGE, QS_UNSUPPOR
 
 pub use quill_inflate::WINDOW;
 
+/// The module's calls over flat addresses (DOS and Windows 95, where a pointer is 32 bits).
+#[cfg(target_pointer_width = "32")]
+pub mod flat;
+
 /// The picture container id of PNG, as `quill-picture` (and the document's picture table) number it. Kind 0 is BMP, which is never
 /// decoded here.
 pub const KIND_PNG: u16 = 1;

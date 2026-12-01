@@ -79,9 +79,20 @@ cp "$target/win9x/release/quillpdf.dll" dist/test/QUILLPDFB.DLL
 # QUILLPDF.DLL linked at the program's own base (0x00400000, always taken, so the loader must relocate it), for wine-pdf.sh (never staged).
 QUILLPDF_BASE=0x00400000 QUILLPDF_MAP=QUILLPDFR.MAP cargo build --release --locked -p quill-mod-pdf
 cp "$target/win9x/release/quillpdf.dll" dist/test/QUILLPDFR.DLL
-# The module that is staged is built last, so the next build starts from the same artefact.
+# QUILLPIC.DLL (WP-MOD-9): from another build (the shell's refusal, the same grey box as a missing file), and linked at the program's own
+# base so the loader must relocate it. Neither is staged.
+QUILL_BUILD_ID="$other" QUILLPIC_MAP=QUILLPICB.MAP cargo build --release --locked -p quill-mod-pic
+cp "$target/win9x/release/quillpic.dll" dist/test/QUILLPICB.DLL
+QUILL_BUILD_ID="$clean" QUILLPIC_BASE=0x00400000 QUILLPIC_MAP=QUILLPICR.MAP cargo build --release --locked -p quill-mod-pic
+cp "$target/win9x/release/quillpic.dll" dist/test/QUILLPICR.DLL
+# The same module with the clean id whatever the tree is, so MODHOST.EXE (which carries the clean id) can cycle it.
+QUILL_BUILD_ID="$clean" QUILLPIC_MAP=QUILLPICT.MAP cargo build --release --locked -p quill-mod-pic
+cp "$target/win9x/release/quillpic.dll" dist/test/QUILLPICT.DLL
+# The modules that are staged are built last, so the next build starts from the same artefacts.
 cargo build --release --locked -p quill-mod-pdf
 cp "$target/win9x/release/quillpdf.dll" dist/QUILLPDF.DLL
+cargo build --release --locked -p quill-mod-pic
+cp "$target/win9x/release/quillpic.dll" dist/QUILLPIC.DLL
 env QUILL_BUILD_ID="$clean" QUILLTST_MAP=QUILLTSTM.MAP cargo build --release --locked -p quill-mod-tst --features wrong-major
 cp "$target/win9x/release/quilltst.dll" dist/test/QUILLTSTM.DLL
 QUILL_BUILD_ID="$clean" cargo build --release --locked -p quill-mod-host
