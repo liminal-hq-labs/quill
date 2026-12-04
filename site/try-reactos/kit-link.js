@@ -9,7 +9,7 @@
 // SPDX-License-Identifier: Apache-2.0 OR MIT
 
 // The ?v= is the first 8 hex of the module's SHA-256; tools/stamp-web.py keeps it current (SITE-14).
-import { hasChannel, hasFeature, hostFields, logLevelFields, parseCaps, parseDevices, parseLogLine, parseMixer, parsePlayed, parsePowerEnding, parseSysInfo, parseWatch, playFields, powerRequest, setFields, statsFields, SYS_GET } from "./vendor/v86-host-link/host-link.js?v=0d03ac0f";
+import { hasChannel, hasFeature, hostFields, logLevelFields, parseCaps, parseDevices, parseLogLine, parseMixer, parsePlayed, parsePowerEnding, parseSysInfo, parseWatch, playFields, powerRequest, setFields, statsFields, SYS_GET } from "./vendor/v86-host-link/host-link.js?v=b9f72be6";
 import { T, HELLO_WAIT_MS, hostMic, codecWrite, createLogBuffer, createPoller, createStep, describePc, driveText, fill, hostOutput, mixerMessage, shutdownReason, sliderMoved, speakerVolume, switchBoard, switchedOff, switchedOn, systemLines, unmuteRequest, GROUPS } from "./kit-rules.js?v=42397266";
 
 const KIT_ISO = new URL("./vendor/v86-host-link/kit/hostlink-kit.iso", import.meta.url);
