@@ -1,5 +1,5 @@
-# Publishes the product page in site/ to GitHub Pages when a change to it reaches main, or when run by hand. The site is
-# static, so the build job checks its links (the outside ones too) and uploads the folder; the deploy job publishes it.
+# Builds the product page in site/ when a change to it reaches main (or a pull request touches it), and publishes it to GitHub Pages only when run by
+# hand (SITE-144). The site is static, so the build job checks its links (the outside ones too) and uploads the folder; the deploy job publishes it.
 # The site is served at http://labs.liminalhq.ca/quill/ (the organization's custom domain).
 #
 # (c) Copyright 2026 Liminal HQ, Scott Morris
@@ -21,6 +21,23 @@ on:
       - 'site/**'
       - '.github/workflows/pages.yml'
       # What the Try Quill disk is built from.
+      - 'scripts/build-try.sh'
+      - 'scripts/stamp-try.py'
+      - 'scripts/make-freedos-image.py'
+      - 'scripts/try-disk/**'
+      - 'scripts/try-dosbox.conf'
+      - 'dos/**'
+      - 'crates/**'
+      - 'dict/**'
+      - 'tests/docs/**'
+      - 'assets/fonts/**'
+      - 'Cargo.lock'
+      - 'rust-toolchain.toml'
+  # A pull request builds and checks the site but never deploys.
+  pull_request:
+    paths:
+      - 'site/**'
+      - '.github/workflows/pages.yml'
       - 'scripts/build-try.sh'
       - 'scripts/stamp-try.py'
       - 'scripts/make-freedos-image.py'
@@ -58,6 +75,10 @@ jobs:
         with:
           persist-credentials: false
 
+      # build-try.sh reads the commit for the build id, and the checkout is owned by another user inside the image.
+      - name: Trust the workspace
+        run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
+
       # Builds QUILLDOS.EXE, the graphics-mode fonts and the dictionary, fetches FreeDOS 1.3 (checked against a pinned SHA-256 sum)
       # and writes the hashed bundle and the manifest. The folder is built from scratch, so it holds only what the manifest names.
       - name: Build the Try Quill disk
@@ -75,6 +96,8 @@ jobs:
   deploy:
     name: Deploy to GitHub Pages
     needs: build
+    # Publishing is by hand until the owner approves the site going live (SITE-144): a push or a pull request stops after the build.
+    if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions:
