@@ -1,8 +1,12 @@
-// The optional modules of QUILL32.EXE: finding, loading, remembering and freeing QUILLPDF.DLL (W9X-131, W9X-136, INS-26).
+// The optional modules of QUILL32.EXE: finding, loading, remembering and freeing QUILLPIC.DLL and QUILLPDF.DLL (W9X-131, W9X-136, INS-26).
 //
 // (c) Copyright 2026 Liminal HQ, Scott Morris
 // SPDX-License-Identifier: Apache-2.0 OR MIT
 
+//! `QUILLPIC.DLL` decodes the PNG pictures the program no longer carries (WP-MOD-9): [`install`] puts it behind `quill_picture::modular` at
+//! start, and the first PNG that is drawn, printed or written to a PDF loads it. Without it (or from another build) every PNG is the
+//! grey box and the status line says why once a session (CORE-93, section 19.7 of docs/plans/modules.md). Plain BMP never needs it.
+//!
 //! `QUILLPDF.DLL` sits beside the program as the one file of the `pdf32` component. Nothing loads it until Print to PDF (or `/PDF OUT`)
 //! asks for it; whether the file is there at all is checked when the menu is built, so the item can be greyed without loading anything.
 //!
@@ -10,12 +14,18 @@
 //! remembered for the session, since the file will not change under a running program; a missing file or too little memory is tried
 //! again at the next command that needs the module. The module is freed before the process ends.
 
+use alloc::vec::Vec;
 #[cfg(feature = "module-log")]
 use core::fmt::Write;
 use core::mem::size_of;
 use core::ptr::{null, null_mut};
 
-use quill_modabi::{PdfTableV1, Status, KIND_PDF, QS_CORRUPT, QS_MISSING, QS_NOMEMORY, QS_OK, QS_UNSUPPORTED, QS_VERSION};
+use quill_formats::io::Source;
+use quill_image::ImageError;
+use quill_modabi::{
+	Chunk, ChunkList, PdfTableV1, PicOpen, PicRows, PicTableV1, Status, KIND_PDF, KIND_PIC, QS_CORRUPT, QS_MISSING, QS_NOMEMORY,
+	QS_OK, QS_TOO_LARGE, QS_UNSUPPORTED, QS_VERSION,
+};
 use quill_modpdf::host::{Ops, Remote};
 use quill_w32rt::module::{self, Loaded};
 
@@ -23,6 +33,9 @@ use crate::sys::*;
 
 /// This build's id, as the program and every module are given it by `win9x/build.sh`.
 const BUILD: u32 = quill_w32rt::build_id!();
+
+/// The file name of the picture module, without its zero.
+const PIC_FILE: &[u8] = b"QUILLPIC.DLL";
 
 /// The file name of the PDF module, with its zero.
 const PDF_FILE: &[u8] = b"QUILLPDF.DLL\0";
@@ -143,6 +156,9 @@ pub fn pdf_table() -> Result<PdfTableV1, Status> {
 
 /// Frees the modules the program loaded. Called before the process ends, so that `DLL_PROCESS_DETACH` runs in a sane process.
 pub fn free_all() {
+	if let Pic::Ready(loaded, _) = core::mem::replace(pic(), Pic::Untried) {
+		module::free(loaded);
+	}
 	if let Pdf::Ready(loaded, _) = core::mem::replace(pdf(), Pdf::Untried) {
 		module::free(loaded);
 	}
@@ -194,6 +210,195 @@ impl Ops for TableOps {
 	fn close(&mut self) -> Status {
 		// SAFETY: as above.
 		self.0.close.map_or(QS_CORRUPT, |f| unsafe { f() })
+	}
+}
+
+// ---- the picture module ----------------------------------------------------------------------------------------------------------
+
+/// What the program knows of the picture module.
+enum Pic {
+	/// Not asked for yet, or asked for and not found: the next picture looks again (`QS_MISSING`, `QS_NOMEMORY`).
+	Untried,
+	/// Loaded, checked and started; its table, copied out.
+	Ready(Loaded, PicTableV1),
+	/// Refused for good this session: another build, another interface, or a table that is not whole.
+	Refused(Status),
+}
+
+static mut PIC: Pic = Pic::Untried;
+/// Why a picture was refused for want of the module, until the person has been told.
+static mut UNSAID: Option<Status> = None;
+/// The person has been told, so it is said once a session.
+static mut TOLD: bool = false;
+/// The row function of the picture being drawn: the closure `decode` keeps for the length of one `rows` call.
+static mut EMIT: Option<*mut (dyn FnMut(u32, &[u8]) + 'static)> = None;
+
+#[allow(static_mut_refs)]
+fn pic() -> &'static mut Pic {
+	// SAFETY: the shell is one thread, and the module calls back only the row function.
+	unsafe { &mut PIC }
+}
+
+/// Puts the module-backed decoder in place of the PNG decoder this program does not carry. Called once at start, before anything draws.
+pub fn install() {
+	quill_picture::modular::install(decode);
+}
+
+/// What the status line says once, after a picture was refused for want of its module, if it has not been said yet.
+pub fn take_notice() -> Option<&'static str> {
+	// SAFETY: one thread.
+	unsafe {
+		let why = (*core::ptr::addr_of_mut!(UNSAID)).take()?;
+		TOLD = true;
+		Some(if why == QS_NOMEMORY {
+			"This picture needs QUILLPIC.DLL, which could not load: not enough memory."
+		} else {
+			"This picture needs QUILLPIC.DLL, which is missing or from another build of Quill. Run Setup again to repair Quill."
+		})
+	}
+}
+
+/// The picture module's table, loading it first when this is the first picture. Err is the status of the refusal.
+fn pic_table() -> Result<PicTableV1, Status> {
+	match pic() {
+		Pic::Ready(_, table) => return Ok(*table),
+		Pic::Refused(why) => return Err(*why),
+		Pic::Untried => {}
+	}
+	let result = module::load(KIND_PIC, BUILD);
+	log(PIC_FILE, &result);
+	let loaded = match result {
+		Ok(loaded) => loaded,
+		Err(failure) => {
+			if matches!(failure.status, QS_VERSION | QS_CORRUPT | QS_UNSUPPORTED) {
+				*pic() = Pic::Refused(failure.status);
+			}
+			return Err(failure.status);
+		}
+	};
+	// The table must hold every entry this version of the program calls.
+	let whole = loaded.table_len as usize >= size_of::<PicTableV1>();
+	// SAFETY: the module left `table_len` bytes at `table`, which the check above says cover a whole table.
+	let table = if whole {
+		unsafe { core::ptr::read(loaded.table as usize as *const PicTableV1) }
+	} else {
+		PicTableV1::default()
+	};
+	if !(whole && table.open.is_some() && table.rows.is_some() && table.close.is_some()) {
+		module::free(loaded);
+		*pic() = Pic::Refused(QS_VERSION);
+		return Err(QS_VERSION);
+	}
+	*pic() = Pic::Ready(loaded, table);
+	Ok(table)
+}
+
+fn image_error(status: Status) -> ImageError {
+	match status {
+		QS_UNSUPPORTED => ImageError::Unsupported,
+		QS_TOO_LARGE => ImageError::TooLarge,
+		_ => ImageError::BadFile,
+	}
+}
+
+/// The module calls this with each row of the picture as it is made (ABI minor 1: a `stride` of 0 gives `dst` as a row function).
+extern "C" fn row(index: u32, rgb: u32, len: u32) {
+	// SAFETY: `EMIT` is the closure `decode` stored for the length of its `rows` call, and the module passes `len` readable bytes.
+	unsafe {
+		if let Some(emit) = *core::ptr::addr_of!(EMIT) {
+			(*emit)(index, core::slice::from_raw_parts(rgb as usize as *const u8, len as usize));
+		}
+	}
+}
+
+/// `quill_picture::modular::Hook`: the picture's bytes are read into memory (the module reads chunks of memory), the module decodes them
+/// scaled to the shown size, and each row goes to `emit` as the module makes it.
+fn decode(
+	kind: u16,
+	source: &mut dyn Source,
+	_src_h: u32,
+	out_w: usize,
+	out_h: u32,
+	_window: &mut [u8; quill_picture::WINDOW],
+	emit: &mut dyn FnMut(u32, &[u8]),
+) -> Result<(), ImageError> {
+	if out_w > usize::from(u16::MAX) || out_h > u32::from(u16::MAX) {
+		return Err(ImageError::TooLarge);
+	}
+	let table = match pic_table() {
+		Ok(table) => table,
+		Err(why) => {
+			// SAFETY: one thread.
+			unsafe {
+				if !TOLD {
+					*core::ptr::addr_of_mut!(UNSAID) = Some(why);
+				}
+			}
+			return Err(ImageError::Unsupported);
+		}
+	};
+	let (Some(open), Some(rows), Some(close)) = (table.open, table.rows, table.close) else {
+		return Err(ImageError::Unsupported);
+	};
+	let mut bytes: Vec<u8> = Vec::new();
+	loop {
+		bytes.try_reserve(4096).map_err(|_| ImageError::TooLarge)?;
+		let at = bytes.len();
+		bytes.resize(at + 4096, 0);
+		let n = source.read(bytes.get_mut(at..).unwrap_or(&mut []));
+		bytes.truncate(at + n);
+		if n == 0 {
+			break;
+		}
+	}
+	let chunk = Chunk {
+		addr: bytes.as_ptr() as usize as u32,
+		len: bytes.len() as u32,
+	};
+	let list = ChunkList {
+		count: 1,
+		pad: 0,
+		chunks: &chunk as *const Chunk as usize as u32,
+	};
+	let mut opened = PicOpen {
+		kind,
+		..PicOpen::default()
+	};
+	let mut call = PicRows {
+		dst: row as *const () as usize as u32,
+		stride: 0,
+		shown_width: out_w as u16,
+		rows: out_h as u16,
+		done: 0,
+		shown_height: out_h as u16,
+		palette: 0,
+	};
+	// SAFETY: the entries are the module's, checked present; every block passed is a live local or `bytes`, and the module keeps none past
+	// `close`. `emit` lives until `rows` returns and is cleared before then.
+	let status = unsafe {
+		let status = open(
+			0,
+			kind,
+			&list as *const ChunkList as usize as u32,
+			&mut opened as *mut PicOpen as usize as u32,
+		);
+		if status != QS_OK {
+			status
+		} else {
+			EMIT = Some(core::mem::transmute::<
+				&mut dyn FnMut(u32, &[u8]),
+				*mut (dyn FnMut(u32, &[u8]) + 'static),
+			>(emit));
+			let done = rows(&mut call as *mut PicRows as usize as u32);
+			EMIT = None;
+			close();
+			done
+		}
+	};
+	if status == QS_OK {
+		Ok(())
+	} else {
+		Err(image_error(status))
 	}
 }
 

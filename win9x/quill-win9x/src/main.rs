@@ -1901,6 +1901,11 @@ unsafe fn paint(hwnd: Handle) {
 		None => paint_into(hwnd, wdc, sh, damage),
 	}
 	EndPaint(hwnd, ps.as_ptr());
+	// A picture refused for want of its module is said once, on the status line, after the frame that tried it.
+	if let Some(notice) = modules::take_notice() {
+		sh.app.set_message(notice);
+		ui::status_update(hwnd, sh);
+	}
 	#[cfg(feature = "bench")]
 	bench::paint_end(sh, t_paint);
 }
@@ -2174,6 +2179,8 @@ fn args() -> Vec<Vec<u8>> {
 
 #[no_mangle]
 pub extern "C" fn start() -> ! {
+	// The program carries no PNG decoder: QUILLPIC.DLL has it, and loads when the first picture is drawn (WP-MOD-9).
+	modules::install();
 	let argv = args();
 	let mut store = HeapStore::new();
 	// SAFETY: the screen's device context lives for the whole process and is only used from this thread.

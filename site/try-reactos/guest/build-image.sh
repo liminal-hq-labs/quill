@@ -34,13 +34,13 @@ for n in 1 2 3; do "$HERE/trim.sh" "$OUT" "$HERE/trim-list-$n.txt" "$VMDIR/trim$
 echo "3. put Quill, the demo documents and the wallpaper on the disk, and the two desktop shortcuts"
 if [ -d "$QISO" ]; then
 	cp "$QISO/QUILL.EXE" "$QISO/QUILL32.EXE" "$VMDIR/stage/"
-	for opt in QUILLDOS.EXE QUILL.HLP QUILLPDF.DLL; do [ ! -f "$QISO/$opt" ] || cp "$QISO/$opt" "$VMDIR/stage/"; done
+	for opt in QUILLDOS.EXE QUILL.HLP QUILLPIC.DLL QUILLPDF.DLL; do [ ! -f "$QISO/$opt" ] || cp "$QISO/$opt" "$VMDIR/stage/"; done
 else
 	xorriso -osirrox on -indev "$QISO" -extract /QUILL.EXE "$VMDIR/stage/QUILL.EXE" -extract /QUILL32.EXE "$VMDIR/stage/QUILL32.EXE" >/dev/null 2>&1
 fi
 chmod u+w "$VMDIR/stage/QUILL.EXE" "$VMDIR/stage/QUILL32.EXE"
 mmd -i "$D" ::/Quill
-for f in "$VMDIR/stage/QUILL.EXE" "$VMDIR/stage/QUILL32.EXE" "$DEMO/DEMO.QLD" "$DEMO/DEMO.RTF" "$DEMO/DEMO16.QLD" "$DEMO/DEMO16.RTF" "$VMDIR/stage/QUILLDOS.EXE" "$VMDIR/stage/QUILLPDF.DLL" "$HERE/../demo/QUILL.HLP"; do
+for f in "$VMDIR/stage/QUILL.EXE" "$VMDIR/stage/QUILL32.EXE" "$DEMO/DEMO.QLD" "$DEMO/DEMO.RTF" "$DEMO/DEMO16.QLD" "$DEMO/DEMO16.RTF" "$VMDIR/stage/QUILLDOS.EXE" "$VMDIR/stage/QUILLPIC.DLL" "$VMDIR/stage/QUILLPDF.DLL" "$HERE/../demo/QUILL.HLP"; do
 	[ -f "$f" ] && mcopy -o -i "$D" "$f" "::/Quill/$(basename "$f")"
 done
 # A QUILL.HLP built with the executables replaces the committed demo copy.

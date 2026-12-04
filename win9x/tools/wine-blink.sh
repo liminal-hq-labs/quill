@@ -15,6 +15,7 @@
 # Needs wine, Xvfb, xdotool and ImageMagick; exits 0 with a note when they are missing. Uses its own display (QUILL_BLINK_DISPLAY,
 # default :178) and a WINEPREFIX of its own under the cache directory. Local only: Wine paces it.
 set -euo pipefail
+. "$(dirname "${BASH_SOURCE[0]}")/lib-dist.sh"
 HERE="$(cd "$(dirname "$0")/.." && pwd)"
 SHOTS=""
 if [ "${1:-}" = "--shots" ]; then SHOTS="$(mkdir -p "$2" && cd "$2" && pwd)"; fi
@@ -64,6 +65,7 @@ sleep 2
 # Starts a fresh QUILL32.EXE with the environment given, clicks the page and types.
 start() {
 	cp "$HERE/dist/QUILL32.EXE" "$WORK/QUILL32.EXE"
+	copy_modules "$WORK"
 	(cd "$WORK" && env "$@" wine QUILL32.EXE > /dev/null 2>&1) &
 	WPID=$!
 	# Until the window is on the screen (the first start in a new prefix takes a while).

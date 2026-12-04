@@ -11,6 +11,7 @@
 # `xdotool search --name` for the dialog's window by title. A dialog drawn in text cells would not be a window and the search would
 # find nothing (D86). One screenshot per dialog is left in $DIALOG_SHOTS (default: a scratch directory).
 set -euo pipefail
+. "$(dirname "${BASH_SOURCE[0]}")/lib-dist.sh"
 # The caret stays solid so that screenshots are stable (`[Quill] Blink`, win9x/tools/wine-blink.sh).
 export QUILL_NO_BLINK=1
 cd "$(dirname "$0")/../.."
@@ -26,6 +27,7 @@ work="$(mktemp -d "${TMPDIR:-/tmp}/quill-dialogs.XXXXXX")"
 shots="${DIALOG_SHOTS:-$work}"
 mkdir -p "$shots"
 cp "$exe" "$work/QUILL32.EXE"
+copy_modules "$work"
 cp tests/docs/letter.rtf "$work/LETTER.RTF"
 # The Spelling dialog needs a dictionary beside the program.
 cargo run -q -p quill-dict -- "$work/dic" > /dev/null

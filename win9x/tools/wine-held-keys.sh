@@ -12,6 +12,7 @@
 # Needs wine, Xvfb, xdotool and ImageMagick; exits 0 with a note when they are missing. Own display (QUILL_HELD_DISPLAY, default :176)
 # and a WINEPREFIX of its own under the cache directory. Local only: Wine paces it.
 set -euo pipefail
+. "$(dirname "${BASH_SOURCE[0]}")/lib-dist.sh"
 export QUILL_NO_BLINK=1
 HERE="$(cd "$(dirname "$0")/.." && pwd)"
 SHOTS=""
@@ -69,6 +70,7 @@ Xvfb "$DISPLAY" -screen 0 640x480x24 > /dev/null 2>&1 &
 XPID=$!
 sleep 2
 cp "$EXE" "$WORK/QUILL32.EXE"
+copy_modules "$WORK"
 (cd "$WORK" && wine QUILL32.EXE > /dev/null 2>&1) &
 WPID=$!
 for _ in $(seq 1 40); do

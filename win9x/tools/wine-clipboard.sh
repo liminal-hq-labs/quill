@@ -15,6 +15,7 @@
 # wine, Xvfb, xdotool, ImageMagick and cargo (with the toolchain of win9x/build.sh); exits 0 with a note when they are missing. Uses its
 # own display (QUILL_CLIPBOARD_DISPLAY, default :186) and a WINEPREFIX of its own under the cache directory. Local only: Wine paces it.
 set -euo pipefail
+. "$(dirname "${BASH_SOURCE[0]}")/lib-dist.sh"
 # The caret stays solid so that screenshots are stable (`[Quill] Blink`, win9x/tools/wine-blink.sh).
 export QUILL_NO_BLINK=1
 HERE="$(cd "$(dirname "$0")/.." && pwd)"
@@ -52,6 +53,7 @@ differ() { compare -metric AE "$WORK/$1.png" "$WORK/$2.png" null: 2>&1 | cut -d'
 TARGET="${CARGO_TARGET_DIR:-$HERE/target}"
 cp "$TARGET/win9x/release/clipcheck.exe" "$WORK/CLIPCHECK.EXE"
 cp "$HERE/dist/QUILL32.EXE" "$WORK/QUILL32.EXE"
+copy_modules "$WORK"
 cp "$ROOT/tests/docs/pic.bmp" "$WORK/PIC.BMP"
 cd "$WORK"
 # The seed: two sizes. Typing adds bold and italic.

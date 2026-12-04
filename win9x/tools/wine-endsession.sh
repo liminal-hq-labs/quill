@@ -16,6 +16,7 @@
 # The question must be answered within a few seconds: Wine then offers to terminate the program, as Windows does a program that does not
 # answer. Each run has its own scratch directory and Wine prefix, which is stopped with `wineserver -k` for that prefix only.
 set -euo pipefail
+. "$(dirname "${BASH_SOURCE[0]}")/lib-dist.sh"
 # The caret stays solid so that screenshots are stable (`[Quill] Blink`, win9x/tools/wine-blink.sh).
 export QUILL_NO_BLINK=1
 cd "$(dirname "$0")/../.."
@@ -31,6 +32,7 @@ work="$(mktemp -d "${TMPDIR:-/tmp}/quill-endsession.XXXXXX")"
 export WINEPREFIX="$work/prefix"
 trap 'wineserver -k 2> /dev/null || true; [ -n "${KEEP:-}" ] || rm -rf "$work"' EXIT
 cp "$exe" "$work/QUILL32.EXE"
+copy_modules "$work"
 
 cat > "$work/drive.sh" << 'DRIVE'
 #!/usr/bin/env bash

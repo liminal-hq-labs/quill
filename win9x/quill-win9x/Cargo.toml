@@ -20,7 +20,7 @@ quill-w32rt = { path = "../quill-w32rt", features = ["heap", "loader"] }
 quill-app = { path = "../../crates/quill-app", features = ["long-names"] }
 quill-chrome = { path = "../../crates/quill-chrome" }
 quill-clip = { path = "../../crates/quill-clip" }
-quill-picture = { path = "../../crates/quill-picture" }
+quill-picture = { path = "../../crates/quill-picture", features = ["modular"] }
 quill-session = { path = "../../crates/quill-session" }
 quill-core = { path = "../../crates/quill-core" }
 quill-formats = { path = "../../crates/quill-formats" }

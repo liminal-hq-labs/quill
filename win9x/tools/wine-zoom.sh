@@ -14,6 +14,7 @@
 # they are missing. Uses its own display (QUILL_ZOOM_DISPLAY, default :181) and a WINEPREFIX of its own under the cache directory.
 # Local only: Wine paces it.
 set -euo pipefail
+. "$(dirname "${BASH_SOURCE[0]}")/lib-dist.sh"
 # The caret stays solid so that screenshots are stable (`[Quill] Blink`, win9x/tools/wine-blink.sh).
 export QUILL_NO_BLINK=1
 HERE="$(cd "$(dirname "$0")/.." && pwd)"
@@ -69,6 +70,7 @@ XPID=$!
 sleep 2
 rm -f "$INI"
 cp "$HERE/dist/QUILL32.EXE" "$WORK/QUILL32.EXE"
+copy_modules "$WORK"
 (cd "$WORK" && wine QUILL32.EXE > /dev/null 2>&1) &
 WPID=$!
 id=""

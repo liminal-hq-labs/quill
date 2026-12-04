@@ -91,6 +91,7 @@ Status: **reserved** (no rows in `decisions.md` yet), **in use** (some rows are 
 | W9X-140 to W9X-143 | Clipboard (WP-ED-6) | in use | [work-packages.md](work-packages.md) |
 | W9X-144 to W9X-145 | Zoom keys (WP-BAR-1K) | in use | [decisions.md](decisions.md) |
 | W9X-146 | WP-UNI-4 files (the QUILL32.EXE budget) | in use | [id-ranges.toml](id-ranges.toml) |
+| W9X-147 | QUILLPIC.DLL (WP-MOD-9, second pull request) | in use | [id-ranges.toml](id-ranges.toml) |
 
 ## LNX
 
@@ -125,6 +126,7 @@ Status: **reserved** (no rows in `decisions.md` yet), **in use** (some rows are 
 | INS-23 to INS-25 | Printable media set | in use | assets/media/README.md |
 | INS-26 to INS-28 | Optional modules on Windows 95 (WP-MOD) | in use | [plans/modules.md](plans/modules.md) |
 | INS-30 to INS-31 | Host Link Kit (WP-KIT) | in use | [plans/host-link-kit.md](plans/host-link-kit.md) |
+| INS-32 | QUILLPIC.DLL component (WP-MOD-9, second pull request) | in use | [id-ranges.toml](id-ranges.toml) |
 
 ## SITE
 
