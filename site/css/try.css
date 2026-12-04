@@ -163,20 +163,22 @@ kbd {
 	padding: 1.5rem 0 2rem;
 }
 
-.about details {
+.about-topic {
 	max-width: var(--measure);
-	border-bottom: 1px solid var(--rule);
-	padding: 0.6rem 0;
+	border-top: 1px solid var(--rule);
+	padding: 0.9rem 0 0.2rem;
+	margin-top: 0.9rem;
 }
 
-.about summary {
-	cursor: pointer;
+.about h3 {
+	font-size: 1.05rem;
 	font-weight: 650;
 	color: var(--heading);
+	margin: 0 0 0.5rem;
 }
 
-.about details > :not(summary) {
-	margin: 0.6rem 0 0;
+.about-topic > :not(h3) {
+	margin: 0 0 0.75rem;
 }
 
 .about .displays {

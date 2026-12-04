@@ -22,7 +22,7 @@
 		<link rel="stylesheet" href="../css/site.css?v=b9ac86cc">
 		<link rel="stylesheet" href="../css/player.css?v=07236ba3">
 		<link rel="stylesheet" href="../css/try-head.css?v=7de3f157">
-		<link rel="stylesheet" href="../css/try.css?v=96eebe03">
+		<link rel="stylesheet" href="../css/try.css?v=495bb30f">
 		<script>
 			// Apply a remembered theme before the first paint, so the page does not flash the other one.
 			try {
@@ -34,7 +34,7 @@
 		<script src="../js/pointer.js?v=10b883d8" defer></script>
 		<script src="../js/player.js?v=e9920441" defer></script>
 		<script src="bridge.js?v=3bdc0994" data-module="lib/dos-bridge.js?v=b2e050c0" defer></script>
-		<script src="try.js?v=518c163f" defer></script>
+		<script src="try.js?v=9b5b8e79" defer></script>
 	</head>
 	<body>
 		<a class="skip-link" href="#main">Skip to the content</a>
@@ -154,33 +154,40 @@
 			<section class="section about" aria-labelledby="about-title">
 				<div class="wrap">
 					<h2 id="about-title">How it works</h2>
-					<details open><summary>Privacy</summary><p>Quill runs only in this tab, on your computer. Nothing is uploaded. Files you save stay in the page until you close it.</p></details>
-					<details>
-						<summary>Mouse and touch</summary>
+					<div class="about-topic">
+						<h3>Privacy</h3>
+						<p>Quill runs only in this tab, on your computer. Nothing is uploaded. Files you save stay in the page until you close it.</p>
+					</div>
+					<div class="about-topic">
+						<h3>Mouse and touch</h3>
+
 						<p>Quill's pointer stays under yours. Settings has <em>Capture</em>, which locks the mouse to the screen; <kbd>Esc</kbd> gives it back. On a phone or tablet the screen is a trackpad: drag to move, tap to click, tap with two fingers to right-click, and hold a finger still, then drag, to hold the button down.</p>
 						<p>Over the screen the wheel scrolls Quill's document, not the page. The page sends Quill's scroll keys, <kbd>Ctrl</kbd>+<kbd>Page Down</kbd> and <kbd>Ctrl</kbd>+<kbd>Page Up</kbd>, three lines a notch. <kbd>Ctrl</kbd> with the wheel still zooms the browser.</p>
-					</details>
-					<details>
-						<summary>Keys</summary>
+					</div>
+					<div class="about-topic">
+						<h3>Keys</h3>
+
 						<p>A phone has no keyboard for the PC, so a row of keys sits under the screen: <kbd>F10</kbd>, <kbd>Esc</kbd>, <kbd>Enter</kbd>, <kbd>Tab</kbd> and the arrows. Keys in the toolbar hides it. Full screen fills the display with the screen; <kbd>Esc</kbd> leaves it.</p>
-					</details>
-					<details>
-						<summary>The displays</summary>
+					</div>
+					<div class="about-topic">
+						<h3>The displays</h3>
+
 						<p>Graphics is 640 by 480 with proportional fonts; text mode is the blue 80 by 25 DOS screen. Display in the toolbar changes it and starts Quill again.</p>
 						<ul class="displays">
 							<li><figure><img src="../img/shots/try-graphics.png" width="960" height="720" loading="lazy" alt="Quill in graphics mode: menu bar, toolbar, formatting bar and ruler above the sample document."><figcaption>Graphics, 256 colours: the default.</figcaption></figure></li>
 							<li><figure><img src="../img/shots/try-text.png" width="960" height="720" loading="lazy" alt="Quill in DOS text mode: a blue screen with the menu bar on top and the sample document."><figcaption>Text mode.</figcaption></figure></li>
 						</ul>
-					</details>
-					<details>
-						<summary>What is running</summary>
+					</div>
+					<div class="about-topic">
+						<h3>What is running</h3>
+
 						<ul class="plain-list">
 							<li><strong>Quill</strong> is <code>QUILLDOS.EXE</code>, built from this project's source for DOS, with its dictionary, sample documents and fonts.</li>
 							<li><strong>FreeDOS 1.3</strong> is the operating system, unchanged, on a small floppy disk image, with the <a href="https://freedos.org/">CuteMouse</a> driver Quill reads as it would on a real PC.</li>
 							<li><strong>js-dos 8.5.3</strong> is the player: DOSBox compiled to WebAssembly, served from this site, not from js-dos.com. It makes no other network requests.</li>
 						</ul>
 						<p><a href="licences.html">Licences and sources</a> names each part and where its source is. Quill is experimental; this is a demonstration, not a release.</p>
-					</details>
+					</div>
 				</div>
 			</section>
 		</main>

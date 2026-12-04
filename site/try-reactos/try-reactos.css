@@ -147,7 +147,7 @@ kbd {
 	padding: 0.05em 0.4em;
 }
 
-/* How it works: one fold per topic under the player. */
+/* How it works: one always-open section per topic under the player. */
 .try-about {
 	max-width: 64rem;
 	margin-top: 2rem;
@@ -158,17 +158,15 @@ kbd {
 	margin: 0 0 0.5rem;
 }
 
-.try-about details {
+.try-about .about-topic {
 	border-top: 1px solid var(--rule);
-	padding: 0.2rem 0;
+	padding: 0.9rem 0 0.2rem;
 }
 
-.try-about summary {
-	cursor: pointer;
-	min-height: 2.75rem;
-	display: flex;
-	align-items: center;
+.try-about h3 {
+	font-size: 1rem;
 	font-weight: 600;
+	margin: 0 0 0.4rem;
 }
 
 .try-about p {
