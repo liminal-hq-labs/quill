@@ -76,12 +76,12 @@ if [ "$check_trim" = 1 ]; then
 	new=$(mktemp)
 	trap 'rm -f "$old" "$new"' EXIT
 	# rl's base profile keeps the Applications Manager (rapps.exe and its Start menu link, RL-42) and the browser stub (iexplore.exe, RL-40),
-	# which the old lists removed.
+	# which the old lists removed, and Media Player and Sound Recorder (RL-72.2), which the microphone needs.
 	entries "$here/../guest/trim-list-1.txt" "$here/../guest/trim-list-2.txt" "$here/../guest/trim-list-3.txt" \
-		| grep -vxF -e 'f ReactOS/system32/rapps.exe' -e 'd Program Files/Internet Explorer' -e 'f Documents and Settings/Administrator/Start Menu/Programs/ReactOS Applications Manager.lnk' | sort > "$old"
+		| grep -vxF -e 'f ReactOS/system32/rapps.exe' -e 'd Program Files/Internet Explorer' -e 'f Documents and Settings/Administrator/Start Menu/Programs/ReactOS Applications Manager.lnk' -e 'f ReactOS/system32/mplay32.exe' -e 'f ReactOS/system32/sndrec32.exe' | sort > "$old"
 	entries "$rl_dir/profiles/base.txt" "$here/trim-extra.txt" | sort > "$new"
 	if diff "$old" "$new"; then
-		echo "base + trim-extra.txt = the old trim lists less the three entries rl keeps (Applications Manager, browser stub): $(wc -l < "$old") entries, entry for entry"
+		echo "base + trim-extra.txt = the old trim lists less the five entries rl keeps (Applications Manager, browser stub, Media Player, Sound Recorder): $(wc -l < "$old") entries, entry for entry"
 		exit 0
 	fi
 	echo "base + trim-extra.txt differs from the old trim lists" >&2

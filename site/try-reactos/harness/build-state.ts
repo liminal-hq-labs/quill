@@ -87,6 +87,30 @@ try {
 	}
 	const cardUsed = await ev<boolean>("window.tryReactos.soundHandle.stats().counters.bdlReads >= 0 && window.tryReactos.soundHandle.stats().registered");
 	if (!cardUsed) throw new Error("the sound card was never registered");
+	// COM1 quiet: a state saved with the serial port's interrupt pending, or bytes waiting in its queue, makes ReactOS's serial driver stop reading the
+	// host link after a restore. Wait for the helper's traffic to end; after a while clear a stuck interrupt and lower the line (what uart-nudge.js does
+	// after a restore), then insist on a clear port.
+	const com1 = () => ev<{ ints: number; iir: number; input: number } | null>("(() => { const u = window.tryReactos.emulator.v86?.cpu?.devices?.uart0; return u ? { ints: u.ints, iir: u.iir, input: u.input.length } : null; })()");
+	const quietSince = Date.now();
+	let cleared = false;
+	for (;;) {
+		const u = await com1();
+		if (!u) {
+			console.log("com1: v86 has no uart0 here; nothing to check");
+			break;
+		}
+		if (u.ints === 0 && u.iir === 1 && u.input === 0) {
+			console.log("com1 quiet at save:", JSON.stringify(u));
+			break;
+		}
+		if (Date.now() - quietSince > 20000 && !cleared) {
+			console.log("com1 not quiet after 20 s, clearing the pending interrupt:", JSON.stringify(u));
+			await s.page.evaluate("(() => { const cpu = window.tryReactos.emulator.v86.cpu; const u = cpu.devices.uart0; u.ints = 0; u.iir = 1; cpu.device_lower_irq(u.irq); })()");
+			cleared = true;
+		}
+		if (Date.now() - quietSince > 60000) throw new Error("COM1 is not quiet after a minute (" + JSON.stringify(u) + "): a state saved now could carry a stuck receive interrupt");
+		await sleep(250);
+	}
 	const f = await grab(s.page);
 	if (f) save(path.join(here, "..", "out", name), "before-save.png", f.png);
 	const t0 = Date.now();

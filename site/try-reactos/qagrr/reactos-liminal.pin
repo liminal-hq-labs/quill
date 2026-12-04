@@ -1,8 +1,8 @@
 # The reactos-liminal commit that builds QAGRR. Read by build-with-rl.sh: the first line that is not a comment is the full commit hash.
-# The reactos-liminal commit that builds QAGRR. It is reactos-liminal main at the merge of pull request 69 (a Start menu shortcut for the Sound test: `place` and `folder`), which follows pull request 70 (16 px icon groups) and carries pull request 43 (the pre-installed AC'97 driver), the compact savers trim (pull request 40: the Logon ScreenSaver dropped, Blank screen kept, `ScreenSaverIsSecure` cleared), the exact magenta key for the Display Properties monitor (pull request 41) and the Afterglow sound scheme (pull request 42). The Quill remix adds AGQUILL.SCR (Ghostwriter) on top. To move: set a newer commit, then run
+# The reactos-liminal commit that builds QAGRR. It is reactos-liminal main at the merge of pull request 71 (the microphone record select and the Volume Control recording view), which follows pull request 69 (a Start menu shortcut for the Sound test: `place` and `folder`), pull request 70 (16 px icon groups) and pull request 68 (the Setup art) and carries pull request 43 (the pre-installed AC'97 driver), the compact savers trim (pull request 40: the Logon ScreenSaver dropped, Blank screen kept, `ScreenSaverIsSecure` cleared), the exact magenta key for the Display Properties monitor (pull request 41) and the Afterglow sound scheme (pull request 42). The Quill remix adds AGQUILL.SCR (Ghostwriter) on top. To move: set a newer commit, then run
 # `build-with-rl.sh --check-trim` and a dry run.
 #
 # (c) Copyright 2026 Liminal HQ, Scott Morris
 # SPDX-License-Identifier: Apache-2.0 OR MIT
 
-11433a0c4a72c79ceae050abdaf84c6706e706f6
+07ddba081b8290447c8ce9161efaf2819e7c8747

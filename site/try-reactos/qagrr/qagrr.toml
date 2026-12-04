@@ -25,7 +25,7 @@ owner_name = "Quill demo"
 [settings]
 icon_size = 32
 wallpaper = "C:\\ReactOS\\Quill Afterglow.bmp"
-reg_files = ["display", "quiet", "watermark-off", "afterglow-logon", "regional-canada", "pointer-defaults", "mouse-linear", "hide-desktop-icons", "ac97-preinstall", "ac97-volume-control", "quill-run.reg"]
+reg_files = ["display", "quiet", "watermark-off", "afterglow-logon", "regional-canada", "pointer-defaults", "mouse-linear", "hide-desktop-icons", "ac97-preinstall", "ac97-record-mic", "ac97-volume-control", "quill-run.reg"]
 remove_desktop_shortcuts = ["Applications Manager", "Command Prompt", "Read Me"]
 
 # The compact profile (from afterglow-compact.toml) plus the network card drivers v86 does not emulate.
