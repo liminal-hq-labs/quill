@@ -3,13 +3,14 @@
 // switches and Keep in step into Settings ([data-kit-switches], [data-kit-step]), a line about Keep in step into the Sound panel ([data-kit-sound]), and the
 // PC's own rows and the test sound into the debug view ([data-kit-diag]). host-link.js hands over the link and the emulator; the sound card is read through
 // window.tryReactos.soundHandle when it is there. Nothing is asked or kept and no timer runs while the debug view is closed or hidden, and nothing leaves the
-// tab (SITE-124, SITE-125, SITE-127, SITE-128). The rules are in kit-rules.js.
+// tab (SITE-124, SITE-125, SITE-127, SITE-128). The rules are in kit-rules.js. It also sets the PC's clock to the visitor's own time and zone, when the link
+// comes up and every 15 minutes after (SITE-142).
 //
 // (c) Copyright 2026 Liminal HQ, Scott Morris
 // SPDX-License-Identifier: Apache-2.0 OR MIT
 
 // The ?v= is the first 8 hex of the module's SHA-256; tools/stamp-web.py keeps it current (SITE-14).
-import { hasChannel, hasFeature, hostFields, logLevelFields, parseCaps, parseDevices, parseLogLine, parseMixer, parsePlayed, parsePowerEnding, parseSysInfo, parseWatch, playFields, powerRequest, setFields, statsFields, SYS_GET } from "./vendor/v86-host-link/host-link.js?v=b9f72be6";
+import { hasChannel, hasFeature, hostFields, logLevelFields, parseCaps, parseDevices, parseLogLine, parseMixer, parsePlayed, parsePowerEnding, parseSysInfo, parseWatch, playFields, powerRequest, setFields, setRtcToLocal, statsFields, SYS_GET, TIME_SET_MS, timeSetFields } from "./vendor/v86-host-link/host-link.js?v=71bfbf8d";
 import { T, HELLO_WAIT_MS, hostMic, codecWrite, createLogBuffer, createPoller, createStep, describePc, driveText, fill, hostOutput, mixerMessage, shutdownReason, sliderMoved, speakerVolume, switchBoard, switchedOff, switchedOn, systemLines, unmuteRequest, GROUPS } from "./kit-rules.js?v=42397266";
 
 const KIT_ISO = new URL("./vendor/v86-host-link/kit/hostlink-kit.iso", import.meta.url);
@@ -69,6 +70,7 @@ const fresh = (host, emulator) => ({
 	stepTimer: null,
 	watch: { open: false, at: 0, last: 0, timer: null },
 	test: null,
+	timeSentAt: null,
 	born: performance.now(),
 	// A CD named in the address (the debug form's CD URL) is in the drive from the start.
 	disc: $("[data-config] [name=cdrom]") && $("[data-config] [name=cdrom]").value ? "other" : "empty",
@@ -97,6 +99,21 @@ function peer(channel, feature) {
 	return !feature || hasFeature(parseCaps(s.peer.caps), feature);
 }
 const send = (channel, op, fields, data) => (k.host.stats().state === "ready" ? k.host.send(channel, op, fields, data) : null);
+
+// ---- the visitor's time ----
+
+// Moves the PC's clock to the visitor's wall time and tells the helper the zone's offset: the helper's time module sets the zone, which makes the PC read the
+// clock again. A PC with no time module is left alone (its clock is then the moment its state was saved).
+function sendTime() {
+	if (!k || !peer("time", "time-zone")) return;
+	const now = new Date();
+	setRtcToLocal(k.emulator, now);
+	if (send("time", "set", timeSetFields(now)) !== null) k.timeSentAt = now.getTime();
+}
+// A background tab's timers are slowed, and a laptop that slept has missed several: coming back to the tab sets the time again when one is due.
+function onVisible() {
+	if (document.visibilityState === "visible" && k && (k.timeSentAt === null || Date.now() - k.timeSentAt >= TIME_SET_MS)) sendTime();
+}
 
 // ---- messages from the PC ----
 
@@ -521,6 +538,12 @@ export function attach(host, emulator) {
 	// The panel can be open before the helper has said hello (the visitor opened Diagnostics, then pressed Start or Reset): the first look at it
 	// found no `sys` to ask, so the System row and the log are started when the link comes up, and stopped when it goes back to waiting.
 	k.undo.push(host.on("state", (state) => (state === "ready" || state === "waiting") && onToggle()));
+	// The time goes out as soon as the helper has said hello, and again every 15 minutes while the link is up.
+	k.undo.push(host.on("state", (state) => state === "ready" && sendTime()));
+	const timeTimer = setInterval(sendTime, TIME_SET_MS);
+	k.undo.push(() => clearInterval(timeTimer));
+	document.addEventListener("visibilitychange", onVisible);
+	k.undo.push(() => document.removeEventListener("visibilitychange", onVisible));
 	emulator.add_listener("emulator-stopped", () => k && k.host === host && ((k.off = true), setNote("power", T.off), draw()));
 	k.undo.push(() => diag.removeEventListener("toggle", onToggle));
 	k.undo.push(() => slider() && slider().removeEventListener("input", onSlider));
