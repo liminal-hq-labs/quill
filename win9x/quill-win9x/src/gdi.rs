@@ -504,8 +504,11 @@ unsafe fn settle_font(dc: Handle) {
 	GetTextMetricsA(dc, tm.as_mut_ptr());
 }
 
+/// How far a zoomed word may end from where the layout ends it, in pixels (W9X-150).
+const ZOOM_SLACK: i32 = 1;
+
 /// Draws one run of one format on a zoomed page, in device pixels: a word at a time, each word starting where the layout starts it and
-/// ending where the layout ends it, with the gaps inside it taken from the zoomed font's own widths and the difference spread over
+/// ending where the layout ends it (give or take `ZOOM_SLACK`), with the gaps inside it taken from the zoomed font's own widths and the difference spread over
 /// them (`quill_core::fit`). A space is never sent, so a justified line's spaces are the layout's, unless the run is underlined or
 /// struck out, when the space goes out alone so the line is not broken. `at` is the run's left edge, the line's top and its baseline
 /// in page units from the first sheet's corner; `text` and `adv` are the run's characters and the layout's advance of each.
@@ -567,7 +570,14 @@ unsafe fn draw_zoomed_run(
 				*d = i32::from(widths.get(usize::from(c.saturating_sub(32))).copied().unwrap_or(0));
 			}
 			let word = dx.get_mut(..n).unwrap_or(&mut []);
-			quill_core::fit::fit_advances(word, end - x);
+			// The font's own advances and the layout's differ by a few pixels over a word, and every pixel put into the letters shows as a
+			// cramped pair or a gap. So the word is allowed to end up to `ZOOM_SLACK` pixels from where the layout ends it (the space after it
+			// takes the difference), and the rest is shared between the letters in proportion to their widths. Only where the font's space is
+			// at least three pixels, so that the gap after the word keeps two.
+			let natural: i32 = word.iter().sum();
+			let slack = if widths.first().copied().unwrap_or(0) >= 3 { ZOOM_SLACK } else { 0 };
+			let off = (end - x - natural).clamp(-slack, slack);
+			quill_core::fit::fit_advances_weighted(word, end - x - off);
 			ExtTextOutA(dc, x, base, 0, core::ptr::null(), text.as_ptr().add(i), n as u32, dx.as_ptr());
 		}
 		lx += span;

@@ -180,8 +180,9 @@ def compare(label, im, bands, z, ref, gap_only=False):
 			continue
 		for k, (w, r) in enumerate(zip(words, ref_words[i][0])):
 			got, want = w[1] - w[0], (r[1] - r[0]) * z / 100
-			# The larger of 2 pixels and 4 %, and a pixel of the 100 % word's own rounding times the zoom.
-			if abs(got - want) > max(2, 0.04 * want) + z / 100:
+			# The larger of 2 pixels and 4 %, a pixel of the 100 % word's own rounding times the zoom, and the pixel a word may end
+			# from the layout's end (`ZOOM_SLACK`, W9X-150).
+			if abs(got - want) > max(2, 0.04 * want) + z / 100 + 1:
 				print(f"{label}: line {i + 1}, word {k + 1}: {got} pixels wide, wanted {want:.1f}")
 				bad += 1
 	return bad
