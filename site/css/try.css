@@ -5,18 +5,8 @@
 	SPDX-License-Identifier: Apache-2.0 OR MIT
 */
 
-.try-intro h1 {
-	font-size: clamp(2rem, 1.5rem + 2.4vw, 3rem);
-	margin: 0 0 0.5rem;
-	letter-spacing: -0.01em;
-}
-
 .try-intro.section {
 	padding-bottom: 0.25rem;
-}
-
-.try-intro .lede {
-	max-width: var(--measure);
 }
 
 .try-intro p,
@@ -193,46 +183,6 @@ kbd {
 	max-width: var(--measure);
 }
 
-/* The heading row: the title and the switch between the two pages (the same rules as try-reactos.css). */
-.try-head {
-	display: flex;
-	flex-wrap: wrap;
-	align-items: center;
-	justify-content: space-between;
-	gap: 0.5rem 1rem;
-	max-width: 64rem;
-}
-
-.try-head h1 {
-	margin: 0;
-}
-
-.try-switch {
-	display: inline-flex;
-	border: 1px solid var(--rule);
-	border-radius: 999px;
-	overflow: hidden;
-}
-
-.try-switch a {
-	display: inline-flex;
-	align-items: center;
-	min-height: 2.75rem;
-	padding: 0 1.1rem;
-	color: var(--text);
-	text-decoration: none;
-	font-weight: 600;
-}
-
-.try-switch a[aria-current="page"] {
-	background: var(--button-bg);
-	color: var(--button-text);
-}
-
-.try-switch a:hover:not([aria-current]) {
-	background: var(--tool-hover);
-}
-
 .qp-keylist {
 	display: grid;
 	grid-template-columns: max-content 1fr;
@@ -251,18 +201,4 @@ kbd {
 .qp-drawer fieldset > legend + div,
 .qp-drawer .qp-volume {
 	margin-top: 0.25rem;
-}
-
-@media (max-width: 40rem) {
-	.try-intro h1 {
-		font-size: 1.6rem;
-	}
-
-	.try-intro .lede {
-		font-size: 1rem;
-	}
-
-	.try-intro.section {
-		padding-top: 1.25rem;
-	}
 }

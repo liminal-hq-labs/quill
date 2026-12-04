@@ -10,7 +10,7 @@
 
 // The ?v= is the first 8 hex of the module's SHA-256; tools/stamp-web.py keeps it current (SITE-14).
 import { hasChannel, hasFeature, hostFields, logLevelFields, parseCaps, parseDevices, parseLogLine, parseMixer, parsePlayed, parsePowerEnding, parseSysInfo, parseWatch, playFields, powerRequest, setFields, statsFields, SYS_GET } from "./vendor/v86-host-link/host-link.js?v=0d03ac0f";
-import { T, HELLO_WAIT_MS, codecWrite, createLogBuffer, createPoller, createStep, describePc, driveText, fill, hostOutput, mixerMessage, shutdownReason, sliderMoved, speakerVolume, switchBoard, switchedOff, switchedOn, systemLines, unmuteRequest, GROUPS } from "./kit-rules.js?v=a7bac210";
+import { T, HELLO_WAIT_MS, hostMic, codecWrite, createLogBuffer, createPoller, createStep, describePc, driveText, fill, hostOutput, mixerMessage, shutdownReason, sliderMoved, speakerVolume, switchBoard, switchedOff, switchedOn, systemLines, unmuteRequest, GROUPS } from "./kit-rules.js?v=42397266";
 
 const KIT_ISO = new URL("./vendor/v86-host-link/kit/hostlink-kit.iso", import.meta.url);
 const STATS_MS = 500;
@@ -219,7 +219,7 @@ function watchTest() {
 function sendHost() {
 	if (!peer("audio") || !card()) return;
 	const s = card().stats();
-	const host = { output: hostOutput(card().outputState(), s.muted), mic: s.mic === "on" ? "on" : "unavailable", volume: Math.round(slider() ? Number(slider().value) : s.volume * 100) };
+	const host = { output: hostOutput(card().outputState(), s.muted), mic: hostMic(s.mic), volume: Math.round(slider() ? Number(slider().value) : s.volume * 100) };
 	const text = JSON.stringify(host);
 	if (text !== k.lastHost) {
 		k.lastHost = text;
@@ -227,7 +227,10 @@ function sendHost() {
 	}
 }
 
-// `audio stats`, twice a second at most, only while the guest's sound card window is open (15 s after its last `open`).
+// `audio stats`, twice a second at most, only while the guest's sound card window is open (15 s after its last `open`). The PC's window says "Waiting
+// for the page" when none has come for 3 s, so the message never waits on the output: the underrun count is the last one read, and the read (which the
+// output answers from its own thread, and not at all while its context is suspended) is asked for again only when the last one is done or has timed out.
+const SINK_WAIT_MS = 400;
 function watchTick() {
 	const w = k.watch;
 	const now = performance.now();
@@ -239,10 +242,19 @@ function watchTick() {
 	}
 	sendHost();
 	const s = card() && card().stats();
-	if (s && s.counters && now - w.last >= STATS_MS) {
-		w.last = now;
-		card().sinkStats().then((sink) => send("audio", "stats", statsFields({ frames: s.counters.dmaFrames, underruns: sink ? sink.underrunEvents : 0, rate: s.guestRate })), () => {});
-	}
+	if (!s || now - w.last < STATS_MS) return;
+	w.last = now;
+	send("audio", "stats", statsFields({ frames: s.counters ? s.counters.dmaFrames : 0, underruns: k.underruns || 0, rate: s.guestRate }));
+	if (k.sinkAsked) return;
+	k.sinkAsked = true;
+	const mine = k;
+	const done = () => (mine.sinkAsked = false);
+	const timeout = new Promise((resolve) => setTimeout(resolve, SINK_WAIT_MS, "late"));
+	Promise.race([card().sinkStats(), timeout]).then((sink) => {
+		if (sink === "late") return setTimeout(done, 5000); // the output is not answering: ask again in a while, not twice a second
+		if (sink) mine.underruns = sink.underrunEvents;
+		done();
+	}, done);
 }
 
 // ---- the system and the log: asked only while the panel is open ----

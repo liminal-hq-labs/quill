@@ -1,0 +1,15 @@
+/*
+	The heading row of the two try pages: the title and the ReactOS | DOS switch. One file for both pages, so they cannot drift apart. The switch is
+	pinned to the row's top right at one size, so a longer title or lede on either page never moves it.
+
+	(c) Copyright 2026 Liminal HQ, Scott Morris
+	SPDX-License-Identifier: Apache-2.0 OR MIT
+*/
+.section.try-intro{padding-top:clamp(1rem,3vw,2.25rem)}
+.try-head{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:start;gap:.5rem 1rem;max-width:64rem}
+.try-intro h1{font-size:clamp(1.6rem,1.2rem + 2vw,2.6rem);margin:0;letter-spacing:-.01em;min-height:calc(2.75rem + 2px);display:flex;align-items:center}
+.try-intro .lede{max-width:var(--measure);margin:.5rem 0 0;font-size:clamp(1rem,.9rem + .5vw,1.15rem)}
+.try-switch{display:inline-flex;align-self:start;flex:none;height:calc(2.75rem + 2px);box-sizing:border-box;border:1px solid var(--rule);border-radius:999px;overflow:hidden}
+.try-switch a{display:inline-flex;align-items:center;min-height:2.75rem;padding:0 1.1rem;color:var(--text);text-decoration:none;font-weight:600}
+.try-switch a[aria-current="page"]{background:var(--button-bg);color:var(--button-text)}
+.try-switch a:hover:not([aria-current]){background:var(--tool-hover)}

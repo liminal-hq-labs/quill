@@ -157,6 +157,10 @@ export function playTracker() {
 export const unmuteRequest = (codec) => (codec && codec.pcm.muted ? { mastermute: false, wavemute: false } : { mastermute: false });
 
 /** `output` for `audio host`: what the visitor hears. */
+// The microphone as the PC's tray window can say it (`off`, `on`, `denied`, `unavailable`): the page's own state, with the reasons that are not the visitor's
+// to fix (no device, not a secure page, an error, no microphone support) all `unavailable`, and a microphone not yet asked for `off`.
+export const hostMic = (state) => (state === "on" ? "on" : state === "denied" ? "denied" : state === "off" || state === "asking" || state === undefined ? "off" : "unavailable");
+
 export const hostOutput = (contextState, muted) => (muted ? "muted" : contextState === "running" ? "on" : contextState === "suspended" ? "suspended" : "off");
 
 // ---- text ----
