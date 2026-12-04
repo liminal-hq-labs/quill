@@ -10,7 +10,7 @@
 // SPDX-License-Identifier: Apache-2.0 OR MIT
 
 // The ?v= is the first 8 hex of the module's SHA-256; tools/stamp-web.py keeps it current (SITE-14).
-import { hasChannel, hasFeature, hostFields, logLevelFields, parseCaps, parseDevices, parseLogLine, parseMixer, parsePlayed, parsePowerEnding, parseSysInfo, parseWatch, playFields, powerRequest, setFields, setRtcToLocal, statsFields, SYS_GET, TIME_SET_MS, timeSetFields } from "./vendor/v86-host-link/host-link.js?v=71bfbf8d";
+import { createTimeAskLimiter, hasChannel, hasFeature, hostFields, isTimeAsk, logLevelFields, parseCaps, parseDevices, parseLogLine, parseMixer, parsePlayed, parsePowerEnding, parseSysInfo, parseWatch, playFields, powerRequest, setFields, setRtcToLocal, statsFields, SYS_GET, TIME_SET_MS, timeSetFields } from "./vendor/v86-host-link/host-link.js?v=20d1c0eb";
 import { T, HELLO_WAIT_MS, hostMic, codecWrite, createLogBuffer, createPoller, createStep, describePc, driveText, fill, hostOutput, mixerMessage, shutdownReason, sliderMoved, speakerVolume, switchBoard, switchedOff, switchedOn, systemLines, unmuteRequest, GROUPS } from "./kit-rules.js?v=42397266";
 
 const KIT_ISO = new URL("./vendor/v86-host-link/kit/hostlink-kit.iso", import.meta.url);
@@ -110,6 +110,9 @@ function sendTime() {
 	setRtcToLocal(k.emulator, now);
 	if (send("time", "set", timeSetFields(now)) !== null) k.timeSentAt = now.getTime();
 }
+// The PC can ask for the time (the Clock tab's "Set from the page now", or a tray that started after the last one): the answer is the same as on a hello,
+// at most once in two seconds.
+const allowTimeAsk = createTimeAskLimiter();
 // A background tab's timers are slowed, and a laptop that slept has missed several: coming back to the tab sets the time again when one is due.
 function onVisible() {
 	if (document.visibilityState === "visible" && k && (k.timeSentAt === null || Date.now() - k.timeSentAt >= TIME_SET_MS)) sendTime();
@@ -119,6 +122,10 @@ function onVisible() {
 
 function onMessage(m) {
 	if (!k) return;
+	if (isTimeAsk(m)) {
+		if (allowTimeAsk()) sendTime();
+		return;
+	}
 	if (m.channel === "audio") {
 		if (m.op === "devices") k.pc.devices = parseDevices(m);
 		else if (m.op === "mixer") {

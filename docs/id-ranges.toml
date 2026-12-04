@@ -861,3 +861,11 @@ last = 142
 owner = "WP-HOSTLINK-TIME (the visitor's own time in the PC)"
 status = "in use"
 source = "docs/id-ranges.toml"
+
+[[block]]
+prefix = "SITE"
+first = 143
+last = 143
+owner = "WP-HOSTLINK-TIME-ASK (the PC asks the page for the time)"
+status = "in use"
+source = "docs/id-ranges.toml"

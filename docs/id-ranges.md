@@ -150,6 +150,7 @@ Status: **reserved** (no rows in `decisions.md` yet), **in use** (some rows are 
 | SITE-130 to SITE-139 | Try pages UI (WP-SITE-UI) | in use | [plans/try-pages-ui.md](plans/try-pages-ui.md) |
 | SITE-140 to SITE-141 | Try pages UI accessibility pass (WP-SITE-UI-8) | in use | [plans/try-pages-ui.md](plans/try-pages-ui.md) |
 | SITE-142 | WP-HOSTLINK-TIME (the visitor's own time in the PC) | in use | [id-ranges.toml](id-ranges.toml) |
+| SITE-143 | WP-HOSTLINK-TIME-ASK (the PC asks the page for the time) | in use | [id-ranges.toml](id-ranges.toml) |
 
 ## CI
 

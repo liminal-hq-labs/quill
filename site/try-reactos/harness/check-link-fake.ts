@@ -276,6 +276,36 @@ try {
 		check("once the output answers, its underrun count is in them", underruns === "3", String(underruns));
 		await page.close();
 	}
+	// ---- the PC asks for the time ----
+	{
+		const page = await open(context, { caps: "clip,time,time-zone" });
+		await until(page, (x) => x.link === "ready", 3000);
+		await sleep(600);
+		const sets = () => page.evaluate(() => (window as any).__g.got.filter((m: any) => m.channel === "time" && m.op === "set").length);
+		const before = await sets();
+		check("the page sends the time when the link comes up", before >= 1, String(before));
+		await page.evaluate(() => (window as any).__g.send("time", "ask", []));
+		await sleep(400);
+		const afterAsk = await sets();
+		check("a `time ask` from the PC is answered with a fresh `time set`", afterAsk === before + 1, `${before} then ${afterAsk}`);
+		const last = await page.evaluate(() => Object.fromEntries((window as any).__g.got.filter((m: any) => m.channel === "time" && m.op === "set").pop().fields));
+		check("the answer has the wall time, the instant and the zone", /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}$/.test(last.local) && /^\d{10,16}$/.test(String(last.utc)), JSON.stringify(last));
+		await page.evaluate(() => { (window as any).__g.send("time", "ask", []); (window as any).__g.send("time", "ask", []); });
+		await sleep(400);
+		check("asks inside two seconds of the one answered are dropped", (await sets()) === afterAsk, String(await sets()));
+		await sleep(2000);
+		await page.evaluate(() => (window as any).__g.send("time", "ask", []));
+		await sleep(400);
+		check("an ask after the two seconds is answered again", (await sets()) === afterAsk + 1, String(await sets()));
+		await page.close();
+		const quiet = await open(context, { caps: "clip,sys" });
+		await until(quiet, (x) => x.link === "ready", 3000);
+		await quiet.evaluate(() => (window as any).__g.send("time", "ask", []));
+		await sleep(400);
+		const none = await quiet.evaluate(() => (window as any).__g.got.filter((m: any) => m.channel === "time").length);
+		check("a PC without the time module is not sent the time, ask or no ask", none === 0, String(none));
+		await quiet.close();
+	}
 } finally {
 	await browser.close();
 	if (served.server) served.server.close();
