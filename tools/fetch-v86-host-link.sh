@@ -44,7 +44,7 @@ trap cleanup EXIT
 # The product guest programs. The first three must exist; the modules a commit does not have yet are skipped. The test pieces in dist/test/ and
 # HLCLIP.EXE are never copied.
 required="HOSTLINK.EXE HLAUDIO.DLL HLTRAY.EXE"
-optional="HLSYS.DLL HLPOWER.DLL HLLOG.DLL"
+optional="HLSYS.DLL HLPOWER.DLL HLLOG.DLL HLTIME.DLL"
 
 echo "fetch-v86-host-link: building $short in $work"
 (
@@ -91,6 +91,7 @@ TXT
 		guest/HLSYS.DLL) what="The system information module" ;;
 		guest/HLPOWER.DLL) what="The power module" ;;
 		guest/HLLOG.DLL) what="The log module" ;;
+		guest/HLTIME.DLL) what="The time zone module" ;;
 		guest/HLTRAY.EXE) what="The tray icon and the Sound card window" ;;
 		kit/hostlink-kit.iso) what="The Host Link Kit CD (setup, the helpers, AUTORUN.INF)" ;;
 		esac
