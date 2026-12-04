@@ -3,7 +3,7 @@
 # (c) Copyright 2026 Liminal HQ, Scott Morris
 # SPDX-License-Identifier: Apache-2.0 OR MIT
 
-.PHONY: installer disks sizes installer-dos installer-w31 installer-w95 installer-wine-w95 dos gtk validate fmt clippy test headers floats layers ids unicode-docs unicode goldens wasm bare
+.PHONY: installer disks sizes installer-dos installer-w31 installer-w95 installer-wine-w95 dos gtk validate fmt clippy test headers floats layers ids unicode-docs unicode goldens wasm bare release-plan
 
 validate: fmt clippy test headers floats layers ids unicode-docs unicode sizes magic wasm bare
 	@echo "validate: ok"
@@ -85,6 +85,15 @@ installer-w95:
 # The real SETUP.EXE under Wine (needs `make disks` first): Print to PDF ticked and unticked, the installed program, the uninstall.
 installer-wine-w95:
 	bash installer/tools/e2e-wine-w95.sh
+
+# What a release of TAG (vX.Y.Z or vX.Y.Z-rc.N) would check, without building anything: the tag's shape, the notes and the version
+# (scripts/release-plan.py), then every version written down (scripts/check-version.py). The release workflow runs the same code.
+# Missing notes or a version that is not the tag's are reported rather than refused, as in a dry run.
+release-plan:
+	python3 -I scripts/test_release_plan.py
+	python3 -I scripts/check-version.py
+	@test -n "$(TAG)" || { echo "usage: make release-plan TAG=v0.1.0-rc.1" >&2; exit 2; }
+	python3 -I scripts/release-plan.py "$(TAG)" --dry-run
 
 # The GTK4 client has its own workspace and needs the GTK4 development files, so it is not part of `validate`.
 gtk:
