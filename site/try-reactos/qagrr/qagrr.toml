@@ -94,6 +94,10 @@ source = "payload/HLLOG.DLL"
 destination = "Quill/HLLOG.DLL"
 
 [[files]]
+source = "payload/HLTIME.DLL"
+destination = "Quill/HLTIME.DLL"
+
+[[files]]
 source = "payload/HLTRAY.EXE"
 destination = "Quill/HLTRAY.EXE"
 

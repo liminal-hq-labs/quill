@@ -7,11 +7,11 @@
 // SPDX-License-Identifier: Apache-2.0 OR MIT
 
 // The ?v= is the first 8 hex of the module's SHA-256; tools/stamp-web.py keeps it current (SITE-14).
-import { attach as attachLink, ClipboardSync, contentFromPaste, contentFromRead, createBrowserPort } from "./vendor/v86-host-link/host-link.js?v=b9f72be6";
+import { attach as attachLink, ClipboardSync, contentFromPaste, contentFromRead, createBrowserPort } from "./vendor/v86-host-link/host-link.js?v=71bfbf8d";
 import { keepAlive } from "./uart-nudge.js?v=6469b54e";
 import { ackedProgress, pasteVerdict, plainIfLarge, WORDS } from "./paste-rules.js?v=1cfba65a";
 // kit-link: begin
-import * as kitLink from "./kit-link.js?v=73bbd633";
+import * as kitLink from "./kit-link.js?v=d883375c";
 // kit-link: end
 
 const readout = document.querySelector("[data-link-readout]");
