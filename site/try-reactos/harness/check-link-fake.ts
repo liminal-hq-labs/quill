@@ -292,11 +292,14 @@ try {
 		check("the answer has the wall time, the instant and the zone", /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}$/.test(last.local) && /^\d{10,16}$/.test(String(last.utc)), JSON.stringify(last));
 		await page.evaluate(() => { (window as any).__g.send("time", "ask", []); (window as any).__g.send("time", "ask", []); });
 		await sleep(400);
-		check("asks inside two seconds of the one answered are dropped", (await sets()) === afterAsk, String(await sets()));
-		await sleep(2000);
+		check("asks inside two seconds of the one answered are not answered at once", (await sets()) === afterAsk, String(await sets()));
+		await sleep(1600);
+		check("and are answered once, when the two seconds end", (await sets()) === afterAsk + 1, String(await sets()));
+		await sleep(2200);
+		check("no further answer follows", (await sets()) === afterAsk + 1, String(await sets()));
 		await page.evaluate(() => (window as any).__g.send("time", "ask", []));
 		await sleep(400);
-		check("an ask after the two seconds is answered again", (await sets()) === afterAsk + 1, String(await sets()));
+		check("an ask after a quiet two seconds is answered at once", (await sets()) === afterAsk + 2, String(await sets()));
 		await page.close();
 		const quiet = await open(context, { caps: "clip,sys" });
 		await until(quiet, (x) => x.link === "ready", 3000);
