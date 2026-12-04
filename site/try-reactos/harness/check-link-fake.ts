@@ -265,6 +265,11 @@ try {
 		const stats = got.filter((op: string) => op === "stats").length;
 		check("the page answers an open sound card window with its host line", got.includes("host"), got.join());
 		check("and sends statistics twice a second although the output never answers", stats >= 3, `${stats} in 2.6 s`);
+		const mic = () => page.evaluate(() => { const m = (window as any).__g.got.filter((x: any) => x.channel === "audio" && x.op === "host").pop(); return m ? m.fields.find((f: any) => f[0] === "mic")[1] : null; });
+		check("a microphone that is off is said as off, not as missing", (await mic()) === "off", String(await mic()));
+		await page.evaluate(() => ((window as any).tryReactos.soundHandle.stats = ((was) => () => ({ ...was(), mic: "denied" }))((window as any).tryReactos.soundHandle.stats)));
+		await sleep(1200);
+		check("a blocked microphone is said as denied", (await mic()) === "denied", String(await mic()));
 		await page.evaluate(() => ((window as any).__sinkHangs = false));
 		await sleep(6500);
 		const underruns = await page.evaluate(() => { const m = (window as any).__g.got.filter((x: any) => x.op === "stats").pop(); return m ? m.fields.find((f: any) => f[0] === "underruns")[1] : null; });

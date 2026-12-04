@@ -339,6 +339,10 @@ jobs:
       - name: Test the paste rules
         run: bun test site/try-reactos/paste-rules.test.js
 
+      # COM1's interrupt nudge on a fake UART.
+      - name: Test the COM1 nudge
+        run: bun test site/try-reactos/uart-nudge.test.js
+
   ac97:
     name: AC'97 sound card tests
     runs-on: ubuntu-24.04

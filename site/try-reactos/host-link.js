@@ -8,9 +8,10 @@
 
 // The ?v= is the first 8 hex of the module's SHA-256; tools/stamp-web.py keeps it current (SITE-14).
 import { attach as attachLink, ClipboardSync, contentFromPaste, contentFromRead, createBrowserPort } from "./vendor/v86-host-link/host-link.js?v=0d03ac0f";
+import { keepAlive } from "./uart-nudge.js?v=6469b54e";
 import { ackedProgress, pasteVerdict, plainIfLarge, WORDS } from "./paste-rules.js?v=1cfba65a";
 // kit-link: begin
-import * as kitLink from "./kit-link.js?v=d0e1c428";
+import * as kitLink from "./kit-link.js?v=412fef83";
 // kit-link: end
 
 const readout = document.querySelector("[data-link-readout]");
@@ -40,6 +41,7 @@ const pasteReason = pasteSmall ? pasteSmall.textContent : "";
 
 let host = null;
 let sync = null;
+let stopNudge = null;
 let emulatorRef = null;
 let timer = null;
 let flash = "";
@@ -508,6 +510,8 @@ document.addEventListener("visibilitychange", () => {
 export function attach(emulator, options = {}) {
 	detach();
 	emulatorRef = emulator;
+	// Before the link: a restored state's pending COM1 interrupt is cleared first, so the page's `hello` is the next thing the port raises (uart-nudge.js).
+	stopNudge = keepAlive(emulator, { restored: !!options.restored });
 	host = attachLink(emulator, { mode: options.restored ? "restored" : "cold" });
 	sync = new ClipboardSync(host, port, { restored: !!options.restored, onChange: render, labels: LABELS });
 	sync.setEnabled(enabled);
@@ -530,6 +534,8 @@ export function detach() {
 	timer = null;
 	clearTimeout(pasteTimer);
 	pasteKey = null;
+	if (stopNudge) stopNudge();
+	stopNudge = null;
 	if (sync) sync.dispose();
 	sync = null;
 	// kit-link: begin

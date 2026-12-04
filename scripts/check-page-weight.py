@@ -32,7 +32,7 @@ BUDGETS = {
 	"shell js": 14,  # site/js/player.js with the icon sprite, both pages
 	"reactos page": 22,  # site/try-reactos/index.html
 	"dos page": 19,  # site/try/index.html
-	"reactos total": 280,  # everything the ReactOS page follows before Start (the plan's 260 was set before the link library and the kit)
+	"reactos total": 284,  # everything the ReactOS page follows before Start (the plan's 260 was set before the link library and the kit)
 	"dos total": 140,  # everything the DOS page follows before Start
 	"still": 110,  # a cover still, JPEG or PNG-8
 }

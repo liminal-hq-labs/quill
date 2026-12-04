@@ -26,6 +26,7 @@ import {
 	codecMixerPercent,
 	codecWrite,
 	createStep,
+	hostMic,
 	hostOutput,
 	mixerMessage,
 	mixerToSlider,
@@ -145,6 +146,13 @@ describe("audio host", () => {
 		expect(hostOutput("running", true)).toBe("muted");
 		expect(hostOutput("suspended", false)).toBe("suspended");
 		expect(hostOutput("closed", false)).toBe("off");
+	});
+	test("the microphone is said as the PC's tray says it: off, on, denied, or unavailable", () => {
+		expect(hostMic("on")).toBe("on");
+		expect(hostMic("off")).toBe("off");
+		expect(hostMic("asking")).toBe("off");
+		expect(hostMic("denied")).toBe("denied");
+		for (const state of ["no-device", "insecure", "unavailable", "error"]) expect(hostMic(state)).toBe("unavailable");
 	});
 });
 
