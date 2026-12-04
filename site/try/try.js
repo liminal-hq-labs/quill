@@ -36,11 +36,6 @@
 		coarse ? "Drag to move Quill's pointer and tap to click. The keys row stands in for a keyboard." : "The wheel over the screen scrolls the document, not the page.",
 		"Display changes between 256 colours, 16 colours and text. It starts Quill again."
 	], "quill-try-tips") : null;
-	// Privacy is open on the first visit only.
-	try {
-		if (localStorage.getItem("quill-try-seen")) document.querySelector(".about details[open]").open = false;
-		else localStorage.setItem("quill-try-seen", "1");
-	} catch (e) {}
 	var SPEED_NOTE = "Speed applies in Capture and on touch.";
 	var speedRow = document.querySelector("[data-speed]");
 	var speedInput = document.querySelector("[data-speed-input]");

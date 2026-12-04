@@ -51,11 +51,6 @@ const tips = shell.tips(player.querySelector(".qp-tip"), [
 	"Restart under Power puts the saved desktop back. Nothing you typed is kept.",
 	"The Windows 3.x, slow icon runs inside WineVDM, emulation inside emulation, so it takes a few seconds.",
 ], "quill-try-tips");
-// Privacy is open on the first visit only.
-try {
-	if (localStorage.getItem("quill-try-seen")) document.querySelector(".try-about details[open]").open = false;
-	else localStorage.setItem("quill-try-seen", "1");
-} catch (e) {}
 
 // Icons: a button names its icon in data-icon, and a button that opens a panel gets the caret; the sprite is player.js's.
 const icon = (name, className) => {

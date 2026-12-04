@@ -23,7 +23,7 @@
 		<link rel="stylesheet" href="../css/site.css?v=b9ac86cc">
 		<link rel="stylesheet" href="../css/player.css?v=07236ba3">
 		<link rel="stylesheet" href="../css/try-head.css?v=7de3f157">
-		<link rel="stylesheet" href="try-reactos.css?v=22ca68e4">
+		<link rel="stylesheet" href="try-reactos.css?v=271c8215">
 		<script>
 			// Apply a remembered theme before the first paint, so the page does not flash the other one.
 			try {
@@ -33,7 +33,7 @@
 		</script>
 		<script src="../js/site.js?v=732915f9" defer></script>
 		<script src="../js/player.js?v=e9920441" defer></script>
-		<script src="try-reactos.js?v=08407ee7" type="module"></script>
+		<script src="try-reactos.js?v=3044aea1" type="module"></script>
 	</head>
 	<body>
 		<a class="skip-link" href="#main">Skip to the content</a>
@@ -184,11 +184,26 @@
 
 					<section class="try-about" aria-labelledby="about-title">
 						<h2 id="about-title">How it works</h2>
-						<details open><summary>Privacy</summary><p>The PC runs only in this tab, on your computer. Nothing is uploaded. What you type stays in the page until you stop, restart or leave.</p></details>
-						<details><summary>Copy and paste</summary><p>Copy in the PC as you would in Windows and your computer's clipboard has it; paste into the PC with Ctrl+V while the screen is selected, or from the Clipboard button. Text, formatted text and pictures cross. <code>?clipboard=off</code> turns it off.</p></details>
-						<details><summary>Sound and the microphone</summary><p>Sound starts on at 70 percent. The microphone stays off until you turn it on, and what it hears never leaves this tab.</p></details>
-						<details><summary>The PC's own controls</summary><p>Restart puts the saved desktop back. If you choose Shut Down in ReactOS, Turn on brings it back too. The Windows 3.x, slow icon runs inside WineVDM, emulation inside emulation, so it takes a few seconds.</p></details>
-						<details><summary>The screen and the mouse</summary><p>Select the screen to give it the keyboard and the mouse; Esc lets the mouse go. Settings has the mouse and the screen's scaling.</p></details>
+						<div class="about-topic">
+							<h3>Privacy</h3>
+							<p>The PC runs only in this tab, on your computer. Nothing is uploaded. What you type stays in the page until you stop, restart or leave.</p>
+						</div>
+						<div class="about-topic">
+							<h3>Copy and paste</h3>
+							<p>Copy in the PC as you would in Windows and your computer's clipboard has it; paste into the PC with Ctrl+V while the screen is selected, or from the Clipboard button. Text, formatted text and pictures cross. <code>?clipboard=off</code> turns it off.</p>
+						</div>
+						<div class="about-topic">
+							<h3>Sound and the microphone</h3>
+							<p>Sound starts on at 70 percent. The microphone stays off until you turn it on, and what it hears never leaves this tab.</p>
+						</div>
+						<div class="about-topic">
+							<h3>The PC's own controls</h3>
+							<p>Restart puts the saved desktop back. If you choose Shut Down in ReactOS, Turn on brings it back too. The Windows 3.x, slow icon runs inside WineVDM, emulation inside emulation, so it takes a few seconds.</p>
+						</div>
+						<div class="about-topic">
+							<h3>The screen and the mouse</h3>
+							<p>Select the screen to give it the keyboard and the mouse; Esc lets the mouse go. Settings has the mouse and the screen's scaling.</p>
+						</div>
 					</section>
 
 					<section class="try-debug" id="debug" data-debug aria-label="Builder and diagnostics" hidden>
