@@ -65,6 +65,7 @@ run() { # a name for the run, then the play script's lines
 	win "$SRC" SETUP.EXE /PLAY "$WORK/$name.play" /DUMP "$WORK/$name.dump" || fail "$name: SETUP.EXE did not finish ok"
 	[ -f "$DIR/QUILL32.EXE" ] || fail "$name: nothing was installed in $DIR"
 	cmp "$DIR/QUILL32.EXE" "$DIST/windows-x86/QUILL32.EXE" || fail "$name: QUILL32.EXE differs from the staged program"
+	cmp "$DIR/NOTICES.TXT" "$DIST/common/NOTICES.TXT" || fail "$name: NOTICES.TXT was not installed, or differs from the staged notices"
 }
 
 pdf() { # the exit code of the installed program writing a PDF of a document (default LETTER.QLD), with the file left in $WORK

@@ -36,5 +36,12 @@ FILE TYPES
 Quill registers .QLD files on Windows. Opening .RTF and .TXT files
 with Quill is a separate, optional choice in SETUP.
 
+LICENCE AND NOTICES
+
+LICENCE.TXT is Quill's licence. NOTICES.TXT, on the disk and in
+the Quill folder, credits the work of others that comes with it:
+the spelling word lists (SCOWL), and on the DOS disk the DPMI
+host (CWSDPMI) and the Desk fonts.
+
 Quill is experimental and may change from one release to the next.
 It is a Liminal HQ Labs project.

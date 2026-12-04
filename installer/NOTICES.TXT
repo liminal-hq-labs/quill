@@ -1,0 +1,47 @@
+QUILL THIRD-PARTY NOTICES
+
+Quill is licensed under Apache-2.0 or MIT, at your option; see
+LICENCE.TXT. These disks also carry the work of others, listed
+here with the notices their licences ask to travel with it:
+
+  CWSDPMI ....... the DPMI host in QUILLDOS.EXE (DOS disk)
+  SCOWL ......... the word lists behind EN_CA.DIC, EN_GB.DIC and
+                  EN_US.DIC (every disk)
+  Desk fonts .... the faces in QUILL.FNT (DOS disk)
+
+The Windows disks carry only the dictionaries; the CWSDPMI and
+font notices are for the DOS disk. This file is on every disk.
+
+----------------------------------------------------------------
+CWSDPMI (QUILLDOS.EXE)
+----------------------------------------------------------------
+
+QUILLDOS.EXE starts from CWSDSTUB.EXE, the stub of CWSDPMI, the
+free DPMI host for 32-bit DOS programs.
+
+CWSDPMI is Copyright (C) 1995-2010 Charles W Sandmann
+(cwsdpmi@earthlink.net), release 7.
+
+The files in its binary distribution may be redistributed under
+the GPL (with source) or without the source code provided:
+
+  * CWSDPMI.EXE or CWSDPR0.EXE are not modified in any way
+    except via CWSPARAM.
+
+  * CWSDSTUB.EXE internal contents are not modified in any way
+    except via CWSPARAM or STUBEDIT. It may have a COFF image plus
+    data appended to it.
+
+  * Notice to users that they have the right to receive the
+    source code and/or binary updates for CWSDPMI. Distributors
+    should indicate a site for the source in their documentation.
+
+You have the right to receive the source code of CWSDPMI and its
+binary updates. They are at the DJGPP archive:
+
+  https://www.delorie.com/pub/djgpp/current/v2misc/csdpmi7s.zip
+  https://www.delorie.com/pub/djgpp/current/v2misc/csdpmi7b.zip
+
+CWSDPMI is provided "as is", with no warranty ("ABSOLUTELY NO
+WARRANTY", in its own words). Quill's source is at
+https://github.com/liminal-hq-labs/quill.

@@ -51,6 +51,13 @@ target = "windows-x86"
 program = "QUILL32.EXE"
 min_free = 65536
 
+# The DOS graphics font (INS-33, D138): `QUILL.FNT` as `quill-fntgen --set desk` writes it, 2-bit hinted strikes at every size, in bytes
+# as staged in installer/dist/dos-x86. It is 786,341 bytes today and packs to about 364 KB; the budget is 768 KB (786,432), the figure
+# D138 rounds to "about 770 KB". A `*.FNT` staged without a row here fails the gate. Raising it takes the disk's free floor with it
+# (INS-34): the DOS disk keeps the Canadian dictionary only so that this file fits.
+[font."QUILL.FNT"]
+budget = 786432
+
 # Optional modules on the DOS disk (DOS-52, modules plan section 5.9): each file's own budget, in bytes as staged in
 # installer/dist/dos-x86 and built in dos/dist. A `*.DMD` staged without a row here fails the gate. QUILLPIC.DMD is 13,512 bytes. QUILLDLG.DMD (WP-MOD-4) is 67,944 bytes, so its budget is 68 KB (69,632), 4 KB over the plan's 64 KB (DOS-61). The loader costs the program about 8.5 KB (DOS-59) and is paid for once, by the first module; the dialog host's own glue is in the program's 436,224.
 [module."QUILLPIC.DMD"]

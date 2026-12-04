@@ -129,6 +129,7 @@ Status: **reserved** (no rows in `decisions.md` yet), **in use** (some rows are 
 | INS-26 to INS-28 | Optional modules on Windows 95 (WP-MOD) | in use | [plans/modules.md](plans/modules.md) |
 | INS-30 to INS-31 | Host Link Kit (WP-KIT) | in use | [plans/host-link-kit.md](plans/host-link-kit.md) |
 | INS-32 | QUILLPIC.DLL component (WP-MOD-9, second pull request) | in use | [id-ranges.toml](id-ranges.toml) |
+| INS-33 to INS-35 | WP-REL-2 | in use | [id-ranges.toml](id-ranges.toml) |
 
 ## SITE
 

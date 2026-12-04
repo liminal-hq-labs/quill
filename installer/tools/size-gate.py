@@ -15,6 +15,7 @@
 #   - QUILLDOS.EXE against its budget (and the 480 KB stop),
 #   - QUILL.EXE's data segment against its 1,024 free bytes (read from the NE header, as win16/tools/ne_pack.py counts it),
 #   - QUILL32.EXE against its budget (and the 512 KB stop, W9X-138),
+#   - every staged *.FNT of dos-x86 (QUILL.FNT) against its own `[font]` row, and refuses one with no row (INS-33),
 #   - every staged *.DMD against its own row, and refuses one with no row,
 #   - every staged *.DLL of win16-x86 and windows-x86 against the row keyed by its target, such as "windows-x86/QUILLPIC.DLL" (INS-28),
 #     and refuses one with no row,
@@ -62,6 +63,14 @@ def staged_modules(dist):
 				if name.upper().endswith(extension):
 					found[module_key(target, name)] = os.path.getsize(os.path.join(folder, name))
 	return found
+
+
+def staged_fonts(dist):
+	"""Each font staged for DOS, by name and raw size."""
+	folder = os.path.join(dist, "dos-x86")
+	if not os.path.isdir(folder):
+		return {}
+	return {name: os.path.getsize(os.path.join(folder, name)) for name in sorted(os.listdir(folder)) if name.upper().endswith(".FNT")}
 
 
 def load_budgets(path=BUDGETS):
@@ -113,6 +122,12 @@ def judge(budgets, facts):
 		row = budgets.get("module", {}).get(name)
 		if row is None:
 			failures.append(f"{name} is staged but has no [module.\"{name}\"] budget in installer/budgets.toml")
+		elif size > row["budget"]:
+			failures.append(f"{name} is {size:,} bytes, {size - row['budget']:,} over its budget of {row['budget']:,}")
+	for name, size in facts.get("fonts", {}).items():
+		row = budgets.get("font", {}).get(name)
+		if row is None:
+			failures.append(f"{name} is staged but has no [font.\"{name}\"] budget in installer/budgets.toml")
 		elif size > row["budget"]:
 			failures.append(f"{name} is {size:,} bytes, {size - row['budget']:,} over its budget of {row['budget']:,}")
 	for key, free in facts.get("free", {}).items():
@@ -180,6 +195,9 @@ def render(budgets, facts, disks, failures):
 	for name, size in facts.get("modules", {}).items():
 		row = budgets.get("module", {}).get(name, {})
 		lines.append(f"{name}: {size:,} bytes of {row.get('budget', 0):,}")
+	for name, size in facts.get("fonts", {}).items():
+		row = budgets.get("font", {}).get(name, {})
+		lines.append(f"{name}: {size:,} bytes of {row.get('budget', 0):,}")
 	for key, disk in disks.items():
 		row = budgets["disk"][key]
 		packed = {name: pk for name, _raw, pk in disk["files"]}
@@ -231,6 +249,7 @@ def check(args):
 		with open(win16, "rb") as handle:
 			facts["win16_data_free"] = win16_data_free(handle.read())
 	facts["modules"] = staged_modules(dist)
+	facts["fonts"] = staged_fonts(dist)
 	liminst = liminst_path(args["liminst"])
 	disks = {}
 	with tempfile.TemporaryDirectory(prefix="size-gate.", dir=os.environ.get("QUILL_BUILD_DIR") or None) as work:
