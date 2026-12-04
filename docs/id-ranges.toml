@@ -845,3 +845,11 @@ last = 32
 owner = "QUILLPIC.DLL component (WP-MOD-9, second pull request)"
 status = "in use"
 source = "docs/id-ranges.toml"
+
+[[block]]
+prefix = "W9X"
+first = 149
+last = 149
+owner = "text-style"
+status = "reserved"
+source = "docs/id-ranges.toml"

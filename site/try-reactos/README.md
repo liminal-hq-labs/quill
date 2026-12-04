@@ -25,6 +25,7 @@ ReactOS 0.4.16 with Quill, running in [v86](https://copy.sh/v86/) (an x86 emulat
 | `harness/serve.ts` | The local server: static files, HTTP range requests, per-client byte counters, a JSON request log |
 | `harness/measure.ts`, `lib.ts`, `inpage.js` | The measurement run, on `playwright-core` driving the installed Chromium |
 | `harness/desktop-shot.ts` | Restores the saved state and saves the guest's own pixels (the emulator canvas) as it restores and with the desktop shown, for checking a build headlessly |
+| `harness/check-text-style.ts` | Cold-boots a QAGRR disk, types a paragraph into a new Quill document and reads each line's ink density from the canvas at Page Width and 150 percent: a line drawn in another face reads far thinner than the rest (W9X-149) |
 | `harness/check-state.ts` | Restores a state over disk parts and checks the themed taskbar, Quill's window and a File > Open dialog from the canvas |
 | `harness/watch.ts`, `explore.ts`, `build-state.ts`, `run-all.sh`, `summarise.ts`, `chunk-session.ts` | Screenshots on a timer, key-sequence exploration, saved-state builder, the full measurement set, the results table, a disk-touching session for comparing part sizes |
 | `tools/fetch-v86.sh`, `make-parts.mjs`, `build-manifest.py`, `job-summary.py` | Downloads and checks the pinned v86; splits a raw disk image into zstd parts for v86's chunked disk; writes the build manifest; prints it as a CI job summary |

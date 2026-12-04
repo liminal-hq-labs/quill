@@ -92,6 +92,7 @@ Status: **reserved** (no rows in `decisions.md` yet), **in use** (some rows are 
 | W9X-144 to W9X-145 | Zoom keys (WP-BAR-1K) | in use | [decisions.md](decisions.md) |
 | W9X-146 | WP-UNI-4 files (the QUILL32.EXE budget) | in use | [id-ranges.toml](id-ranges.toml) |
 | W9X-147 | QUILLPIC.DLL (WP-MOD-9, second pull request) | in use | [id-ranges.toml](id-ranges.toml) |
+| W9X-149 | text-style | reserved | [id-ranges.toml](id-ranges.toml) |
 
 ## LNX
 
