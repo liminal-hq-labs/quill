@@ -492,9 +492,10 @@ enum Pics<'a> {
 	Banded(&'a mut PicCache),
 }
 
-/// Asks the device context about the font selected in it, once. ReactOS 0.4.16 draws the first words after `SelectObject` of a font made at
-/// a zoom in a smaller font of another face, and the words overlap, until something has asked the context about its font: a text-metrics
-/// query makes it realise the font that is selected. Wine and Windows do not need the question, and it costs one call a run.
+/// Asks the device context about the font selected in it, once. ReactOS 0.4.16 draws the first text after `SelectObject` of a font, at any
+/// zoom including 100 %, in a smaller font of another face (a thin monospace one), and the words overlap, until something has asked the context
+/// about its font: a text-metrics query makes it realise the font that is selected. Wine and Windows do not need the question, and it costs
+/// one call after each selection.
 ///
 /// # Safety
 /// `dc` must be a valid device context.
@@ -528,7 +529,6 @@ unsafe fn draw_zoomed_run(
 	let (x_page, y_top, base_page) = at;
 	let z = cx.zoom;
 	let widths = zoomed_widths(cx.mdc, fr, z);
-	settle_font(dc);
 	let total: i32 = adv.iter().take(text.len()).sum();
 	if selected {
 		let r = Rect {
@@ -613,6 +613,7 @@ unsafe fn draw_line(
 		let cf = text.cfmt_at(s, l.start).unwrap_or(0);
 		let (fr, _, cfmt) = font_ref(doc, s, cf);
 		let old = SelectObject(dc, fhandle(&fr, 0));
+		settle_font(dc);
 		SetBkMode(dc, TRANSPARENT);
 		SetTextColor(dc, colour_of(app, s, &cfmt));
 		TextOutA(dc, px(tx + first as i32), py(base), lab.as_ptr(), n as i32);
@@ -636,6 +637,7 @@ unsafe fn draw_line(
 		let (fr, vpos, cfmt) = font_ref(doc, s, cf);
 		let extra = u8::from(cfmt.flags & cflag::UNDERLINE != 0) | (u8::from(cfmt.flags & cflag::STRIKE != 0) << 1);
 		let old = SelectObject(dc, fhandle(&fr, extra));
+		settle_font(dc);
 		let shift = match vpos {
 			1 => -(l.ascent / 3),
 			2 => l.ascent / 4,
@@ -770,6 +772,7 @@ unsafe fn draw_line(
 				if n > 0 {
 					let (fr, _, cfmt) = font_ref(doc, s, cf);
 					let old = SelectObject(dc, fhandle(&fr, 0));
+					settle_font(dc);
 					if selected {
 						SetBkMode(dc, OPAQUE);
 						SetBkColor(dc, crate::scheme::select());
@@ -789,6 +792,7 @@ unsafe fn draw_line(
 			if c == 0x09 && w > 0 {
 				let (fr, _, cfmt) = font_ref(doc, s, cf);
 				let old = SelectObject(dc, fhandle(&fr, 0));
+				settle_font(dc);
 				let ch = [match leader {
 					1 => b'.',
 					2 => b'-',
