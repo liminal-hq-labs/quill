@@ -901,3 +901,11 @@ last = 145
 owner = "WP-REL-5 builder"
 status = "reserved"
 source = "docs/id-ranges.toml"
+
+[[block]]
+prefix = "CI"
+first = 5
+last = 8
+owner = "WP-REL-1"
+status = "in use"
+source = "docs/id-ranges.toml"

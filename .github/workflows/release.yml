@@ -1,0 +1,343 @@
+# Release: build Quill's three installer disks from source, check them, then publish a GitHub Release (the images, the zips, sums, sizes).
+#
+# (c) Copyright 2026 Liminal HQ, Scott Morris
+# SPDX-License-Identifier: Apache-2.0 OR MIT
+#
+# Started only by the owner, by pushing a `v*` tag or by dispatching it; the tag is the gate and nothing waits for a second approval.
+# Agents never push a tag or dispatch it with `dry_run` off (CI-6). A dispatch is a dry run unless `dry_run` is turned off: it plans, builds
+# twice, installs, assembles the release files as a release does, keeps them as workflow artefacts and says in the job summary what would
+# be published, but creates no tag and no release. Only a pushed `v*` tag, or a dispatch with `dry_run` false, reaches the publish job,
+# and `-rc.N` publishes as a pre-release that is never the latest release. Steps are in docs/release.md.
+
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      version:
+        description: The release tag, such as v0.1.0 or the candidate v0.1.0-rc.1. The tag is created on this commit when the release is published.
+        type: string
+        required: true
+      dry_run:
+        description: Build and assemble everything and report what would be published, but create no tag and no release.
+        type: boolean
+        default: true
+      leave_draft:
+        description: With dry_run off, build the release as a draft with every file on it, but leave it a draft for review instead of publishing it.
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+# One release at a time, and a release in progress is never cancelled.
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  plan:
+    name: Check the release
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    outputs:
+      tag: ${{ steps.plan.outputs.tag }}
+      notes: ${{ steps.plan.outputs.notes }}
+      prerelease: ${{ steps.plan.outputs.prerelease }}
+      publish: ${{ steps.plan.outputs.publish }}
+    steps:
+      - name: Check out the code
+        uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Check the tag, the commit, the notes and the version
+        id: plan
+        env:
+          EVENT: ${{ github.event_name }}
+          INPUT_VERSION: ${{ inputs.version }}
+          INPUT_DRY_RUN: ${{ inputs.dry_run }}
+          REF: ${{ github.ref }}
+          REF_NAME: ${{ github.ref_name }}
+        run: |
+          # A pushed tag publishes. A dispatch publishes only when `dry_run` is false.
+          publish=true
+          if [ "$EVENT" = "workflow_dispatch" ]; then
+            tag="$INPUT_VERSION"
+            if [ "$INPUT_DRY_RUN" != "false" ]; then publish=false; fi
+            # A release is built from main. A dry run may run on another branch, to try a change to the release itself.
+            if [ "$REF" != "refs/heads/main" ] && [ "$publish" = "true" ]; then
+              echo "::error title=Not main::A dispatched release is built from main; this run is on $REF."
+              exit 1
+            fi
+          else
+            tag="$REF_NAME"
+          fi
+          # The tag shape, the notes and the version are checked by the tested code: vX.Y.Z or vX.Y.Z-rc.N, nothing else, notes that
+          # exist, and a tag that names the Cargo workspace version. A dry run reports the last two instead of failing on them.
+          flags=()
+          if [ "$publish" != "true" ]; then flags+=(--dry-run); fi
+          if ! plan="$(python3 -I scripts/release-plan.py "$tag" "${flags[@]}" 2>&1)"; then
+            echo "::error title=Bad release::${plan//$'\n'/ }"
+            exit 1
+          fi
+          problems="$(sed -n 's/^problems=//p' <<< "$plan")"
+          if [ -n "$problems" ]; then
+            echo "::warning title=This dry run could not be published::$problems"
+          fi
+          # A release is built only from a commit that is on main.
+          git fetch --quiet origin main
+          if ! git merge-base --is-ancestor "$GITHUB_SHA" origin/main; then
+            if [ "$publish" = "true" ]; then
+              echo "::error title=Not on main::${GITHUB_SHA} is not on main."
+              exit 1
+            fi
+            echo "::warning title=Not on main::${GITHUB_SHA} is not on main; this dry run could not be published from here."
+          fi
+          {
+            echo "$plan"
+            echo "publish=$publish"
+          } >> "$GITHUB_OUTPUT"
+          {
+            echo "## Plan for ${tag}"
+            echo
+            echo '```'
+            echo "$plan"
+            echo "publish=$publish"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  # A release needs ci.yml green on the very commit. A dry run says so as a warning, because a branch's commit may not have run it yet.
+  ci:
+    name: Check CI on the commit
+    needs: plan
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      actions: read
+      contents: read
+    steps:
+      - name: Look for a green CI run
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PUBLISH: ${{ needs.plan.outputs.publish }}
+        run: |
+          runs="$(gh run list --repo "$GITHUB_REPOSITORY" --workflow ci.yml --commit "$GITHUB_SHA" --limit 50 --json status,conclusion,event)"
+          echo "$runs"
+          if jq -e 'any(.[]; .status == "completed" and .conclusion == "success")' <<< "$runs" > /dev/null; then
+            echo "CI is green on $GITHUB_SHA." | tee -a "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          if [ "$PUBLISH" = "true" ]; then
+            echo "::error title=CI is not green::no successful CI run on $GITHUB_SHA. Wait for CI, or fix it, before releasing."
+            exit 1
+          fi
+          echo "::warning title=CI is not green::no successful CI run on $GITHUB_SHA; a release would be refused."
+          echo "No successful CI run on \`$GITHUB_SHA\`: a release from here would be refused." >> "$GITHUB_STEP_SUMMARY"
+
+  # The disks are built from source twice and must match, then installed and uninstalled; the images attached are the first build's.
+  disks:
+    name: Disks
+    needs: plan
+    permissions:
+      contents: read
+    uses: ./.github/workflows/disks.yml
+    with:
+      artifact: disks
+      reproducible: true
+      # A dry run reports a difference; a release refuses it.
+      reproducible-required: ${{ needs.plan.outputs.publish == 'true' }}
+      install-checks: true
+      retention-days: 7
+
+  # Everything a release attaches is made here with read-only access, so the publish job only uploads what this one checked. A dry run
+  # stops after it.
+  assemble:
+    name: Assemble the release files
+    needs: [plan, ci, disks]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Check out the code
+        uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - name: Download the disks
+        uses: actions/download-artifact@v5
+        with:
+          name: disks
+          path: ${{ runner.temp }}/disks
+
+      # The files this job downloaded are checked against the build's sums, then named for the release and the sums of exactly what is
+      # attached are written.
+      - name: Check the build, name the files and write the sums
+        env:
+          TAG: ${{ needs.plan.outputs.tag }}
+        run: |
+          disks="$RUNNER_TEMP/disks"
+          (cd "$disks" && sha256sum --check --strict SHA256SUMS)
+          assets="$RUNNER_TEMP/assets"
+          mkdir -p "$assets"
+          cp "$disks/QUILL-DOS.IMG" "$assets/quill-${TAG}-dos.img"
+          cp "$disks/QUILL-W31.IMG" "$assets/quill-${TAG}-w31.img"
+          cp "$disks/QUILL-W95.IMG" "$assets/quill-${TAG}-w95.img"
+          cp "$disks/SIZES.txt" "$assets/SIZES.txt"
+          # liminst names each zip for its target; the release names them for the disk they match.
+          for zip in "$disks"/*.zip; do
+            name="$(basename "$zip")"
+            case "${name,,}" in
+              *win16*|*w31*) kind=w31 ;;
+              *windows*|*win32*|*w95*) kind=w95 ;;
+              *dos*) kind=dos ;;
+              *) echo "::error title=Unknown zip::cannot tell which disk $name belongs to"; exit 1 ;;
+            esac
+            [ ! -e "$assets/quill-${TAG}-${kind}.zip" ] || { echo "::error title=Two zips::more than one zip for $kind"; exit 1; }
+            cp "$zip" "$assets/quill-${TAG}-${kind}.zip"
+          done
+          (cd "$assets" && sha256sum quill-*.img quill-*.zip SIZES.txt > SHA256SUMS && sha256sum --check --strict SHA256SUMS)
+          # The renamed copies carry the bytes the build checked.
+          for pair in "QUILL-DOS.IMG dos img" "QUILL-W31.IMG w31 img" "QUILL-W95.IMG w95 img"; do
+            read -r original kind ext <<< "$pair"
+            [ "$(sha256sum < "$disks/$original")" = "$(sha256sum < "$assets/quill-${TAG}-${kind}.${ext}")" ]
+          done
+          count="$(find "$assets" -type f | wc -l)"
+          [ "$count" -eq 8 ] || { echo "::error title=Wrong file count::expected 8 files, have $count"; exit 1; }
+
+      # The release body: a candidate says so first, then the notes the plan found. A dry run on a branch without notes writes a stand-in
+      # so the rest of the assembly can be seen; it is never published.
+      - name: Write the release notes
+        env:
+          NOTES: ${{ needs.plan.outputs.notes }}
+          PRERELEASE: ${{ needs.plan.outputs.prerelease }}
+          TAG: ${{ needs.plan.outputs.tag }}
+        run: |
+          body="$RUNNER_TEMP/release-notes.md"
+          if [ "$PRERELEASE" = "true" ]; then
+            printf '**Release candidate.** %s is a pre-release for testing. It is not the latest release and may change before the final release.\n\n' "$TAG" > "$body"
+          else
+            : > "$body"
+          fi
+          if [ -n "$NOTES" ]; then cat "$NOTES" >> "$body"; else echo "(No release notes yet: this is a dry run.)" >> "$body"; fi
+          mkdir -p "$RUNNER_TEMP/notes"
+          mv "$body" "$RUNNER_TEMP/notes/release-notes.md"
+
+      - name: Say what is published
+        env:
+          TAG: ${{ needs.plan.outputs.tag }}
+          NOTES: ${{ needs.plan.outputs.notes }}
+          PRERELEASE: ${{ needs.plan.outputs.prerelease }}
+          PUBLISH: ${{ needs.plan.outputs.publish }}
+        run: |
+          if [ "$PUBLISH" = "true" ]; then heading="Publishing ${TAG}"; else heading="Dry run: ${TAG} would be published as follows. Nothing was tagged or published."; fi
+          kind="release"
+          if [ "$PRERELEASE" = "true" ]; then kind="pre-release (a release candidate, not the latest release)"; fi
+          {
+            echo "## ${heading}"
+            echo
+            echo "- **Tag:** \`${TAG}\`, created on \`${GITHUB_SHA}\` when published"
+            echo "- **Kind:** ${kind}"
+            echo "- **Notes:** \`${NOTES:-none yet}\`"
+            echo
+            echo "| File | Size (bytes) | SHA-256 |"
+            echo "|---|---:|---|"
+            while read -r sum name; do
+              size="$(stat -c %s "$RUNNER_TEMP/assets/${name# }")"
+              echo "| \`${name# }\` | ${size} | \`${sum}\` |"
+            done < "$RUNNER_TEMP/assets/SHA256SUMS"
+            echo "| \`SHA256SUMS\` | $(stat -c %s "$RUNNER_TEMP/assets/SHA256SUMS") | the sums above |"
+            echo
+            echo "Eight files in all. GitHub adds the source archives of the tag. The images were built twice with the same sums, and the DOS and Windows 95 disks were installed and uninstalled (Windows 3.11 and Windows Me are checked by the owner)."
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload the release files
+        uses: actions/upload-artifact@v5
+        with:
+          name: release-assets
+          path: |
+            ${{ runner.temp }}/assets
+            ${{ runner.temp }}/notes
+          if-no-files-found: error
+          retention-days: 7
+          compression-level: 0
+
+  # The only job that can write, and the only one a dry run skips.
+  publish:
+    name: Publish the release
+    needs: [plan, assemble]
+    if: needs.plan.outputs.publish == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: write
+    steps:
+      - name: Download the release files
+        uses: actions/download-artifact@v5
+        with:
+          name: release-assets
+          path: ${{ runner.temp }}/release
+
+      # The release is made as a draft, every file goes on it, it is checked, and only then is it published. A run that dies half way
+      # leaves a draft nobody can see and no published tag name spent, and a re-run reuses that draft.
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.plan.outputs.tag }}
+          PRERELEASE: ${{ needs.plan.outputs.prerelease }}
+          LEAVE_DRAFT: ${{ inputs.leave_draft }}
+        run: |
+          # A candidate is a pre-release and never the latest release; a final release is the latest.
+          title="Quill ${TAG}"
+          create_kind=()
+          publish_kind=(--latest)
+          if [ "$PRERELEASE" = "true" ]; then
+            title="Quill ${TAG} release candidate"
+            create_kind=(--prerelease)
+            publish_kind=(--prerelease --latest=false)
+          fi
+          assets=("$RUNNER_TEMP"/release/assets/*)
+
+          # `gh release list` includes drafts; `gh release view <tag>` does not find one.
+          state="$(gh release list --repo "$GITHUB_REPOSITORY" --limit 200 --json tagName,isDraft \
+            --jq ".[] | select(.tagName == \"$TAG\") | if .isDraft then \"draft\" else \"published\" end")"
+          case "$state" in
+            published)
+              echo "::error title=Already published::The release for $TAG is already published. A published release is never changed; cut the next candidate."
+              exit 1 ;;
+            draft)
+              echo "Reusing the draft release for $TAG." ;;
+            *)
+              gh release create "$TAG" \
+                --repo "$GITHUB_REPOSITORY" \
+                --target "$GITHUB_SHA" \
+                --title "$title" \
+                --notes-file "$RUNNER_TEMP/release/notes/release-notes.md" \
+                --draft "${create_kind[@]}" ;;
+          esac
+
+          gh release upload "$TAG" "${assets[@]}" --repo "$GITHUB_REPOSITORY" --clobber
+
+          # Every file must be on the draft before it goes public.
+          expected="${#assets[@]}"
+          attached="$(gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets | length' 2>/dev/null || true)"
+          if [ -z "$attached" ]; then
+            attached="$(gh api "repos/$GITHUB_REPOSITORY/releases" --paginate --jq ".[] | select(.tag_name == \"$TAG\") | .assets | length")"
+          fi
+          if [ "$attached" != "$expected" ]; then
+            echo "::error title=Files missing::$attached of $expected files are on the draft for $TAG; it stays a draft."
+            exit 1
+          fi
+
+          if [ "$LEAVE_DRAFT" = "true" ]; then
+            echo "The draft for $TAG has all $expected files and is left a draft for review." | tee -a "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --draft=false "${publish_kind[@]}"
