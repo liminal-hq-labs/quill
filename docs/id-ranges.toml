@@ -909,3 +909,11 @@ last = 8
 owner = "WP-REL-1"
 status = "in use"
 source = "docs/id-ranges.toml"
+
+[[block]]
+prefix = "DOS"
+first = 148
+last = 148
+owner = "WP-REL-4"
+status = "in use"
+source = "docs/decisions.md"
