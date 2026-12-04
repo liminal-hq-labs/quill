@@ -73,6 +73,7 @@ Status: **reserved** (no rows in `decisions.md` yet), **in use** (some rows are 
 | W16-115 to W16-119 | Unicode (WP-UNI) | in use | [plans/unicode.md](plans/unicode.md) |
 | W16-120 | Windows 3.x zoom word spacing | in use | [decisions.md](decisions.md) |
 | W16-121 | Zoom keys (WP-BAR-1K) | in use | [decisions.md](decisions.md) |
+| W16-122 | WP-REL-3 | in use | [id-ranges.toml](id-ranges.toml) |
 
 ## W9X
 

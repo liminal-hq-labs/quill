@@ -590,11 +590,25 @@ fn picture_marks(dc: u32, r: &Frame, lone: bool) {
 	}
 }
 
+/// How far a zoomed word may end from where the layout ends it, in pixels (W16-122).
+const ZOOM_SLACK: i32 = 1;
+
 /// Draws the zoomed word `count` bytes at `text` so that it starts at `x` and ends `target` pixels on, whatever its scaled font's
 /// advances come to: the font's own whole-pixel advances (`GetCharWidth`) are fitted to the target with `quill_core::fit` (CORE-140),
-/// and the word goes out in one `ExtTextOut`. A word that already measures the target goes out as it is.
+/// and the word goes out in one `ExtTextOut`. A word that already measures the target goes out as it is. With `gap` set (a space
+/// follows the word and the layout puts it) the word may end up to `ZOOM_SLACK` pixel short of the target, where the gap takes the
+/// difference (it is never let run past the target into the gap, which closed it at 75 and 125 percent), and the rest is shared between the letters by width (`fit_advances_weighted`, W16-122, as the Win32 painter's W9X-150);
+/// the slack is used only where the font's space is three pixels or more, so the gap keeps two.
 #[inline(never)]
-unsafe fn fitted_out(dc: u32, x: u32, y: u32, text: *const u8, count: usize, target: i32) {
+unsafe fn fitted_out(
+	dc: u32,
+	x: u32,
+	y: u32,
+	text: *const u8,
+	count: usize,
+	target: i32,
+	gap: bool,
+) {
 	unsafe {
 		let natural = (GetTextExtent(dc, np(text), count as u32) & 0xFFFF) as i32;
 		if natural == target || count == 0 || target <= 0 {
@@ -610,8 +624,18 @@ unsafe fn fitted_out(dc: u32, x: u32, y: u32, text: *const u8, count: usize, tar
 			GetCharWidth(dc, ch, ch, np(w.as_mut_ptr()));
 			*a = i32::from(w[0]);
 		}
+		let mut slack = 0;
+		if gap {
+			let mut w = [0i16; 1];
+			GetCharWidth(dc, 32, 32, np(w.as_mut_ptr()));
+			if w[0] >= 3 {
+				slack = ZOOM_SLACK;
+			}
+		}
 		if let Some(word) = adv.get_mut(..count) {
-			quill_core::fit::fit_advances(word, target);
+			let sum: i32 = word.iter().sum();
+			let off = (target - sum).clamp(0, slack);
+			quill_core::fit::fit_advances_weighted(word, target - off);
 		}
 		for (d, a) in dx.iter_mut().zip(adv.iter()).take(count) {
 			*d = (*a).clamp(0, 32000) as i16;
@@ -722,7 +746,15 @@ fn draw_line(
 				if z.0 <= 50 && count > 1 && count < *n && !keep_space {
 					target -= 1;
 				}
-				fitted_out(dc, px, py, run.as_ptr(), count, target);
+				fitted_out(
+					dc,
+					px,
+					py,
+					run.as_ptr(),
+					count,
+					target,
+					z.0 > 50 && count < *n && !keep_space,
+				);
 			}
 		}
 		*n = 0;
