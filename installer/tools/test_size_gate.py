@@ -150,6 +150,22 @@ class Judging(unittest.TestCase):
 		failures = gate.judge(BUDGETS, self.facts(modules={"MYSTERY.DMD": 1}))
 		self.assertIn("no [module", failures[0])
 
+	def test_font_budget_and_missing_row(self):
+		self.assertEqual(gate.judge(BUDGETS, self.facts(fonts={"QUILL.FNT": 786432})), [])
+		self.assertEqual(len(gate.judge(BUDGETS, self.facts(fonts={"QUILL.FNT": 786433}))), 1)
+		failures = gate.judge(BUDGETS, self.facts(fonts={"MYSTERY.FNT": 1}))
+		self.assertEqual(len(failures), 1)
+		self.assertIn("no [font.\"MYSTERY.FNT\"] budget", failures[0])
+
+	def test_staged_fonts_read_the_dos_folder_only(self):
+		root = tempfile.mkdtemp()
+		os.makedirs(os.path.join(root, "dos-x86"))
+		for name, size in (("dos-x86/QUILL.FNT", 7), ("dos-x86/QUILLDOS.EXE", 9)):
+			with open(os.path.join(root, name), "wb") as handle:
+				handle.write(bytes(size))
+		self.assertEqual(gate.staged_fonts(root), {"QUILL.FNT": 7})
+		self.assertEqual(gate.staged_fonts(os.path.join(root, "nowhere")), {})
+
 	def test_dll_budgets_by_target(self):
 		for name, budget in [
 			("windows-x86/QUILLPIC.DLL", 24576),

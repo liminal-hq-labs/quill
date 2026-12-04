@@ -877,3 +877,11 @@ last = 150
 owner = "WP-QUILL-ZOOM-75-SPACING"
 status = "in use"
 source = "docs/id-ranges.toml"
+
+[[block]]
+prefix = "INS"
+first = 33
+last = 35
+owner = "WP-REL-2"
+status = "in use"
+source = "docs/id-ranges.toml"

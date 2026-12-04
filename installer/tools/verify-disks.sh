@@ -35,6 +35,7 @@ same "$DIST/windows-x86/QUILLPIC.DLL" "${QUILLPIC_DLL:-$ROOT/win9x/dist/QUILLPIC
 same "$DIST/dos-x86/QUILLDOS.EXE" "${QUILLDOS_EXE:-$ROOT/dos/dist/QUILLDOS.EXE}" "staged QUILLDOS.EXE"
 same "$DIST/dos-x86/QUILLPIC.DMD" "${QUILLPIC_DMD:-$ROOT/dos/dist/QUILLPIC.DMD}" "staged QUILLPIC.DMD"
 same "$DIST/dos-x86/QUILLDLG.DMD" "${QUILLDLG_DMD:-$ROOT/dos/dist/QUILLDLG.DMD}" "staged QUILLDLG.DMD"
+same "$DIST/dos-x86/QUILL.FNT" "${QUILL_FNT_FILE:-${QUILL_BUILD_DIR:-$HOME/.cache/quill16-installer-build}/fnt/QUILL.FNT}" "staged QUILL.FNT"
 
 # The runtime each disk's SETUP.EXE must be.
 eval "$(bash "$LIMINST" runtimes)"
@@ -57,9 +58,16 @@ for d in "${disks[@]}"; do
 
 	free="$(mdir -i "$img" :: | sed -n 's/^ *\([0-9 ]*[0-9]\) bytes free.*/\1/p' | tr -d ' ')"
 
-	mcopy -i "$img" ::SETUP.LPK ::SETUP.EXE ::README.TXT "$dir/"
+	mcopy -i "$img" ::SETUP.LPK ::SETUP.EXE ::README.TXT ::NOTICES.TXT "$dir/"
 	same "$dir/SETUP.EXE" "$runtime" "$name SETUP.EXE"
 	same "$dir/README.TXT" "$DIST/common/README.TXT" "$name README.TXT"
+	same "$dir/NOTICES.TXT" "$DIST/common/NOTICES.TXT" "$name NOTICES.TXT"
+	# The notices must name what the disk carries (INS-33): SCOWL on every disk, and CWSDPMI and the Desk fonts on the DOS disk.
+	grep -a -q 'Kevin Atkinson' "$dir/NOTICES.TXT" || fail "$name: NOTICES.TXT does not carry the SCOWL copyright"
+	if [ "$stagedir" = dos-x86 ]; then
+		grep -a -q 'Charles W Sandmann' "$dir/NOTICES.TXT" || fail "$name: NOTICES.TXT does not carry the CWSDPMI notice"
+		grep -a -q 'SIL OPEN FONT LICENSE Version 1.1' "$dir/NOTICES.TXT" || fail "$name: NOTICES.TXT does not carry the Open Font Licence"
+	fi
 	bash "$LIMINST" lpk verify "$dir/SETUP.LPK" >/dev/null || fail "$name: SETUP.LPK does not verify"
 	bash "$LIMINST" lpk unpack "$dir/SETUP.LPK" -o "$dir/pack" >/dev/null
 
@@ -80,7 +88,8 @@ for d in "${disks[@]}"; do
 		SETUP.PRJ) continue ;;
 		"$prog") src="$DIST/$stagedir/$prog" ;;
 		QUILL.HLP) src="$DIST/help/QUILL.HLP" ;;
-		README.TXT | LICENCE.TXT) src="$DIST/common/$rel" ;;
+		README.TXT | LICENCE.TXT | NOTICES.TXT) src="$DIST/common/$rel" ;;
+		QUILL.FNT) src="$DIST/dos-x86/QUILL.FNT" ;;
 		*.DIC) src="$DIST/dict/$rel" ;;
 		*.DMD | *.DLL) src="$DIST/$stagedir/$rel" ;;
 		SAMPLES/*) src="$DIST/samples/${rel#SAMPLES/}" ;;
@@ -93,7 +102,10 @@ for d in "${disks[@]}"; do
 	# Everything staged for the disk must be in the pack.
 	help=1
 	[ "$stagedir" != dos-x86 ] || help=0
-	want=$(($(find "$DIST/common" "$DIST/dict" "$DIST/samples" "$DIST/$stagedir" -type f | wc -l) + help))
+	# The DOS disk holds the Canadian dictionary alone (INS-34), so two of the three staged dictionaries are not in its pack.
+	skipped=0
+	[ "$stagedir" != dos-x86 ] || skipped=2
+	want=$(($(find "$DIST/common" "$DIST/dict" "$DIST/samples" "$DIST/$stagedir" -type f | wc -l) + help - skipped))
 	[ "$count" = "$want" ] || fail "$name: $count files in the pack, $want staged"
 	echo "verify-disks: $name: $count files byte-equal to the staged files, $free bytes free"
 done

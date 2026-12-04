@@ -14,6 +14,7 @@
 #   1. install: SETUP.EXE exits 0; every file is in C:\QUILL and byte-equal to installer/dist/; the receipt names the folder
 #   2. run:     QUILLDOS.EXE opens a sample from the install folder, and File > Exit ends it with status 0; the text of the sample is
 #               on a screen it drew (QUILL_DUMP)
+#      graphics: `QUILLDOS /G` in the install folder finds the installed QUILL.FNT and draws graphics (2b, 2c)
 #   3. remove:  SETUP.EXE /U exits 0 and C:\QUILL is gone
 #
 # SHOTS=<dir> also saves screenshots of the wizard, of Quill running and of the uninstall as <dir>/install-dos-*.png (see shots.sh):
@@ -95,7 +96,7 @@ if [ -n "${SHOTS:-}" ]; then
 fi
 
 APP="$DISK/QUILL"
-for f in QUILLDOS.EXE QUILLPIC.DMD QUILLDLG.DMD QUILLDOS.BAT EN_CA.DIC EN_GB.DIC EN_US.DIC README.TXT LICENCE.TXT INSTALL.LIR \
+for f in QUILLDOS.EXE QUILLPIC.DMD QUILLDLG.DMD QUILL.FNT QUILLDOS.BAT EN_CA.DIC README.TXT LICENCE.TXT NOTICES.TXT INSTALL.LIR \
 	SAMPLES/DEMO.QLD SAMPLES/DEMO.RTF SAMPLES/PICTURES.RTF SAMPLES/PLAIN.QLD; do
 	[ -f "$APP/$f" ] || { find "$DISK" | sort >&2; fail "QUILL/$f was not installed"; }
 done
@@ -104,7 +105,10 @@ cmp "$APP/QUILLPIC.DMD" "$DIST/dos-x86/QUILLPIC.DMD" || fail "QUILLPIC.DMD diffe
 cmp "$APP/QUILLDLG.DMD" "$DIST/dos-x86/QUILLDLG.DMD" || fail "QUILLDLG.DMD differs from the staged module"
 grep -a -q "QUILLPIC.DMD" "$APP/INSTALL.LIR" || fail "INSTALL.LIR does not list QUILLPIC.DMD, so the uninstall would not remove it"
 grep -a -q "QUILLDLG.DMD" "$APP/INSTALL.LIR" || fail "INSTALL.LIR does not list QUILLDLG.DMD, so the uninstall would not remove it"
-for f in EN_CA.DIC EN_GB.DIC EN_US.DIC; do cmp "$APP/$f" "$DIST/dict/$f" || fail "$f differs from the staged file"; done
+for f in EN_GB.DIC EN_US.DIC; do [ ! -e "$APP/$f" ] || fail "$f was installed: the DOS disk holds the Canadian dictionary only"; done
+cmp "$APP/EN_CA.DIC" "$DIST/dict/EN_CA.DIC" || fail "EN_CA.DIC differs from the staged file"
+cmp "$APP/QUILL.FNT" "$DIST/dos-x86/QUILL.FNT" || fail "QUILL.FNT differs from the staged font"
+cmp "$APP/NOTICES.TXT" "$DIST/common/NOTICES.TXT" || fail "NOTICES.TXT differs"
 for f in DEMO.QLD DEMO.RTF PICTURES.RTF PLAIN.QLD; do cmp "$APP/SAMPLES/$f" "$DIST/samples/$f" || fail "SAMPLES/$f differs"; done
 cmp "$APP/README.TXT" "$DIST/common/README.TXT" || fail "README.TXT differs"
 grep -q 'dir=C:.QUILL' "$APP/INSTALL.LIR" || fail "the receipt does not name C:\\QUILL"
@@ -137,7 +141,7 @@ echo "e2e-dos: run: QUILLDOS.EXE opened SAMPLES\\DEMO.QLD and exited 0"
 
 # 2b. The picture module works from the install folder (INS-20, CORE-95): Quill in graphics opens the sample with the PNG, and its first frame
 # is the host's (tests/golden/gfx/g19-gfx-picture.16.sums, the same document drawn with the decoder linked in), which only the module's rows
-# can give. The font is the test font, put on the disk's root (QUILL_FNT), since the installer does not ship one yet.
+# can give. The font is the test font, put on the disk's root (QUILL_FNT): the golden sums were drawn with it, not with the installed font.
 rm -rf "$WORK/keep"
 cp "$ROOT/tests/fonts/QUILLTST.FNT" "$DISK/QUILLTST.FNT"
 export DOS_ENV=$'QUILL_DUMP=D:\\DUMP.TXT\nQUILL_FNT=C:\\QUILLTST.FNT'
@@ -152,6 +156,30 @@ want="$(sed -n 1p "$ROOT/tests/golden/gfx/g19-gfx-picture.16.sums" | awk '{print
 grep -q "^frame 1 crc32 $want " "$WORK/keep/DUMP.TXT" || { cat "$WORK/keep/DUMP.TXT" >&2; fail "the installed program's first frame is not the host's: the PNG was not drawn by QUILLPIC.DMD"; }
 rm -f "$DISK/QUILLTST.FNT" "$DISK/QUILL/SAMPLES/QUILL.INI"
 echo "e2e-dos: pictures: the installed QUILLPIC.DMD drew the PNG (frame 1 = the host's $want)"
+
+# 2c. The installed font (INS-33): `QUILLDOS /G` from the install folder finds the QUILL.FNT the installer put beside the program and
+# draws the graphics screen, not the text-mode note that says the font was not found. The font is the real one, so the check is that
+# frames were drawn and the note is not on any screen; the host's own frames are checked by the golden scenarios.
+rm -rf "$WORK/keep"
+export DOS_ENV='QUILL_DUMP=D:\DUMP.TXT'
+export DOS_AUTOTYPE="-w 4 -p 2.5 f10 end enter"
+export DOS_MACHINE=svga_s3
+export DOS_CWD='QUILL'
+rc=0
+[ -z "${SHOTS:-}" ] || shots_watch_start "$WORK/gfx"
+"$DOSRUN" "$DISK" 'C:\QUILL\QUILLDOS.EXE /G SAMPLES\DEMO.QLD' >"$WORK/gfx.out" || rc=$?
+shots_watch_stop
+unset DOS_CWD DOS_MACHINE
+[ "$rc" = 0 ] || fail "QUILLDOS.EXE /G exited with $rc"
+[ -f "$WORK/keep/DUMP.TXT" ] || fail "QUILLDOS.EXE /G drew no screen"
+! grep -q -i 'QUILL.FNT' "$WORK/keep/DUMP.TXT" "$WORK/gfx.out" || { cat "$WORK/keep/DUMP.TXT" >&2; fail "QUILLDOS.EXE /G did not find the installed QUILL.FNT"; }
+grep -q '^frame 1 crc32 ' "$WORK/keep/DUMP.TXT" || { cat "$WORK/keep/DUMP.TXT" >&2; fail "QUILLDOS.EXE /G drew no graphics frame"; }
+if [ -n "${SHOTS:-}" ]; then
+	n="$(frames gfx)"
+	if [ "$n" -ge 1 ]; then keep gfx 1 quill-graphics; else echo "e2e-dos: note: /G showed no distinct frames; no shot saved"; fi
+fi
+rm -f "$DISK/QUILL/QUILL.INI" "$DISK/QUILL/SAMPLES/QUILL.INI"
+echo "e2e-dos: graphics: /G found the installed QUILL.FNT and drew the graphics screen"
 
 # 3. Uninstall: confirm, then the done page, with the same repeated keys.
 rm -rf "$WORK/keep"

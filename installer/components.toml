@@ -15,7 +15,7 @@ id       = "appdos"
 name     = "Quill"
 required = true
 targets  = ["dos-x86"]
-files    = [{ from = "dist/{target}/QUILLDOS.EXE", to = "{install}/" }, { from = "dist/{target}/QUILLPIC.DMD", to = "{install}/" }, { from = "dist/{target}/QUILLDLG.DMD", to = "{install}/" }]
+files    = [{ from = "dist/{target}/QUILLDOS.EXE", to = "{install}/" }, { from = "dist/{target}/QUILL.FNT", to = "{install}/" }, { from = "dist/{target}/QUILLPIC.DMD", to = "{install}/" }, { from = "dist/{target}/QUILLDLG.DMD", to = "{install}/" }]
 shortcut = [{ name = "Quill", target = "{install}/QUILLDOS.EXE", in = "start_menu" }]
 
 # `.QLD` is the one file type Quill registers by default: `SETUP` writes it to `WIN.INI` on Windows 3.x and to the registry on
@@ -67,14 +67,22 @@ shortcut = [{ name = "Quill Help", target = "{install}/QUILL.HLP", in = "start_m
 
 [[component]]
 id       = "readme"
-name     = "Read Me and licence"
+name     = "Read Me, licence and notices"
 required = true
-files    = [{ from = "dist/common/README.TXT", to = "{install}/" }, { from = "dist/common/LICENCE.TXT", to = "{install}/" }]
+files    = [{ from = "dist/common/README.TXT", to = "{install}/" }, { from = "dist/common/LICENCE.TXT", to = "{install}/" }, { from = "dist/common/NOTICES.TXT", to = "{install}/" }]
 
 [[component]]
 id      = "dicts"
 name    = "Spelling dictionaries (English: Canada, US, UK)"
+targets = ["win16-x86", "windows-x86"]
 files   = [{ from = "dist/dict/*.DIC", to = "{install}/" }]
+
+# The DOS disk holds the Canadian dictionary only (INS-34): `QUILL.FNT` takes 364 KB of a floppy that the three dictionaries had filled.
+[[component]]
+id      = "dicts-dos"
+name    = "Spelling dictionary (English: Canada)"
+targets = ["dos-x86"]
+files   = [{ from = "dist/dict/EN_CA.DIC", to = "{install}/" }]
 
 [[component]]
 id      = "samples"
