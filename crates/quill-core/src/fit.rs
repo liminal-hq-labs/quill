@@ -49,3 +49,52 @@ pub fn fit_advances(adv: &mut [i32], target: i32) {
 		*a = now as i32;
 	}
 }
+
+/// Fits the advances of a word like [`fit_advances`], but shares the difference between the glyphs in proportion to their own advances
+/// and not one pixel to each of the first gaps: a wide letter takes more of it than a narrow one, and no two neighbours take
+/// different amounts of it without a reason, so a word that has to grow or shrink by a few pixels keeps an even rhythm and does not
+/// open or close up after its first letters. The last glyph's advance is left alone, and the sum is the target. When the share would take
+/// an advance below 0 (a word shrunk past what its gaps hold) the result is [`fit_advances`]'s.
+pub fn fit_advances_weighted(adv: &mut [i32], target: i32) {
+	let n = adv.len();
+	if n < 3 {
+		fit_advances(adv, target);
+		return;
+	}
+	let target = target.max(0);
+	let sum: i64 = adv.iter().map(|a| i64::from(*a)).sum();
+	let r = i64::from(target) - sum;
+	if r == 0 {
+		return;
+	}
+	// The glyphs that take a share are all but the last; `whole` is their total advance.
+	let whole: i64 = adv.iter().take(n - 1).map(|a| i64::from(*a)).sum();
+	if whole <= 0 {
+		fit_advances(adv, target);
+		return;
+	}
+	let mut fitted = [0i32; 256];
+	let Some(out) = fitted.get_mut(..n) else {
+		fit_advances(adv, target);
+		return;
+	};
+	// The running share is rounded to the nearest pixel, so the shares add up to `r` exactly and differ by at most a pixel from the
+	// exact proportion.
+	let mut run = 0i64;
+	let mut given = 0i64;
+	for (o, a) in out.iter_mut().zip(adv.iter()).take(n - 1) {
+		run += i64::from(*a);
+		let owed = (2 * r * run + whole).div_euclid(2 * whole);
+		let next = i64::from(*a) + owed - given;
+		given = owed;
+		if next < 0 {
+			fit_advances(adv, target);
+			return;
+		}
+		*o = next.min(i64::from(i32::MAX)) as i32;
+	}
+	if let (Some(o), Some(a)) = (out.get_mut(n - 1), adv.last()) {
+		*o = *a;
+	}
+	adv.copy_from_slice(out);
+}

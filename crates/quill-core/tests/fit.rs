@@ -4,7 +4,7 @@
 // SPDX-License-Identifier: Apache-2.0 OR MIT
 
 use proptest::prelude::*;
-use quill_core::fit::fit_advances;
+use quill_core::fit::{fit_advances, fit_advances_weighted};
 
 proptest! {
 	#[test]
@@ -72,4 +72,39 @@ fn the_first_gaps_take_the_extra_pixels() {
 	let mut word = [5, 5, 5, 5];
 	fit_advances(&mut word, 18);
 	assert_eq!(word, [4, 4, 5, 5]);
+}
+
+proptest! {
+	#[test]
+	fn weighted_sum_is_the_target(adv in proptest::collection::vec(0i32..200, 0..40), target in 0i32..4000) {
+		let mut got = adv.clone();
+		fit_advances_weighted(&mut got, target);
+		if !adv.is_empty() {
+			prop_assert_eq!(got.iter().sum::<i32>(), target);
+		}
+		prop_assert!(got.iter().all(|a| *a >= 0));
+	}
+
+	#[test]
+	fn weighted_keeps_the_last_glyph(adv in proptest::collection::vec(1i32..200, 3..40), grow in 0i32..100) {
+		let mut got = adv.clone();
+		let target = adv.iter().sum::<i32>() + grow;
+		fit_advances_weighted(&mut got, target);
+		prop_assert_eq!(*got.last().unwrap(), *adv.last().unwrap());
+	}
+}
+
+#[test]
+fn the_difference_is_shared_by_width_and_not_given_to_the_first_gaps() {
+	let mut word = [10, 4, 10, 4, 10, 4, 10];
+	fit_advances_weighted(&mut word, 54);
+	// Two extra pixels over the six glyphs that take a share: one near the front and one further along, not both on the first gaps.
+	assert_eq!(word, [10, 5, 10, 4, 11, 4, 10]);
+	let mut word = [10, 4, 10, 4, 10, 4, 10];
+	fit_advances_weighted(&mut word, 49);
+	assert_eq!(word.iter().sum::<i32>(), 49);
+	assert!(word
+		.iter()
+		.zip([10, 4, 10, 4, 10, 4, 10])
+		.all(|(a, b)| (a - b).abs() <= 1));
 }
