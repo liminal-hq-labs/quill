@@ -181,6 +181,24 @@ fi
 rm -f "$DISK/QUILL/QUILL.INI" "$DISK/QUILL/SAMPLES/QUILL.INI"
 echo "e2e-dos: graphics: /G found the installed QUILL.FNT and drew the graphics screen"
 
+# 2d. The font beside the program: `C:\QUILL\QUILLDOS.EXE /G` run from another folder (the samples folder, which holds no QUILL.FNT) finds
+# the font in the folder the program was started from, as it finds QUILLPIC.DMD, so a launcher that does not change folder still works.
+rm -rf "$WORK/keep"
+[ ! -e "$DISK/QUILL/SAMPLES/QUILL.FNT" ] || fail "the samples folder holds a QUILL.FNT, so the lookup beside the program would prove nothing"
+export DOS_ENV='QUILL_DUMP=D:\DUMP.TXT'
+export DOS_AUTOTYPE="-w 4 -p 2.5 f10 end enter"
+export DOS_MACHINE=svga_s3
+export DOS_CWD='QUILL\SAMPLES'
+rc=0
+"$DOSRUN" "$DISK" 'C:\QUILL\QUILLDOS.EXE /G DEMO.QLD' >"$WORK/gfx2.out" || rc=$?
+unset DOS_CWD DOS_MACHINE
+[ "$rc" = 0 ] || fail "QUILLDOS.EXE /G from another folder exited with $rc"
+[ -f "$WORK/keep/DUMP.TXT" ] || fail "QUILLDOS.EXE /G from another folder drew no screen"
+! grep -q -i 'QUILL.FNT' "$WORK/keep/DUMP.TXT" "$WORK/gfx2.out" || { cat "$WORK/keep/DUMP.TXT" >&2; fail "QUILLDOS.EXE /G from another folder did not find QUILL.FNT beside the program"; }
+grep -q '^frame 1 crc32 ' "$WORK/keep/DUMP.TXT" || { cat "$WORK/keep/DUMP.TXT" >&2; fail "QUILLDOS.EXE /G from another folder drew no graphics frame"; }
+rm -f "$DISK/QUILL/QUILL.INI" "$DISK/QUILL/SAMPLES/QUILL.INI"
+echo "e2e-dos: graphics: /G run from another folder found QUILL.FNT beside the program"
+
 # 3. Uninstall: confirm, then the done page, with the same repeated keys.
 rm -rf "$WORK/keep"
 export DOS_ENV='LI_DUMP=D:\DUMP.TXT'

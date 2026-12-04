@@ -8,7 +8,7 @@ Optional components are not yet optional: RTF and TXT start ticked, because the 
 
 ## DOS
 
-`installer/tools/e2e-dos.sh` copies the floppy's files to a folder DOSBox Staging mounts as `C:`, runs `SETUP.EXE` with keys typed through the emulated keyboard, checks every installed file against `installer/dist/`, runs Quill on a sample, runs `QUILLDOS /G` from the install folder to prove the installed font is found, then removes it with `SETUP /U`. The text of each screen the installer drew is also read back (`LI_DUMP`).
+`installer/tools/e2e-dos.sh` copies the floppy's files to a folder DOSBox Staging mounts as `C:`, runs `SETUP.EXE` with keys typed through the emulated keyboard, checks every installed file against `installer/dist/`, runs Quill on a sample, runs `QUILLDOS /G` from the install folder and again from another folder (the font is looked for beside the program first, DOS-148) to prove the installed font is found, then removes it with `SETUP /U`. The text of each screen the installer drew is also read back (`LI_DUMP`).
 
 The screenshots come from `SHOTS=docs/media installer/tools/e2e-dos.sh`. The script starts its own virtual X server and DOSBox is a window on it, so it never reads or types into the desktop. It saves every distinct frame of a run and picks the pages by their order, which the keys fix.
 
@@ -54,8 +54,8 @@ What the run showed, beyond passing:
 - The group holds three items: Quill, Quill Help and Uninstall Quill (the install keeps `UNINST.EXE`).
 - The optional components (`.RTF` and `.TXT` files with Quill) start ticked, so WIN.INI also gives `rtf=` and `txt=` to Quill, and the uninstall gives `txt=notepad.exe ^.txt` back. When the optional-components field lands, the ticked state in the screenshot changes and the script's note goes quiet.
 - The uninstall leaves empty `qld=` and `rtf=` lines in `[Extensions]` for the types that had no owner. Windows reads an empty value as no association, so the check accepts them and the script says so. Removing the key is the installer's to fix.
-- `C:\QUILL` is not removed when Quill has run from it: this Win16 build writes `QUILL.INI`, `STACK.LOG` and `PICS.LOG` beside the program, and the uninstall removes only what the receipt lists (INS-2). The script allows exactly those names and says so.
-- The Win16 `QUILL.EXE` built from this branch opens its window and closes it about a second later when started under `win /3`, from `D:` as well as from `C:\QUILL`; the screenshot catches the window while it is up on most runs (on one run in five it came and went between two pictures, and the script then falls back on `STACK.LOG`, which Quill writes as it ends). The earlier Win16 build the play harness staged (349,072 bytes) stays open. This is for Quill, not the installer.
+- `C:\QUILL` is not removed when Quill has run from it: this Win16 build writes `QUILL.INI`, `STACK.LOG` and `PICS.LOG` beside the program (the stack log and settings are written when Quill ends), and the uninstall removes only what the receipt lists (INS-2). The script allows exactly those names and says so.
+- Quill's window, started from the Program Manager group, is still up 5 s after it opens: the script looks at the screen every second for those 5 s and fails if the window has gone, then closes it with Alt+F4 and fails if it is still there. It once read as closing after about a second; that was the script, not the program (ImageMagick prints a large pixel count as a fraction, which the shell test could not read, so a window that was up counted as no window). It no longer reads `STACK.LOG`. Five runs of the script in a row passed.
 - The uninstall's last page repeats the install's wording ("Setup has finished installing Quill"), because the Windows 3.x runtime shares one done layout.
 
 To run it again:

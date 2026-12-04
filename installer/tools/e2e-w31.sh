@@ -16,8 +16,8 @@
 # The disk's files go on D:. Two Windows sessions, each on a fresh DOSBox-X over the same C: copy:
 #
 #   1. install: `win /3 D:\SETUP.EXE /PLAY ... /PAUSE=2500` steps through the wizard (each page is held for 2.5 s and the script takes a
-#      screenshot of it), then Program Manager is brought up with the Quill group open and Return starts Quill from it. The host checks
-#      the files against installer/dist/ and the receipt, QUILL.GRP and PROGMAN.INI, and WIN.INI's [Extensions]: `qld=` names Quill.
+#      screenshot of it), then Program Manager is brought up with the Quill group open and Return starts Quill from it. Quill's window must appear and
+#      still be up 5 s later (looked at every second), and Alt+F4 must close it. The host checks the files against installer/dist/ and the receipt, QUILL.GRP and PROGMAN.INI, and WIN.INI's [Extensions]: `qld=` names Quill.
 #   2. remove: `D:\SETUP.EXE /U C:\QUILL` steps through the uninstall; then the group, QUILL.GRP, C:\QUILL and the `qld=` line are
 #      gone, and every other [Extensions] line is as it was (`txt=` and `rtf=` too: they start ticked, see INS-2).
 #
@@ -158,44 +158,46 @@ shot group
 # Program Manager has the new group open with its last item selected ("Uninstall Quill"); two steps left is "Quill". Return starts it.
 key Left Left
 shot group-quill-selected
-started="$(date +%s)"
+# changed_from FILE: how many pixels of the emulator's window differ from FILE (a whole number: ImageMagick prints a fraction for large
+# counts, which `-gt` cannot read).
+changed_from() {
+	local n
+	n="$(compare -metric AE -fuzz 5% "$1" "$WORK/poll.png" null: 2>&1 || true)"
+	n="${n%% *}"
+	n="${n%%.*}"
+	case "$n" in '' | *[!0-9]*) echo 0 ;; *) echo "$n" ;; esac
+}
 key Return
 # Quill's window is on the screen when more of the picture has changed than a menu or a caret would change. The screen is watched for
-# up to 30 s, picture after picture; a window that closes again within a second is caught on most runs and missed on some.
-changed=0
+# up to 45 s, picture after picture.
+up=0
 for _ in $(seq 1 90); do
 	shots_window "$WORK/poll.png"
-	changed="$(compare -metric AE -fuzz 5% "$WORK/group-quill-selected.png" "$WORK/poll.png" null: 2>&1 || true)"
-	changed="${changed%% *}"
-	if [ "${changed:-0}" -gt 20000 ] 2>/dev/null; then
+	if [ "$(changed_from "$WORK/group-quill-selected.png")" -gt 20000 ]; then
+		up=1
 		cp "$WORK/poll.png" "$WORK/quill-running.png"
 		[ -z "${SHOTS:-}" ] || cp "$WORK/poll.png" "$SHOTS/install-w31-quill-running.png"
 		break
 	fi
 done
-if [ "${changed:-0}" -gt 20000 ] 2>/dev/null; then
-	caught=1
-else
-	# A window that came and went between two pictures still leaves its mark: Quill writes its settings and its stack log in its own
-	# folder when it ends, and those files are new since Return was pressed.
-	caught=0
-	sleep 5
-	[ -f "$WORK/c/QUILL/STACK.LOG" ] && [ "$(stat -c %Y "$WORK/c/QUILL/STACK.LOG")" -ge "$started" ] \
-		|| fail "Quill did not start from the Program Manager group (no window in the pictures, and no STACK.LOG written since Return)"
-fi
-echo "e2e-w31: Quill started from the Program Manager group ($([ "$caught" = 1 ] && echo "its window is in the picture" || echo "its window came and went between two pictures; STACK.LOG shows it ran"))"
-# What Quill does next: this build ends by itself about a second after it opens (a finding for Quill, not for the installer). If it
-# is still up it is closed with Alt+F4; Alt+F4 is never sent to Program Manager, where it would offer to end Windows.
-sleep 6
-shots_window "$WORK/after-quill.png"
-changed="$(compare -metric AE -fuzz 5% "$WORK/group-quill-selected.png" "$WORK/after-quill.png" null: 2>&1 || true)"
-changed="${changed%% *}"
-if [ "${changed:-0}" -gt 20000 ] 2>/dev/null; then
-	key alt+F4
-	sleep 2
-else
-	echo "e2e-w31: note: Quill had closed itself again within 6 s of opening"
-fi
+[ "$up" = 1 ] || fail "Quill did not start from the Program Manager group (no window in the pictures for 45 s)"
+opened="$(date +%s)"
+# It must stay up: the window is looked at again every second for 5 s after it opened, and each picture must still be Quill's, not
+# Program Manager's. A window that closes by itself fails the run.
+while [ "$(($(date +%s) - opened))" -lt 6 ]; do
+	sleep 1
+	shots_window "$WORK/poll.png"
+	[ "$(changed_from "$WORK/group-quill-selected.png")" -gt 20000 ] \
+		|| fail "Quill's window closed by itself $(($(date +%s) - opened)) s after it opened"
+done
+cp "$WORK/poll.png" "$WORK/quill-after-5s.png"
+[ -z "${SHOTS:-}" ] || cp "$WORK/poll.png" "$SHOTS/install-w31-quill-after-5s.png"
+echo "e2e-w31: Quill started from the Program Manager group and its window was still up 5 s later"
+# Quill is closed with Alt+F4 (never sent to Program Manager, where it would offer to end Windows); its window must then be gone.
+key alt+F4
+sleep 2
+shots_window "$WORK/poll.png"
+[ "$(changed_from "$WORK/group-quill-selected.png")" -lt 20000 ] || fail "Quill's window is still up after Alt+F4"
 stop
 
 # What the install left.

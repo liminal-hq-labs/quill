@@ -548,10 +548,27 @@ fn paint(
 	}
 }
 
+/// Opens the font: `QUILL_FNT` if it is set, else the `QUILL.FNT` beside the program (so `C:\QUILL\QUILLDOS /G` works from any folder),
+/// else the one in the current folder (a program run from a build folder, or one DOS did not leave a path for).
+fn open_font() -> Result<(files::FntFile, &'static Strikes<'static>), &'static str> {
+	if let Some(path) = env::var("QUILL_FNT") {
+		return files::FntFile::open(&path);
+	}
+	if let Some(path) = env::program_path() {
+		if let Some(end) = path.rfind(['\\', '/', ':']) {
+			let mut beside = String::from(&path[..=end]);
+			beside.push_str("QUILL.FNT");
+			if let Ok(found) = files::FntFile::open(&beside) {
+				return Ok(found);
+			}
+		}
+	}
+	files::FntFile::open("QUILL.FNT")
+}
+
 /// Runs the editor in graphics. `Err` (with the screen untouched) when the font or the mode is not there.
 fn run_gfx(want: Graphics, kept: &Kept) -> Result<i32, &'static str> {
-	let path = env::var("QUILL_FNT").unwrap_or_else(|| alloc::string::String::from("QUILL.FNT"));
-	let (mut fnt, strikes) = files::FntFile::open(&path)?;
+	let (mut fnt, strikes) = open_font()?;
 	let mut scr = gfx::enter(want)?;
 	let mut store = HeapStore::new();
 	let mut app = Box::new(App::with_measure(ScreenMeasure::Strikes(StrikeMeasure::new(strikes))));

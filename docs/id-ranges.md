@@ -59,6 +59,7 @@ Status: **reserved** (no rows in `decisions.md` yet), **in use** (some rows are 
 | DOS-145 | Held keys | in use | [decisions.md](decisions.md) |
 | DOS-146 | DOS size budget step | in use | [decisions.md](decisions.md) |
 | DOS-147 | WP-UNI-4 files (the QUILLDOS.EXE budget) | in use | [id-ranges.toml](id-ranges.toml) |
+| DOS-148 | WP-REL-4 | in use | [decisions.md](decisions.md) |
 
 ## W16
 
