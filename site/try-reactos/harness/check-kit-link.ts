@@ -46,6 +46,9 @@ await page.addInitScript(() => {
 const { press, run } = guestTools(page);
 const ev = <T>(expression: string): Promise<T> => page.evaluate(expression) as Promise<T>;
 const kitTimers = () => page.evaluate(() => [...((window as any).__timers as Map<unknown, { ms: number; kit: boolean }>).values()].filter((t) => t.kit).map((t) => t.ms));
+// The time repeat (SITE-142) runs for as long as the link is up, so it is always among the kit's timers; the checks below are about the others (the System poller and the like).
+const TIME_REPEAT_MS = 15 * 60 * 1000;
+const pollTimers = async () => (await kitTimers()).filter((ms) => ms !== TIME_REPEAT_MS);
 const setPanel = (open: boolean) => page.evaluate((o: boolean) => ((document.querySelector("[data-diag]") as HTMLDetailsElement).open = o), open);
 const codec = () => ev<any>("window.tryReactos.soundHandle.codec()");
 const frames = () => ev<number>("window.tryReactos.soundHandle.stats().counters.dmaFrames");
@@ -80,15 +83,16 @@ try {
 	// The debug view is open from the start; this check is about it being closed.
 	await setPanel(false);
 	await sleep(500);
-	// Before the helper: Power says why Shut down the PC is greyed, the switches are greyed, the drive is empty. Panel closed: the glue exists but runs nothing.
-	expect((await kitTimers()).length === 0, "panel closed, helper not started: the kit glue has no timer");
+	// The saved desktop already runs the helper, so the page's link is up from the start: Shut down the PC and the switches are on, the drive is empty. Panel closed: the glue runs
+	// no poller, only the time repeat.
+	expect((await pollTimers()).length === 0 && (await kitTimers()).includes(TIME_REPEAT_MS), "panel closed, helper from the saved desktop: the kit glue has only the 15-minute time repeat");
 	await inPanel("[data-kit-power] button.qp-item");
 	report.shutdownBeforeHelper = await shutText();
-	expect((await shutItem().isDisabled()) && /Waiting for the PC to answer|no helper/.test(await shutText()), `before the helper: Shut down the PC is greyed with a reason ("${(await shutText()).replace(/\s+/g, " ")}")`);
+	expect(!(await shutItem().isDisabled()) && /Closes ReactOS/.test(await shutText()), `saved desktop, before any CD: Shut down the PC is on, with its words ("${(await shutText()).replace(/\s+/g, " ")}")`);
 	await shotPage("00-power-no-helper", "#p-power");
 	await closeHolder();
 	await inPanel("[data-kit-switches]");
-	expect(await switchBox("Shut down from the page").isDisabled(), "before the helper: the sharing switches in Settings are greyed");
+	expect(await switchBox("Shut down from the page").isEnabled(), "saved desktop, before any CD: the sharing switches in Settings are on");
 	await closeHolder();
 	await inPanel("[data-kit-disc] .kit-disc");
 	expect(/Empty/.test(await page.locator("[data-kit-disc] .kit-disc .qp-state").innerText()) && (await page.locator("[data-kit-disc] button", { hasText: "Eject the CD" }).isDisabled()), "before any CD: the drive line says Empty and Eject the CD is greyed");
@@ -106,7 +110,7 @@ try {
 	expect(["audio", "audio-set", "audio-play", "power", "power-shutdown", "sys", "log"].every((c) => peerCaps.includes(c)), `the helper's caps: ${peerCaps.join(" ")} (modules ${mods.join(" ")})`);
 	// Wait for the page's own caps to have been sent (the card is attached a tick after the link).
 	await sleep(1500);
-	expect((await kitTimers()).length === 0, "panel closed, helper up: the kit glue still has no timer");
+	expect((await pollTimers()).length === 0, "panel closed, helper from the CD up: the kit glue still has no poller");
 	const sysGets = () => ev<number>("window.__sysGets");
 	await page.evaluate(() => {
 		const w = window as any;
@@ -144,7 +148,7 @@ try {
 	const asked = await sysGets();
 	expect(asked >= 3 && asked <= 6, `panel open: ${asked} sys get in 4.5 s`);
 	const timers = await kitTimers();
-	expect(timers.length === 1 && timers[0] === 1000, `panel open: the kit's timers are [${timers.join(", ")}] ms`);
+	expect(timers.length === 2 && timers.includes(1000) && timers.includes(TIME_REPEAT_MS), `panel open: the kit's timers are the 1 s System poller and the 15-minute time repeat ([${timers.join(", ")}] ms)`);
 	const system = await row("System");
 	report.system = system;
 	expect(/Windows|ReactOS/i.test(system) && /memory/.test(system) && /up /.test(system), `the System row reads: ${system}`);
@@ -156,7 +160,7 @@ try {
 	await sleep(1500);
 	const after = await sysGets();
 	await sleep(2500);
-	expect((await sysGets()) === after && (await kitTimers()).length === 0, "panel closed again: no more sys get, no kit timer");
+	expect((await sysGets()) === after && (await pollTimers()).length === 0, "panel closed again: no more sys get, no poller (the time repeat stays)");
 	await setPanel(true);
 	await sleep(1500);
 
