@@ -50,7 +50,8 @@
 .qp-radio{display:flex;gap:.6rem;padding:.35rem 0;cursor:pointer}
 .qp-radio input{margin:.3rem 0 0;width:1.1rem;height:1.1rem;accent-color:var(--button-bg)}
 .qp-stage{position:relative;aspect-ratio:4 / 3;max-width:100%;background:#000;border:3px solid var(--ink-700);border-radius:0 0 .25rem .25rem;overflow:hidden;touch-action:none}
-.qp-stage:focus-visible{outline:3px solid var(--focus);outline-offset:3px}
+.qp-stage:focus-visible,.qp-stage:focus-within{outline:3px solid var(--focus);outline-offset:3px;z-index:4}
+.qp-bar:has([aria-expanded="true"]){z-index:5}
 .qp-still{display:block;width:100%;height:100%;object-fit:contain}
 [data-power]:not([data-power="running"]) .qp-still{filter:brightness(.35) saturate(.4) blur(1px)}
 .qp-cover{position:absolute;inset:0;display:grid;place-items:center;padding:1rem;text-align:center}
@@ -110,3 +111,13 @@
 	.qp-drawer{margin:auto 0 0;width:100%;height:auto;max-height:85%;border-left:0;border-top:1px solid var(--rule);border-radius:.9rem .9rem 0 0}
 }
 @media (min-width:40.01rem){.qp-phone-only{display:none!important}}
+
+/* The heading row of the try pages: the title and the ReactOS | DOS switch. The switch is pinned to the row's top right at one size, so a longer title or lede on either page never moves it. */
+.section.try-intro{padding-top:clamp(1rem,3vw,2.25rem)}
+.try-head{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:start;gap:.5rem 1rem;max-width:64rem}
+.try-intro h1{font-size:clamp(1.6rem,1.2rem + 2vw,2.6rem);margin:0;letter-spacing:-.01em;min-height:calc(2.75rem + 2px);display:flex;align-items:center}
+.try-intro .lede{max-width:var(--measure);margin:.5rem 0 0;font-size:clamp(1rem,.9rem + .5vw,1.15rem)}
+.try-switch{display:inline-flex;align-self:start;flex:none;height:calc(2.75rem + 2px);box-sizing:border-box;border:1px solid var(--rule);border-radius:999px;overflow:hidden}
+.try-switch a{display:inline-flex;align-items:center;min-height:2.75rem;padding:0 1.1rem;color:var(--text);text-decoration:none;font-weight:600}
+.try-switch a[aria-current="page"]{background:var(--button-bg);color:var(--button-text)}
+.try-switch a:hover:not([aria-current]){background:var(--tool-hover)}

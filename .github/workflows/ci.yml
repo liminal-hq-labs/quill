@@ -335,6 +335,10 @@ jobs:
       - name: Test the kit glue's rules
         run: bun test site/try-reactos/kit-link.test.js
 
+      # The rules for a paste that stops moving: what has been credited back, when the page gives up, and when a large formatted copy goes as plain text.
+      - name: Test the paste rules
+        run: bun test site/try-reactos/paste-rules.test.js
+
   ac97:
     name: AC'97 sound card tests
     runs-on: ubuntu-24.04

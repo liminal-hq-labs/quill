@@ -28,11 +28,11 @@ KB = 1024
 # The budgets, in KB. One table, one place. "page" is a page's index.html; "total" is everything the page follows before Start
 # except its still; "still" is the cover's picture.
 BUDGETS = {
-	"shell css": 10,  # site/css/player.css, both pages
+	"shell css": 12,  # site/css/player.css, both pages (the heading row and its page switch live here, so the two pages cannot drift apart)
 	"shell js": 14,  # site/js/player.js with the icon sprite, both pages
 	"reactos page": 22,  # site/try-reactos/index.html
 	"dos page": 19,  # site/try/index.html
-	"reactos total": 273,  # everything the ReactOS page follows before Start (the plan's 260 was set before the link library and the kit)
+	"reactos total": 280,  # everything the ReactOS page follows before Start (the plan's 260 was set before the link library and the kit)
 	"dos total": 140,  # everything the DOS page follows before Start
 	"still": 110,  # a cover still, JPEG or PNG-8
 }

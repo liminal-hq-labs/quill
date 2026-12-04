@@ -227,7 +227,10 @@ function sendHost() {
 	}
 }
 
-// `audio stats`, twice a second at most, only while the guest's sound card window is open (15 s after its last `open`).
+// `audio stats`, twice a second at most, only while the guest's sound card window is open (15 s after its last `open`). The PC's window says "Waiting
+// for the page" when none has come for 3 s, so the message never waits on the output: the underrun count is the last one read, and the read (which the
+// output answers from its own thread, and not at all while its context is suspended) is asked for again only when the last one is done or has timed out.
+const SINK_WAIT_MS = 400;
 function watchTick() {
 	const w = k.watch;
 	const now = performance.now();
@@ -239,10 +242,19 @@ function watchTick() {
 	}
 	sendHost();
 	const s = card() && card().stats();
-	if (s && s.counters && now - w.last >= STATS_MS) {
-		w.last = now;
-		card().sinkStats().then((sink) => send("audio", "stats", statsFields({ frames: s.counters.dmaFrames, underruns: sink ? sink.underrunEvents : 0, rate: s.guestRate })), () => {});
-	}
+	if (!s || now - w.last < STATS_MS) return;
+	w.last = now;
+	send("audio", "stats", statsFields({ frames: s.counters ? s.counters.dmaFrames : 0, underruns: k.underruns || 0, rate: s.guestRate }));
+	if (k.sinkAsked) return;
+	k.sinkAsked = true;
+	const mine = k;
+	const done = () => (mine.sinkAsked = false);
+	const timeout = new Promise((resolve) => setTimeout(resolve, SINK_WAIT_MS, "late"));
+	Promise.race([card().sinkStats(), timeout]).then((sink) => {
+		if (sink === "late") return setTimeout(done, 5000); // the output is not answering: ask again in a while, not twice a second
+		if (sink) mine.underruns = sink.underrunEvents;
+		done();
+	}, done);
 }
 
 // ---- the system and the log: asked only while the panel is open ----

@@ -6,57 +6,9 @@
 	SPDX-License-Identifier: Apache-2.0 OR MIT
 */
 
-/* The heading row: the title and the switch between the two pages. */
-.try-head {
-	max-width: 64rem;
-	display: flex;
-	flex-wrap: wrap;
-	align-items: center;
-	justify-content: space-between;
-	gap: 0.5rem 1rem;
-}
-
-.try-intro h1 {
-	font-size: clamp(1.6rem, 1.2rem + 2vw, 2.6rem);
-	margin: 0;
-	letter-spacing: -0.01em;
-}
-
-.try-intro .lede {
-	max-width: var(--measure);
-	margin: 0.5rem 0 0;
-	font-size: clamp(1rem, 0.9rem + 0.5vw, 1.15rem);
-}
-
+/* The heading row (title and the page switch) is in ../css/player.css, shared with the DOS page. */
 .section.try-intro {
-	padding-top: clamp(1rem, 3vw, 2.25rem);
 	padding-bottom: 2rem;
-}
-
-.try-switch {
-	display: inline-flex;
-	border: 1px solid var(--rule);
-	border-radius: 999px;
-	overflow: hidden;
-}
-
-.try-switch a {
-	display: inline-flex;
-	align-items: center;
-	min-height: 2.75rem;
-	padding: 0 1.1rem;
-	color: var(--text);
-	text-decoration: none;
-	font-weight: 600;
-}
-
-.try-switch a[aria-current="page"] {
-	background: var(--button-bg);
-	color: var(--button-text);
-}
-
-.try-switch a:hover:not([aria-current]) {
-	background: var(--tool-hover);
 }
 
 /* The screen. v86 draws into .screen; the stage sizes it and the cover sits over it. */

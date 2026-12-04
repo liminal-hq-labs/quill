@@ -8,8 +8,9 @@
 
 // The ?v= is the first 8 hex of the module's SHA-256; tools/stamp-web.py keeps it current (SITE-14).
 import { attach as attachLink, ClipboardSync, contentFromPaste, contentFromRead, createBrowserPort } from "./vendor/v86-host-link/host-link.js?v=0d03ac0f";
+import { ackedProgress, pasteVerdict, plainIfLarge, WORDS } from "./paste-rules.js?v=1cfba65a";
 // kit-link: begin
-import * as kitLink from "./kit-link.js?v=afbd29df";
+import * as kitLink from "./kit-link.js?v=d0e1c428";
 // kit-link: end
 
 const readout = document.querySelector("[data-link-readout]");
@@ -46,6 +47,8 @@ let flashTimer = null;
 let selected = false;
 let pasteKey = null;
 let pasteTimer = null;
+let paste = null; // the paste in flight: { startedAt, sent0, moved, movedAt }
+let failure = null; // what the visitor is told after a paste was given up: { text, until }
 const swallowUp = new Set();
 const held = { ctrl: false, shift: false };
 const isMac = /Mac|iPhone|iPad/.test(navigator.platform || "");
@@ -135,6 +138,8 @@ function holdsCopy(status) {
 function chipLabel(status, linkState) {
 	if (!status.enabled) return { state: "off", tone: "none", text: "Off. Nothing crosses." };
 	if (status.link === "no-helper" || linkState === "version") return { state: "absent", tone: "none", text: "Not on this desktop" };
+	if (failure && status.busy === "idle") return { state: "note", tone: "part", text: failure.text };
+	if (linkState === "stalled") return { state: "stalled", tone: "part", text: status.busy === "sending" ? "The PC is not answering. " + Math.round(status.progress * 100) + " % reached it" : "The PC is not answering" };
 	if (status.link !== "connected") return { state: "waiting", tone: "part", text: "Waiting for the PC" };
 	if (status.busy === "sending") return { state: "busy", tone: "part", text: "Sending to the PC… " + Math.round(status.progress * 100) + " %" };
 	if (status.busy === "copying") return { state: "busy", tone: "part", text: "Copying from the PC… " + Math.round(status.progress * 100) + " %" };
@@ -196,13 +201,56 @@ function linkWords(stats, status) {
 	if (!stats || stats.state === "closed") return null;
 	if (stats.state === "version" || (status && status.link === "no-helper")) return { tone: "none", text: "Copy, paste and shut down need a newer desktop" };
 	if (stats.state === "ready" && stats.peer) return { tone: "ok", text: "PC connected" };
+	if (stats.state === "stalled") return { tone: "part", text: "The PC is not answering" };
 	return { tone: "part", text: "Connecting to the PC…" };
+}
+
+// ---- a paste in flight ----
+
+// Gives up a paste the PC has stopped taking (true when it did): the transfer is cancelled, the visitor is told in words, and the link says hello again so a helper that
+// lost its place starts clean. The half-sent message is dropped by the helper when the next one begins.
+function watchPaste(stats, status) {
+	if (failure && Date.now() > failure.until) failure = null;
+	if (!paste || !stats || !status || status.busy !== "sending") return false;
+	const verdict = pasteVerdict(paste, stats, Date.now());
+	if (!verdict) return false;
+	giveUpPaste(WORDS[verdict]);
+	return true;
+}
+
+function giveUpPaste(text) {
+	const stalled = host && host.stats().state === "stalled";
+	failure = { text, until: Date.now() + 20000 };
+	if (sync) sync.cancel();
+	if (stalled && host) host.restart();
+	echoOnce("note|" + text, text);
+	render();
+}
+
+// Every push to the PC goes through here: the sizes it starts from are noted, and a copy with a large formatted part goes as plain text alone.
+async function pushToPc(content) {
+	if (!sync || !host) return { ok: false, reason: "not-ready" };
+	const trimmed = plainIfLarge(content);
+	content = trimmed.content;
+	const plain = trimmed.plain;
+	failure = null;
+	const stats = host.stats();
+	paste = { startedAt: Date.now(), sent0: stats.bytesOut, moved: "", movedAt: Date.now() };
+	try {
+		const result = await sync.push(content);
+		if (plain && result.ok) say(WORDS.plain);
+		return result;
+	} finally {
+		paste = null;
+	}
 }
 
 function render() {
 	const stats = host ? host.stats() : null;
 	if (readout) row(readout, "Link", stats ? describe(stats) : "off");
 	const status = sync ? sync.status() : null;
+	if (status && paste && status.busy === "sending") status.progress = ackedProgress(status.progress, paste.sent0, stats);
+	if (watchPaste(stats, status)) return; // it drew the page again itself, after the cancel
 	row(clipReadout, "Clipboard", status ? clipText(status) : "off");
 	const words = linkWords(stats, status);
 	if (linkLine) {
@@ -232,10 +280,10 @@ function render() {
 	const ready = status.enabled && status.link === "connected";
 	const canCopy = status.enabled && status.held && Object.keys(status.held.sizes).length > 0 && status.busy !== "sending";
 	if (copyButton) copyButton.disabled = !canCopy;
-	if (pasteButton) pasteButton.disabled = !ready || status.busy === "copying";
+	if (pasteButton) pasteButton.disabled = !ready || status.busy !== "idle";
 	// A greyed item says why in its own small line; the state line above says the rest.
-	if (copySmall) copySmall.textContent = canCopy ? copyReason : ready ? "Nothing copied in the PC yet." : copyReason;
-	if (pasteSmall) pasteSmall.textContent = ready ? pasteReason : "Available when the PC is connected.";
+	if (copySmall) copySmall.textContent = canCopy ? copyReason : ready ? (status.counters.offers > 0 ? "The last copy is no longer held. Copy in the PC again." : "Nothing copied in the PC yet.") : copyReason;
+	if (pasteSmall) pasteSmall.textContent = ready ? (status.busy === "idle" ? pasteReason : "Wait for the one in progress, or cancel it.") : stats && stats.state === "stalled" ? "Available when the PC answers." : "Available when the PC is connected.";
 	if (cancelButton) cancelButton.hidden = status.busy !== "sending";
 	if (progress) {
 		progress.hidden = status.busy === "idle";
@@ -353,7 +401,7 @@ async function finishPaste(content) {
 		sendPasteKey(key);
 		return;
 	}
-	const result = await sync.push(content);
+	const result = await pushToPc(content);
 	const sendAnyway = result.ok || result.reason === "empty" || result.reason === "not-ready" || result.reason === "off";
 	if (sendAnyway && emulatorRef) sendPasteKey(key);
 	render();
@@ -376,7 +424,7 @@ async function pasteFromButton() {
 		openDialog();
 		return;
 	}
-	const result = await sync.push(content);
+	const result = await pushToPc(content);
 	if (result.ok) say("Your clipboard is in the PC. Paste there.");
 }
 
@@ -394,7 +442,7 @@ if (dialogSend) {
 		const text = dialogText ? dialogText.value : "";
 		dialog.hidden = true;
 		if (sync && text) {
-			const result = await sync.push({ text });
+			const result = await pushToPc({ text });
 			if (result.ok) say("Your text is in the PC. Paste there.");
 		}
 	});
