@@ -997,3 +997,11 @@ last = 38
 owner = "assoc-fix"
 status = "in use"
 source = "docs/id-ranges.toml"
+
+[[block]]
+prefix = "INS"
+first = 39
+last = 39
+owner = "side art"
+status = "reserved"
+source = "docs/id-ranges.toml"
