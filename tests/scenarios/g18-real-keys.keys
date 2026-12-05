@@ -1,0 +1,10 @@
+# G18: Alt+F3 through the real INT 16h of DOSBox's keyboard on the graphics screen (dos/tools/keys-x11.sh sends it with xdotool in a virtual X server):
+# BIOS code 00h with scan code 6Ah, which `quill_app::bios::decode` reads as Key::AltF(3). The pane opens, Left steps to the code before the title's bold, Delete
+# removes it, Ctrl+Z brings it back and Ctrl+S saves. The run's last frame before it exits must be this scenario's last frame.
+@copy letter.rtf
+@open LETTER.RTF
+altf3
+left
+delete
+ctrl-z
+ctrl-s                          # saved, so the keys that exit have no question to ask

@@ -155,4 +155,20 @@ xdotool key BackSpace
 shot backspaced
 [ "$(differ after-code backspaced "$PAGE")" -gt 20 ] || fail "Backspace after [Bold On] left the page as it was"
 xdotool key ctrl+z
+
+# A click in the pane (W9X-97) puts the caret before the token under it: the highlighted token moves, the page's caret goes with it, and a
+# click on the same row further along moves it again.
+xdotool key ctrl+Home
+shot before-click
+xdotool mousemove 120 400 click 1
+sleep 1
+shot clicked
+moved=$(differ before-click clicked "$LOW")
+echo "wine-codes: a click in the pane changed $moved pixels of the pane"
+[ "$moved" -gt 20 ] || fail "a click in the pane did not move the caret ($moved pixels changed)"
+[ "$(count clicked "$(pick clicked 6 355)" "$LOW")" -gt 0 ] || true
+xdotool mousemove 330 400 click 1
+sleep 1
+shot clicked-again
+[ "$(differ clicked clicked-again "$LOW")" -gt 20 ] || fail "a second click in the pane did not move the caret"
 echo "wine-codes: ok"

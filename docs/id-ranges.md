@@ -74,7 +74,7 @@ Status: **reserved** (no rows in `decisions.md` yet), **in use** (some rows are 
 | W16-60 to W16-79 | Editor track (WP-ED) | in use | [work-packages.md](work-packages.md#decision-ids) |
 | W16-80 to W16-84 | Zoom review | in use | [plans/zoom-review.md](plans/zoom-review.md) |
 | W16-90 to W16-99 | Preferences (WP-PREF) | reserved | [plans/preferences.md](plans/preferences.md) |
-| W16-100 to W16-104 | Reveal Codes (WP-CODES) | reserved | [plans/reveal-codes.md](plans/reveal-codes.md) |
+| W16-100 to W16-104 | Reveal Codes (WP-CODES) | in use | [plans/reveal-codes.md](plans/reveal-codes.md) |
 | W16-110 to W16-114 | Status bar (WP-BAR) | in use | [PR #182](https://github.com/liminal-hq-labs/quill/pull/182) |
 | W16-115 to W16-119 | Unicode (WP-UNI) | in use | [plans/unicode.md](plans/unicode.md) |
 | W16-120 | Windows 3.x zoom word spacing | in use | [decisions.md](decisions.md) |
@@ -90,7 +90,7 @@ Status: **reserved** (no rows in `decisions.md` yet), **in use** (some rows are 
 | W9X-60 to W9X-79 | Editor track (WP-ED) | reserved | [work-packages.md](work-packages.md#decision-ids) |
 | W9X-80 to W9X-84 | Zoom review | in use | [plans/zoom-review.md](plans/zoom-review.md) |
 | W9X-90 to W9X-94 | Print to PDF (WP-WEB-3) | in use | [plans/web-demo.md](plans/web-demo.md) |
-| W9X-95 to W9X-99 | Reveal Codes (WP-CODES) | reserved | [plans/reveal-codes.md](plans/reveal-codes.md) |
+| W9X-95 to W9X-99 | Reveal Codes (WP-CODES) | in use | [plans/reveal-codes.md](plans/reveal-codes.md) |
 | W9X-100 to W9X-101 | Host integration (WP-HOST) | reserved | [plans/host-integration.md](plans/host-integration.md) |
 | W9X-110 to W9X-119 | Preferences (WP-PREF) | reserved | [plans/preferences.md](plans/preferences.md) |
 | W9X-120 to W9X-124 | Status bar (WP-BAR) | in use | [PR #182](https://github.com/liminal-hq-labs/quill/pull/182) |

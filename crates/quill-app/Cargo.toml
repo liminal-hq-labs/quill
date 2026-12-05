@@ -51,6 +51,11 @@ text-recovery = []
 # leave it off, link none of it (the Win16 data segment keeps its room, W16-101) and have the item greyed (CORE-189).
 codes-text = []
 
+# The words of the labels as the program's own table, and the text screen's painter for the pane (`codes_words::WORDS`, `codes_paint.rs`): the DOS text screen,
+# the host's text player, the terminal client and the Windows 95 build, which all have room for them. Windows 3.x takes `codes-text` alone and its shell loads the
+# words from string resources (W16-101).
+codes-grid = ["codes-text"]
+
 # Test entry points that put characters outside Windows-1252 into a document before any door opens (CORE-210): `App::insert_utf8_for_tests`,
 # and a file named `*.U8T` that opens as UTF-8. The host tests and the placeholder goldens' programs turn it on; no shipped program does.
 unicode-test = []

@@ -8,19 +8,19 @@
 //! and `QUILL.INI`'s choice ([`Layout`]); a Letter sheet is 816 pixels wide, so the page is scrolled sideways until the 6.5-inch text
 //! column fills the area beside the vertical bar.
 
-use quill_app::mouse::{PageHit, PageSpace, PointerTarget};
+use quill_app::mouse::{CodesPoint, PageHit, PageSpace, PointerTarget};
 use quill_app::picture_geom::{HANDLE, SLOP};
-use quill_app::{status_text, App, Overlay};
+use quill_app::{status_text, App, CodesMetric, Overlay};
 use quill_chrome::view::{
 	dev, hscroll_max_at, log, page_width, page_x0, ruler_marks_at, ruler_ticks_at, tab_x_at,
 	text_extent_at, zoom_pct, PageGeom, RulerState, PAGE_GAP, PAGE_PAD, PAGE_TOP, RULER_H,
 };
 use quill_chrome::zoom_field::ZoomPart;
-use quill_core::layout::{to_units, Measure};
+use quill_core::layout::{to_units, Measure, GLYPHS};
 use quill_core::store::{ReadStore, Store};
 use quill_picture::WINDOW;
 
-use crate::layout::{Layout, BAR};
+use crate::layout::{CodesArea, Layout, BAR, CODES_ROW, SPLIT_H};
 use crate::page::{paint_page, PageInfo, PageView};
 use crate::pointer::{View, KIND_W};
 use crate::scroll::{self, Part};
@@ -57,8 +57,22 @@ pub fn sync_view<M: Measure + Clone, S: ReadStore + ?Sized>(app: &mut App<M>, s:
 	app.set_view_height(high);
 	// The zoom keys step from the percentage shown, which for Page Width is not the setting.
 	app.set_shown_zoom(pct(app));
-	app.set_rows((high / 16).max(1) as usize);
+	app.set_rows(page_and_pane_rows(app, (high / 16).max(1) as usize));
 	hclamp(app, s);
+}
+
+/// The number of rows to tell the app when `page` rows of the page show: with the Reveal Codes pane under it, the rows of the whole area, from
+/// which the app's own split gives the page its `page` back (so Page Up and Page Down keep their length); without the pane, `page`.
+fn page_and_pane_rows<M: Measure + Clone>(app: &App<M>, page: usize) -> usize {
+	if Layout::of(app).codes.is_none() {
+		return page;
+	}
+	(page + 3..page + 80)
+		.find(|total| {
+			app.codes_split(*total)
+				.is_some_and(|(rows, _)| rows == page)
+		})
+		.unwrap_or(page)
 }
 
 /// Tells the spelling scanner which lines the page area shows (Check Spelling as You Type): the first position of the first line to the
@@ -406,6 +420,10 @@ fn rest<F: Copy, M: Measure + Clone, St: Store + ?Sized>(
 		lay,
 		view.bar.filter(|_| app.file_view().is_none()),
 	);
+	#[cfg(feature = "codes-text")]
+	if let Some(area) = &lay.codes {
+		crate::codes::draw(sf, ui, app, s, area);
+	}
 	if let Some(r) = lay.status {
 		status_line(sf, ui, app, s, r, view.zoom);
 	}
@@ -537,20 +555,37 @@ pub fn page_space_at<M: Measure + Clone, St: quill_core::store::ReadStore + ?Siz
 /// the `press_chrome`, `press_overlay` and `hover_overlay` hooks of [`PointerTarget`] cannot carry, and hands the page's events to the
 /// app's `Pointer` with this as the target.
 #[derive(Copy, Clone, Debug)]
-pub struct Pixels {
+pub struct Pixels<'a> {
 	page: Rect,
+	codes: Option<CodesArea>,
+	/// The interface font's glyph widths, which the Reveal Codes pane is measured with; without them the pane is out of the pointer's reach.
+	adv: Option<&'a [u16; GLYPHS]>,
 }
 
-impl Pixels {
-	/// The pointer space for the screen as the app's chrome flags lay it out now.
-	pub fn of<M: Measure + Clone>(app: &App<M>) -> Pixels {
+impl Pixels<'static> {
+	/// The pointer space for the screen as the app's chrome flags lay it out now, with no Reveal Codes pane.
+	pub fn of<M: Measure + Clone>(app: &App<M>) -> Pixels<'static> {
 		Pixels {
 			page: Layout::of(app).page,
+			codes: None,
+			adv: None,
 		}
 	}
 }
 
-impl<M: Measure + Clone> PointerTarget<M> for Pixels {
+impl<'a> Pixels<'a> {
+	/// The pointer space with the pane, measured with the glyph widths `adv` of the interface font.
+	pub fn with_widths<M: Measure + Clone>(app: &App<M>, adv: &'a [u16; GLYPHS]) -> Pixels<'a> {
+		let lay = Layout::of(app);
+		Pixels {
+			page: lay.page,
+			codes: lay.codes,
+			adv: Some(adv),
+		}
+	}
+}
+
+impl<M: Measure + Clone> PointerTarget<M> for Pixels<'_> {
 	fn page_hit<St: quill_core::store::ReadStore + ?Sized>(
 		&self,
 		app: &App<M>,
@@ -577,7 +612,7 @@ impl<M: Measure + Clone> PointerTarget<M> for Pixels {
 		4
 	}
 
-	fn edge(&self, y: i32) -> i32 {
+	fn edge(&self, _app: &App<M>, y: i32) -> i32 {
 		if y < self.page.top {
 			-1
 		} else if y >= self.page.bottom {
@@ -587,7 +622,31 @@ impl<M: Measure + Clone> PointerTarget<M> for Pixels {
 		}
 	}
 
-	fn clamp_y(&self, y: i32) -> i32 {
+	fn clamp_y(&self, _app: &App<M>, y: i32) -> i32 {
 		y.clamp(self.page.top, self.page.bottom - 1)
+	}
+
+	fn codes_point(&self, _app: &App<M>, x: i32, y: i32) -> Option<CodesPoint<'_>> {
+		let (area, adv) = (self.codes?, self.adv?);
+		let on = |r: Rect| x >= r.left && x < r.right && y >= r.top && y < r.bottom;
+		let split = on(area.split);
+		if !split && !on(area.pane) {
+			return None;
+		}
+		Some(CodesPoint {
+			col: x.max(0) as usize,
+			row: (((y - area.pane.top) / CODES_ROW).max(0) as usize)
+				.min(area.rows.saturating_sub(1)),
+			rows: area.rows,
+			metric: CodesMetric::pixels(area.pane.width() as usize, adv),
+			split,
+		})
+	}
+
+	fn codes_resize(&self, _app: &App<M>, y: i32) -> Option<(usize, i32)> {
+		let area = self.codes?;
+		// The splitter follows the pointer to the nearest whole row of the pane.
+		let rows = (area.pane.bottom - y - SPLIT_H / 2 + CODES_ROW / 2).div_euclid(CODES_ROW);
+		Some((area.total, rows))
 	}
 }

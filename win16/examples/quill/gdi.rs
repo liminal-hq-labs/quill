@@ -82,7 +82,7 @@ pub const FACE: u32 = 0x00C0_C0C0;
 pub const WHITE: u32 = 0x00FF_FFFF;
 pub const SHADOW: u32 = 0x0080_8080;
 pub const BLACK: u32 = 0;
-const SELECTED_BG: u32 = 0x0080_0000;
+pub const SELECTED_BG: u32 = 0x0080_0000;
 
 /// The brushes of the five colours the chrome and the page are drawn in (black, white, the desk's grey, the face grey and the
 /// selection), made on first use and kept for the life of the program: a fill is one `FillRect` where it was a brush made, used and

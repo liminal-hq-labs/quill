@@ -384,8 +384,12 @@ impl Gfx {
 	) -> bool {
 		match self.cap {
 			Cap::Page => {
-				let space = Pixels::of(app);
+				let space = Pixels::with_widths(app, &self.adv);
 				self.ptr.handle(app, s, f, &space, Ev::Move { x, y }, ctx);
+				// The page area grows and shrinks under a dragged splitter as the pointer goes.
+				if self.ptr.resizing_codes() {
+					shell::sync_view(app, &*s);
+				}
 				return true;
 			}
 			Cap::Spent => {}
@@ -801,9 +805,12 @@ impl Gfx {
 			self.bar_down(app, s, &lay, (x, y), false, ctx);
 			return;
 		}
-		if inside(lay.page, x, y) {
+		let in_codes = lay
+			.codes
+			.is_some_and(|c| inside(c.split, x, y) || inside(c.pane, x, y));
+		if in_codes || inside(lay.page, x, y) {
 			self.cap = Cap::Page;
-			let space = Pixels::of(app);
+			let space = Pixels::with_widths(app, &self.adv);
 			self.ptr.handle(app, s, f, &space, Ev::Down { x, y }, ctx);
 		}
 	}
@@ -1039,7 +1046,7 @@ impl Gfx {
 			| Cap::Move { .. }
 			| Cap::Repeat { .. } => {}
 			Cap::Page => {
-				let space = Pixels::of(app);
+				let space = Pixels::with_widths(app, &self.adv);
 				self.ptr.handle(app, s, f, &space, Ev::Up { x, y }, ctx);
 			}
 			Cap::Menu { opened } => self.menu_up(app, s, f, opened, x, y),
@@ -1224,7 +1231,7 @@ impl Gfx {
 				shell::hscroll_by(app, &*s, n.saturating_mul(3 * HSTEP));
 				return;
 			}
-			let space = Pixels::of(app);
+			let space = Pixels::with_widths(app, &self.adv);
 			self.ptr.handle(app, s, f, &space, Ev::Wheel(n), ctx);
 			return;
 		}

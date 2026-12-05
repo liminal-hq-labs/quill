@@ -22,6 +22,8 @@
 #[cfg(feature = "pixel")]
 extern crate alloc;
 
+#[cfg(feature = "codes-text")]
+pub mod codes;
 pub mod cursor;
 pub mod damage;
 pub mod dialog;

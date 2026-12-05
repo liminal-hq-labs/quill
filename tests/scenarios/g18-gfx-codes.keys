@@ -1,0 +1,22 @@
+# G18: Reveal Codes on the graphics screen. The pane opens from View > Reveal Codes (the menu path; Alt+F3 is a script token, and the real key is sent by
+# dos/tools/keys-x11.sh), the caret steps through the codes with Right and Left, a click in the pane puts the caret before the token under it, a click
+# right of a line's last code puts it at the line's end, a drag across the pane selects, the splitter is dragged up and down, and Delete removes the code
+# the caret is before and Undo brings it back. Played on the host through quill-paint's shell and pointer, and into QUILLDOS.EXE from a QUILL_MOUSE file in
+# both graphics modes, so every frame's CRC-32 must be equal.
+@copy letter.rtf
+@open LETTER.RTF
+f10 right right right right right right right end enter   # View > Reveal Codes
+left                                                      # before [Bold On] in the heading's cluster
+delete                                                    # removes the bold from "Quill Letter"
+f10 right enter                                           # Edit > Undo
+right right right                                         # over [Bold On], "Q" and "u"
+altf3                                                     # hide
+altf3                                                     # show again
+@click 60 400
+@click 300 444
+@drag 40 420 250 420
+@drag 100 346 100 290                                     # the splitter up: 11 rows of pane
+@click 200 330
+@drag 100 282 100 400                                     # and down: 4 rows
+f10 down down enter                                       # File > Save
+f10 end enter                                             # File > Exit
