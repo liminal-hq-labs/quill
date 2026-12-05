@@ -12,7 +12,7 @@
 # Alt+minus, Alt+= twice, Alt+0 (81h) and Alt+=, the scenario tests/scenarios/g11-real-keys.keys. The scancodes the program
 # reads are DOSBox's BIOS's, so the last frame it drew before the keys that exit must be the host's, which has `Key::Alt(b'+')`,
 # `Key::Alt(b'-')` and `Key::Alt(b'0')` from `quill_app::bios::decode` (tests/golden/gfx/g11-real-keys.{16,256}.final).
-# It also types Alt+F3 (AH 6Ah, Reveal Codes) into the text screen, whose frames are character cells: every screen it dumps
+# It types Alt+F3 (AH 6Ah, Reveal Codes) into the graphics screen too (tests/scenarios/g18-real-keys.keys), and into the text screen, whose frames are character cells: every screen it dumps
 # must be the host's, cell for cell and attribute for attribute, for tests/scenarios/m18-codes-altf3.keys.
 set -euo pipefail
 HERE="$(cd "$(dirname "$0")/.." && pwd)"
@@ -157,6 +157,10 @@ if [ "${KEYS_ONLY:-}" != text ]; then
 	# Ctrl+Enter (INT 16h code 0Ah, scan code 1Ch): Insert > Page Break, from tests/scenarios/g14-real-keys.keys.
 	run g14-real-keys-12h /G16 16 paras3.rtf g14-real-keys "Down Right Right ctrl+Return ctrl+s"
 	run g14-real-keys-vbe /G 256 paras3.rtf g14-real-keys "Down Right Right ctrl+Return ctrl+s"
+	# Alt+F3 (INT 16h AL 0, AH 6Ah) on the graphics screen: the pane opens, Left and Delete take the title's bold off, Ctrl+Z puts it back and Ctrl+S saves,
+	# from tests/scenarios/g18-real-keys.keys.
+	run g18-real-keys-12h /G16 16 letter.rtf g18-real-keys "alt+F3 Left Delete ctrl+z ctrl+s"
+	run g18-real-keys-vbe /G 256 letter.rtf g18-real-keys "alt+F3 Left Delete ctrl+z ctrl+s"
 fi
 # Alt+F3 (INT 16h AL 0, AH 6Ah): View > Reveal Codes' key, from tests/scenarios/m18-codes-altf3.keys; the frames are the text screen's.
 run_text m18-codes-altf3 letter.rtf m18-codes-altf3 "alt+F3 Down Down alt+F3"

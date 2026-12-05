@@ -579,6 +579,8 @@ fn run_gfx(want: Graphics, kept: &Kept) -> Result<i32, &'static str> {
 		gfx::leave();
 		return Err("there is not enough memory");
 	}
+	// The graphics screen draws the Reveal Codes pane too (DOS-92).
+	app.set_codes_pane(true);
 	shell::sync_view(&mut app, &store);
 	// QUILL_PROMPT keeps the one-line name prompt, for the scenarios that show the prompt's own frames.
 	if env::var("QUILL_PROMPT").is_none() {

@@ -27,7 +27,12 @@ pixel = []
 # The file dialog's graphics painter and hit tests run from `QUILLDLG.DMD` (`filedlg_remote.rs`) instead of being linked in (`filedlg.rs`): the DOS program turns it on (WP-MOD-4).
 dlg-module = ["quill-app/dlg-module", "dep:quill-modabi", "quill-dlg/host"]
 
+# The Reveal Codes pane and its splitter (`codes.rs`), with the words of the labels from the program's own table (DOS-92). The DOS program and the
+# tests turn it on.
+codes-text = ["quill-app/codes-grid"]
+
 [dev-dependencies]
+quill-paint = { path = ".", features = ["codes-text"] }
 quill-strike = { path = "../quill-strike", features = ["builder"] }
 quill-host = { path = "../quill-host" }
 # The scenario of boxes opens a UTF-8 document through the test entry point (CORE-210).

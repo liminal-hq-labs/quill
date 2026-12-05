@@ -79,6 +79,8 @@ fn play_file(mode: Mode, name: &str) -> (Vec<Frame>, MemFiles) {
 	// The shell shows the file dialog as the DOS graphics shell does, unless the scenario brings the name prompt back (`@prompt`).
 	app.set_file_dialog(sc.dialog);
 	app.set_file_dialog_graphics(true);
+	// The graphics screen draws the Reveal Codes pane (DOS-92).
+	app.set_codes_pane(true);
 	let places: Vec<(&[u8], &[u8])> = sc
 		.places
 		.iter()
@@ -194,6 +196,16 @@ fn golden_of(mode: Mode, name: &str) -> Vec<Frame> {
 		"g17-gfx-recover" => &[("question", 1), ("focus", 2), ("recovered", 3)],
 		"g21-gfx-placeholders" => &[("open", 1)],
 		"g14-gfx-page-break" => &[("split", 6), ("flag-only", 12)],
+		"g18-gfx-codes" => &[
+			("shown", 11),
+			("in-cluster", 12),
+			("deleted", 13),
+			("undone", 16),
+			("hidden", 20),
+			("selected", 24),
+			("enlarged", 25),
+			("resized", 27),
+		],
 		"g9-gfx-save-as" => &[
 			("dialog", 6),
 			("new-folder", 7),
@@ -309,6 +321,16 @@ fn the_real_keyboard_page_break_scenario_ends_on_the_same_frame_at_256_colours()
 }
 
 #[test]
+fn the_real_keyboard_reveal_codes_scenario_ends_on_the_same_frame_at_16_colours() {
+	real_keys_final(Mode::C16, "g18-real-keys");
+}
+
+#[test]
+fn the_real_keyboard_reveal_codes_scenario_ends_on_the_same_frame_at_256_colours() {
+	real_keys_final(Mode::C256, "g18-real-keys");
+}
+
+#[test]
 fn the_real_keyboard_zoom_scenario_ends_on_the_same_frame_at_256_colours() {
 	real_keys_final(Mode::C256, "g11-real-keys");
 }
@@ -366,6 +388,16 @@ fn the_pointer_scenario_at_16_colours() {
 #[test]
 fn the_pointer_scenario_at_256_colours() {
 	golden_of(Mode::C256, "g8-mouse-gfx");
+}
+
+#[test]
+fn the_reveal_codes_scenario_at_16_colours() {
+	golden_of(Mode::C16, "g18-gfx-codes");
+}
+
+#[test]
+fn the_reveal_codes_scenario_at_256_colours() {
+	golden_of(Mode::C256, "g18-gfx-codes");
 }
 
 #[test]

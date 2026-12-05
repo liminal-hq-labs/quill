@@ -671,6 +671,7 @@ dependencies = [
  "quill-image",
  "quill-modabi",
  "quill-mouse",
+ "quill-paint",
  "quill-picture",
  "quill-strike",
 ]

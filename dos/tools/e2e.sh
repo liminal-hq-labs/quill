@@ -281,6 +281,8 @@ run_mouse_text m16-save-as "" normalise
 # Ctrl+Page Up and Ctrl+Page Down scroll the text screen without the caret (m18-scroll-keys); a Last used file kept as a relative path goes to its own
 # folder in Save As (m19-last-used).
 run_mouse_text m18-scroll-keys ""
+# The pointer in the Reveal Codes pane on the text screen (tests/scenarios/m18-codes-mouse.keys): clicks, a drag, the separator and the wheel.
+run_mouse_text m18-codes-mouse ""
 run_mouse_text m19-last-used "" normalise
 # The mouse in the file dialog and in the text dialogs (tests/scenarios/g8-mouse-*.keys): the cells of every part, played from a file as the
 # host plays them.
@@ -482,6 +484,10 @@ run_mouse_gfx g12-gfx-scroll-keys-vbe svga_s3 /G 256 g12-gfx-scroll-keys
 # the flag-only break; the same frames as the host's in both modes.
 run_mouse_gfx g14-gfx-page-break-12h svga_s3 /G16 16 g14-gfx-page-break
 run_mouse_gfx g14-gfx-page-break-vbe svga_s3 /G 256 g14-gfx-page-break
+# G18 (graphics): Reveal Codes (tests/scenarios/g18-gfx-codes.keys): the pane of chips under the page and its splitter, stepping through a cluster, deleting a code and
+# Undo, the pointer in the pane and on the splitter; the same frames as the host's in both modes, and the saved file.
+run_mouse_gfx g18-gfx-codes-12h svga_s3 /G16 16 g18-gfx-codes
+run_mouse_gfx g18-gfx-codes-vbe svga_s3 /G 256 g18-gfx-codes
 # G11 (graphics): the zoom (tests/scenarios/g11-gfx-zoom.keys): the control at the right end of the status line, the list of levels, the buttons and
 # View > Zoom, the page drawn at 150, 125, 100, 75, Page Width, 50 and 200 percent, and the pointer's clicks in the page, the scroll bar and the
 # margin at those zooms. The same frames as the host's in both modes, and the saved file.

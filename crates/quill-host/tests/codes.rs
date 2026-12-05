@@ -350,3 +350,270 @@ fn the_view_menu_ends_with_reveal_codes() {
 	assert!(!quill_app::command_hint(Command::RevealCodes).is_empty());
 	assert_eq!(quill_app::command_tip(Command::RevealCodes), "Reveal Codes");
 }
+
+// The pointer in the pane (DOS-93).
+
+use quill_app::mouse::{Ctx, Pointer, TextCells};
+use quill_app::{CodesLook, CodesMetric};
+use quill_core::layout::GLYPHS;
+
+/// "one **two** three" on three paragraphs, so the pane has codes, characters and paragraph ends.
+fn pane_doc() -> (App, HostStore, MemFiles) {
+	let (mut app, mut s, mut f) = one_two_three();
+	app.key(&mut s, &mut f, Key::End);
+	app.key(&mut s, &mut f, Key::Enter);
+	type_text(&mut app, &mut s, &mut f, "four");
+	app.place_caret(&s, 0, false);
+	app.key(&mut s, &mut f, Key::AltF(3));
+	(app, s, f)
+}
+
+/// The tokens of the pane, in order: their spot, row, column and width.
+fn placed(
+	app: &App,
+	s: &HostStore,
+	rows: usize,
+	metric: CodesMetric<'_>,
+) -> Vec<(u32, u8, usize, usize, usize, bool)> {
+	let mut out = Vec::new();
+	app.codes_pane_in(s, rows, metric, |p| {
+		if p.look != CodesLook::Wrap {
+			out.push((p.at, p.slot, p.row, p.col, p.w, p.hard));
+		}
+	});
+	out
+}
+
+fn check_hits(app: &App, s: &HostStore, rows: usize, metric: CodesMetric<'_>) {
+	let tokens = placed(app, s, rows, metric);
+	assert!(tokens.len() > 8);
+	for (i, &(at, slot, row, col, w, hard)) in tokens.iter().enumerate() {
+		// The left half puts the caret before the token.
+		assert_eq!(
+			app.codes_hit(s, rows, metric, col, row),
+			Some((at, slot)),
+			"left of token {i}"
+		);
+		let last_cell = col + w - 1;
+		if hard {
+			// A paragraph end has no right half: the caret stays before it.
+			assert_eq!(
+				app.codes_hit(s, rows, metric, last_cell, row),
+				Some((at, slot)),
+				"right of hard token {i}"
+			);
+		} else if let Some(&(nat, nslot, nrow, ..)) = tokens.get(i + 1) {
+			// The right half puts it before the next token, which is the spot after this one.
+			if nrow == row && w > 1 {
+				assert_eq!(
+					app.codes_hit(s, rows, metric, last_cell, row),
+					Some((nat, nslot)),
+					"right of token {i}"
+				);
+			}
+		}
+	}
+}
+
+#[test]
+fn a_click_in_the_pane_lands_before_or_after_the_token_under_it() {
+	let (app, s, _) = pane_doc();
+	check_hits(&app, &s, 7, CodesMetric::CELLS);
+	// In pixels, with glyphs of a plain pitch, a chip has its frame and gap in its width.
+	let adv = [7u16; GLYPHS];
+	check_hits(&app, &s, 7, CodesMetric::pixels(640, &adv));
+}
+
+#[test]
+fn a_point_past_the_end_of_a_row_is_before_its_paragraph_end_and_the_last_row_takes_the_last_token()
+{
+	let (app, s, _) = pane_doc();
+	let rows = placed(&app, &s, 7, CodesMetric::CELLS);
+	let (first_end, ..) = rows.iter().find(|t| t.5).map(|t| (t.0, t.1)).unwrap();
+	assert_eq!(
+		app.codes_hit(&s, 7, CodesMetric::CELLS, 79, 0).map(|h| h.0),
+		Some(first_end)
+	);
+	let last = rows.last().unwrap();
+	assert_eq!(
+		app.codes_hit(&s, 7, CodesMetric::CELLS, 79, 6),
+		Some((last.0, last.1))
+	);
+}
+
+#[test]
+fn a_press_in_the_pane_moves_the_caret_with_its_slot_and_a_drag_selects() {
+	let (mut app, mut s, mut f) = pane_doc();
+	let rows = 7;
+	let tokens = placed(&app, &s, rows, CodesMetric::CELLS);
+	// The first code of "two": [Bold On].
+	let (at, slot, row, col, ..) = *tokens.iter().find(|t| t.0 == 4 && t.1 == 0).unwrap();
+	let mut ptr = Pointer::default();
+	let target = TextCells { rows: 23 };
+	let (page, _) = app.codes_split(23).unwrap();
+	let y = page as i32 + 2 + row as i32;
+	ptr.handle(
+		&mut app,
+		&mut s,
+		&mut f,
+		&target,
+		quill_app::mouse::Ev::Down { x: col as i32, y },
+		Ctx::default(),
+	);
+	ptr.handle(
+		&mut app,
+		&mut s,
+		&mut f,
+		&target,
+		quill_app::mouse::Ev::Up { x: col as i32, y },
+		Ctx::default(),
+	);
+	assert_eq!(app.codes_caret(&s), (at, slot));
+	// Drag from there to the end of the row: the selection runs from the press to the token under the pointer.
+	ptr.handle(
+		&mut app,
+		&mut s,
+		&mut f,
+		&target,
+		quill_app::mouse::Ev::Down { x: col as i32, y },
+		Ctx::default(),
+	);
+	ptr.handle(
+		&mut app,
+		&mut s,
+		&mut f,
+		&target,
+		quill_app::mouse::Ev::Move { x: 70, y },
+		Ctx::default(),
+	);
+	ptr.handle(
+		&mut app,
+		&mut s,
+		&mut f,
+		&target,
+		quill_app::mouse::Ev::Up { x: 70, y },
+		Ctx::default(),
+	);
+	let (lo, hi) = app.selection().expect("a drag in the pane selects");
+	assert_eq!(lo, 4);
+	assert!(hi > lo);
+}
+
+#[test]
+fn dragging_the_separator_resizes_the_pane_and_the_page_clamps_to_its_rows() {
+	let (mut app, mut s, mut f) = pane_doc();
+	let target = TextCells { rows: 23 };
+	let mut ptr = Pointer::default();
+	let (page, pane) = app.codes_split(23).unwrap();
+	assert_eq!((page, pane), (15, 7));
+	let bar = page as i32 + 1;
+	ptr.handle(
+		&mut app,
+		&mut s,
+		&mut f,
+		&target,
+		quill_app::mouse::Ev::Down { x: 5, y: bar },
+		Ctx::default(),
+	);
+	assert!(ptr.resizing_codes());
+	// To row 12: the separator is there, so the page has 11 rows and the pane 11.
+	ptr.handle(
+		&mut app,
+		&mut s,
+		&mut f,
+		&target,
+		quill_app::mouse::Ev::Move { x: 5, y: 12 },
+		Ctx::default(),
+	);
+	assert_eq!(app.codes_split(23), Some((11, 11)));
+	ptr.handle(
+		&mut app,
+		&mut s,
+		&mut f,
+		&target,
+		quill_app::mouse::Ev::Move { x: 5, y: 1 },
+		Ctx::default(),
+	);
+	assert_eq!(
+		app.codes_split(23),
+		Some((6, 16)),
+		"the pane is at most 70 percent"
+	);
+	ptr.handle(
+		&mut app,
+		&mut s,
+		&mut f,
+		&target,
+		quill_app::mouse::Ev::Move { x: 5, y: 22 },
+		Ctx::default(),
+	);
+	assert_eq!(
+		app.codes_split(23),
+		Some((19, 3)),
+		"the pane is at least 15 percent"
+	);
+	ptr.handle(
+		&mut app,
+		&mut s,
+		&mut f,
+		&target,
+		quill_app::mouse::Ev::Up { x: 5, y: 22 },
+		Ctx::default(),
+	);
+	assert!(!ptr.dragging());
+	// A drag past the foot of the page scrolls by the page's own rows, not the screen's: with the pane shown the edge is the page's.
+	app.set_codes_size(30);
+	use quill_app::mouse::PointerTarget;
+	assert_eq!(
+		PointerTarget::<quill_grid::GridMeasure>::edge(&target, &app, 16),
+		1
+	);
+}
+
+/// Windows 3.x loads the words of the labels from `win16/examples/quill/resources.json`, strings 300 on: the same text, in the same order,
+/// as the table every other build has.
+#[test]
+fn the_win16_string_resources_hold_the_labels_words() {
+	let text = std::fs::read_to_string(
+		std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+			.join("../../win16/examples/quill/resources.json"),
+	)
+	.unwrap();
+	for (i, word) in quill_app::codes_words::WORDS.iter().enumerate() {
+		let line = format!("\"{}\": {:?}", 300 + i, word);
+		assert!(
+			text.contains(&line),
+			"string {} should be {word:?}",
+			300 + i
+		);
+	}
+	assert!(
+		!text.contains(&format!(
+			"\"{}\"",
+			300 + quill_app::codes_words::WORDS.len()
+		)),
+		"no string past the last word"
+	);
+}
+
+#[test]
+fn the_words_are_in_the_order_of_their_ids_and_none_is_longer_than_the_buffer() {
+	use quill_app::codes_words::{id, LONGEST, WORDS};
+	assert_eq!(WORDS.len(), usize::from(id::COUNT));
+	assert_eq!(WORDS.iter().map(|w| w.len()).max(), Some(LONGEST));
+	for (at, word) in [
+		(id::BOLD, "Bold"),
+		(id::SUB, "Subscript"),
+		(id::ALIGNS + 3, "Justified"),
+		(id::COLOURS, "Black"),
+		(id::COLOURS + 15, "White"),
+		(id::FIELDS, "[Page Number]"),
+		(id::FIELDS + 4, "[Time]"),
+		(id::TITLE, " Reveal Codes "),
+		(id::PT, " pt"),
+		(id::PARA_END, "Paragraph end"),
+		(id::SRT, "[SRt]"),
+	] {
+		assert_eq!(WORDS.get(usize::from(at)), Some(&word));
+	}
+}

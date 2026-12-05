@@ -1,0 +1,21 @@
+# M18: the pointer in the Reveal Codes pane on the text screen. A click puts the caret before the token under it (the left half) or after it (the right
+# half), Shift extends, a drag selects, a click on the separator row and a drag of it resize the pane in whole rows, and the wheel over the pane scrolls the
+# page. Places are cells: column, then row, row 1 being the first under the menu bar; the pane opens with 15 rows of page, the separator on row 16 and the pane
+# on rows 17 to 23. Played on the host through quill-app's pointer, and into QUILLDOS.EXE from a QUILL_MOUSE file.
+@copy letter.rtf
+@open LETTER.RTF
+f10 right right right right right right right end enter   # View > Reveal Codes
+@click 30 19
+@click 62 19
+@shiftclick 70 20
+@drag 5 21 40 21
+@click 79 18                                              # right of the row's last token: before it
+@click 20 5                                               # in the page: the pane follows
+@drag 40 16 40 11                                         # the separator up: 12 rows of pane
+@click 25 18
+@drag 40 11 40 19                                         # and down: 4 rows
+@wheel 2
+@wheel -2
+@click 3 22                                                # the left half of [Underline On]: Delete takes the code
+delete
+f10 end enter                                             # File > Exit

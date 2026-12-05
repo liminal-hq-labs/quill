@@ -20,7 +20,7 @@ pub use quill_mouse::Ev;
 
 use crate::paint::{self, MENU_COUNT};
 use crate::picture_geom::{HandleDrag, PicPress};
-use crate::{App, Files, Grain, Key, Mode};
+use crate::{App, CodesMetric, Files, Grain, Key, Mode};
 
 /// What the shell knows when an event comes in.
 #[derive(Copy, Clone, Debug, Default, PartialEq, Eq)]
@@ -54,6 +54,19 @@ pub struct PageSpace {
 	pub slop: i32,
 }
 
+/// A point in the Reveal Codes area: the pane's cell under it, in a pane of `rows` rows, or the separator that resizes it (DOS-93).
+#[derive(Copy, Clone)]
+pub struct CodesPoint<'a> {
+	/// How far along its row the point is, in the units of `metric`.
+	pub col: usize,
+	pub row: usize,
+	pub rows: usize,
+	/// How the pane measures its tokens, so the point lands on the one the painter drew there.
+	pub metric: CodesMetric<'a>,
+	/// The point is on the separator, not in the pane.
+	pub split: bool,
+}
+
 /// What is under a point of a shell's screen. A shell implements this for its own units; the page and the wheel are the same on all.
 pub trait PointerTarget<M: Measure + Clone> {
 	/// The page position under (`x`, `y`), or `None` when the point is not in the page area (the menu bar, the ruler, the status line).
@@ -83,13 +96,23 @@ pub trait PointerTarget<M: Measure + Clone> {
 	}
 
 	/// How far above (-1) or below (+1) the page area `y` is, or 0 inside it: a drag past an edge scrolls.
-	fn edge(&self, _y: i32) -> i32 {
+	fn edge(&self, _app: &App<M>, _y: i32) -> i32 {
 		0
 	}
 
 	/// `y` brought inside the page area, for a drag that went past its edge.
-	fn clamp_y(&self, y: i32) -> i32 {
+	fn clamp_y(&self, _app: &App<M>, y: i32) -> i32 {
 		y
+	}
+
+	/// What the Reveal Codes area holds at (`x`, `y`), when the pane is shown there; `None` for any other point.
+	fn codes_point(&self, _app: &App<M>, _x: i32, _y: i32) -> Option<CodesPoint<'_>> {
+		None
+	}
+
+	/// While the separator is dragged to `y`: the rows of the area the pane and page share, and the rows the pane would have.
+	fn codes_resize(&self, _app: &App<M>, _y: i32) -> Option<(usize, i32)> {
+		None
 	}
 
 	/// A press outside the page while the app is editing (the menu bar). True when it was used.
@@ -139,9 +162,21 @@ struct Sel {
 pub struct Pointer {
 	click: Option<Click>,
 	sel: Option<Sel>,
+	/// A press began in the Reveal Codes area and its drag is the pane's.
+	pane: Pane,
 	resize: Option<HandleDrag>,
 	x: i32,
 	y: i32,
+}
+
+#[derive(Copy, Clone, Debug, Default, PartialEq, Eq)]
+enum Pane {
+	#[default]
+	None,
+	/// A selection is being dragged out from a position of the pane.
+	Select(u32),
+	/// The separator is being dragged.
+	Split,
 }
 
 /// Lines a notch of the wheel scrolls.
@@ -155,7 +190,12 @@ impl Pointer {
 
 	/// True while a drag is selecting.
 	pub fn dragging(&self) -> bool {
-		self.sel.is_some() || self.resize.is_some()
+		self.sel.is_some() || self.resize.is_some() || self.pane != Pane::None
+	}
+
+	/// True while the Reveal Codes separator is dragged.
+	pub fn resizing_codes(&self) -> bool {
+		self.pane == Pane::Split
 	}
 
 	/// Takes one event.
@@ -179,6 +219,8 @@ impl Pointer {
 				self.y = y;
 				if self.resize.is_some() {
 					self.resize_move(app, s, t, ctx);
+				} else if self.pane != Pane::None {
+					self.pane_move(app, s, t);
 				} else if self.sel.is_some() {
 					self.drag(app, s, t);
 				} else if !app.editing() {
@@ -189,6 +231,7 @@ impl Pointer {
 				self.x = x;
 				self.y = y;
 				self.sel = None;
+				self.pane = Pane::None;
 				if let Some(d) = self.resize.take() {
 					d.release(app);
 				}
@@ -215,9 +258,27 @@ impl Pointer {
 	) {
 		let (x, y) = (self.x, self.y);
 		self.sel = None;
+		self.pane = Pane::None;
 		if !app.editing() {
 			self.click = None;
 			t.press_overlay(app, s, f, x, y, ctx.tick);
+			return;
+		}
+		if let Some(pt) = t.codes_point(app, x, y) {
+			self.click = None;
+			self.pane = if pt.split {
+				Pane::Split
+			} else {
+				match app.codes_press(s, pt.rows, pt.metric, (pt.col, pt.row), ctx.shift) {
+					Some(at) => {
+						Pane::Select(
+							app.selection()
+								.map_or(at, |(lo, hi)| if at == lo { hi } else { lo }),
+						)
+					}
+					None => Pane::None,
+				}
+			};
 			return;
 		}
 		let Some(hit) = t.page_hit(app, s, x, y) else {
@@ -309,6 +370,30 @@ impl Pointer {
 		self.resize = Some(d);
 	}
 
+	/// The pointer moved while a press from the Reveal Codes area is held: the pane's selection grows to the token under it, or the
+	/// separator follows it.
+	fn pane_move<M: Measure + Clone, S: Store + ?Sized, T: PointerTarget<M>>(
+		&mut self,
+		app: &mut App<M>,
+		s: &mut S,
+		t: &T,
+	) {
+		match self.pane {
+			Pane::Split => {
+				if let Some((total, pane)) = t.codes_resize(app, self.y) {
+					app.codes_resize(total, pane);
+					app.keep_caret_in_view(s);
+				}
+			}
+			Pane::Select(from) => {
+				if let Some(pt) = t.codes_point(app, self.x, self.y).filter(|p| !p.split) {
+					app.codes_drag(s, pt.rows, pt.metric, (pt.col, pt.row), from);
+				}
+			}
+			Pane::None => {}
+		}
+	}
+
 	fn drag<M: Measure + Clone, S: Store + ?Sized, T: PointerTarget<M>>(
 		&mut self,
 		app: &mut App<M>,
@@ -319,12 +404,12 @@ impl Pointer {
 			return;
 		};
 		// Past the top or bottom of the page area the page scrolls a line, and the selection grows to the line at the edge.
-		let edge = t.edge(self.y);
+		let edge = t.edge(app, self.y);
 		if edge != 0 {
 			let top = i64::from(app.top_line()) + i64::from(edge);
 			app.scroll_to(s, top.clamp(0, i64::from(u32::MAX)) as u32);
 		}
-		let y = t.clamp_y(self.y);
+		let y = t.clamp_y(app, self.y);
 		if let Some(hit) = t.page_hit(app, s, self.x, y) {
 			app.drag_select(s, sel.start, hit.pos, sel.grain);
 		}
@@ -571,6 +656,13 @@ impl<M: Measure + Clone> App<M> {
 	}
 }
 
+impl TextCells {
+	/// The rows of the page: all of them, or what the Reveal Codes pane leaves.
+	fn page_rows<M: Measure + Clone>(&self, app: &App<M>) -> i32 {
+		self.rows.min(app.page_rows() as i32)
+	}
+}
+
 impl<M: Measure + Clone> PointerTarget<M> for TextCells {
 	fn page_hit<S: ReadStore + ?Sized>(
 		&self,
@@ -580,7 +672,7 @@ impl<M: Measure + Clone> PointerTarget<M> for TextCells {
 		y: i32,
 	) -> Option<PageHit> {
 		// A click in the pane or on its separator is not on the page.
-		if y < 1 || y > self.rows.min(app.page_rows() as i32) {
+		if y < 1 || y > self.page_rows(app) {
 			return None;
 		}
 		Some(PageHit {
@@ -589,18 +681,39 @@ impl<M: Measure + Clone> PointerTarget<M> for TextCells {
 		})
 	}
 
-	fn edge(&self, y: i32) -> i32 {
+	fn edge(&self, app: &App<M>, y: i32) -> i32 {
 		if y < 1 {
 			-1
-		} else if y > self.rows {
+		} else if y > self.page_rows(app) {
 			1
 		} else {
 			0
 		}
 	}
 
-	fn clamp_y(&self, y: i32) -> i32 {
-		y.clamp(1, self.rows.max(1))
+	fn clamp_y(&self, app: &App<M>, y: i32) -> i32 {
+		y.clamp(1, self.page_rows(app).max(1))
+	}
+
+	fn codes_point(&self, app: &App<M>, x: i32, y: i32) -> Option<CodesPoint<'_>> {
+		let (page, pane) = app.codes_rows(self.rows as usize);
+		let below = y - page as i32 - 1;
+		// The row under the page is the separator, then the pane's rows.
+		if pane == 0 || below < 0 || below > pane as i32 {
+			return None;
+		}
+		Some(CodesPoint {
+			col: x.clamp(0, COLS as i32 - 1) as usize,
+			row: (below - 1).max(0) as usize,
+			rows: pane,
+			metric: CodesMetric::CELLS,
+			split: below == 0,
+		})
+	}
+
+	fn codes_resize(&self, app: &App<M>, y: i32) -> Option<(usize, i32)> {
+		app.codes_shown()
+			.then_some((self.rows as usize, self.rows - y))
 	}
 
 	fn press_chrome<S: Store + ?Sized, F: Files>(

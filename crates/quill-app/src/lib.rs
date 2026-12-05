@@ -20,10 +20,13 @@ mod chrome;
 mod clip;
 pub mod cmdline;
 pub mod codes;
-#[cfg(feature = "codes-text")]
+pub use codes::{cp437_to_ansi, CodesMetric, CHIP_PAD};
+#[cfg(feature = "codes-grid")]
 mod codes_paint;
 #[cfg(feature = "codes-text")]
 mod codes_text;
+#[cfg(feature = "codes-text")]
+pub mod codes_words;
 #[cfg(feature = "codes-text")]
 pub use codes_text::{Label as CodesLabel, Look as CodesLook, Placed as CodesPlaced};
 pub mod datefmt;
