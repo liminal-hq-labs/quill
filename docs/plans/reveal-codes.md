@@ -368,6 +368,17 @@ The pane on the DOS text screens and the terminal client is built on `main` afte
 - **Evidence:** `dos-text-25` and `dos-text-50` in `deleted` and `undone` for a pair, a value code, a paragraph value and a list code.
 - **Decisions:** CORE-186.
 
+#### As built in WP-CODES-3
+
+Deleting a code is built on `main` after WP-CODES-2. Where it differs from the design above, the code is the truth:
+
+- **One entry point, `App::codes_delete(s, forward)`** (in `codes_text.rs`, with a stub in `codes.rs` for the builds without the pane). The Delete and Backspace arms of `key_edit` ask it first; it returns false, and the key does what it always did, when the pane is hidden, a selection exists, the token is a character or the removal plan is `Removal::Char`. Backspace names the token before the caret with `step_left`, which is a code only when the slot is above 0.
+- **The range forms are `char_range(lo, hi, f, flag, label)` and `para_range(lo, hi, f, label)`**, both taking `&dyn Fn` (DOS-151: the generic form cost 5,120 bytes on DOS, and as `dyn` the build is smaller than before: `QUILLDOS.EXE` 462,336 to 458,240, `QUILL.EXE` 503,952 to 492,560). `char_command` and `para_command` call them with their old labels in a commit of their own, and no golden moved. `para_range` takes the first and last paragraph by position (a paragraph that starts at `hi` is included, as `para_command` always did), so a `Paras` plan passes `end - 1`.
+- **`label::DELETE_CODE` is 6.** No shell names the step yet (the Edit menu says `Undo` and `Redo`), so the label is the id the history keeps, and `Delete Code` is its name for when Undo names its action.
+- **The slot is stored again** after the change with the new revision, clamped to the cluster's new length, so the caret stands before the token that followed the code.
+- **The token count can rise.** Taking a bullet's indents off a paragraph makes the paragraph below show indent codes, since they are compared with a different paragraph (CORE-183). The property test therefore asserts the text, the change, Undo and Redo and not a smaller count.
+- **Tests.** `quill-host/tests/codes_delete.rs` (six cases and a property of 10,000: any document built from letters, Enter, bold, italic, underline, superscript, strikethrough, alignments, bullets, spacing and page breaks; any token the caret reaches; Delete or Backspace; the text is unchanged, a code changes the document, one Undo restores every token and Redo repeats it), `m18-codes-delete` (a pair, a value code and a paragraph value, with Undo and Redo from the Edit menu) on the host, in DOSBox and in `quill-tty`, and under Wine.
+
 ### WP-CODES-4 — The DOS graphics pane and the pointer on both DOS screens
 
 - **Finish line:** the pane on the graphics screen in 12h and VBE (DOS-92); `Layout` gains the splitter and the pane; clicks, Shift+click, drags and the separator drag work in the pane on both DOS screens (DOS-93); the wheel over the pane scrolls the page; the graphics shell calls `set_codes_pane(true)`.
@@ -389,6 +400,18 @@ The pane on the DOS text screens and the terminal client is built on `main` afte
 - **Tests:** G-W32 with `wine-codes.sh`, `wine-pixels.sh` (old against new equal outside the codes states), `wine-layout.sh`; G-DISK; G-MD.
 - **Evidence:** `win32-wine` in every state; `win95` in `shown` and `deleted`.
 - **Decisions:** W9X-95, W9X-96.
+
+#### As built in WP-CODES-5
+
+The Windows 95 pane is built on `main` after WP-CODES-3. Where it differs from the design above, the code is the truth:
+
+- **`quill-app`'s `codes-text` is on for `QUILL32.EXE`**, so the labels, the flow model and `App::codes_pane` and `codes_name` are linked there (public, with `CodesPlaced`, `CodesLook` and `CodesLabel`). `QUILL32.EXE` goes from 478,720 to 486,912 bytes against the 499,712 budget; the plan's +2 to +4 KB assumed no labels. The Win16 build still turns the feature off.
+- **The pane is drawn with the OEM fixed font in cells** (`win9x/quill-win9x/src/codes.rs`), not `DEFAULT_GUI_FONT`: the model's rows are 80 CP437 cells, so the same rows and wraps as the text screens come out with no second measure, and the labels need no conversion except for the status bar. Chips, the highlight and the tint come from the system scheme.
+- **Geometry is one place.** `ui::codes_height` is the app's `codes_split` of the text rows between the toolbars and the status bar, and `ui::page_area` takes it off the page's bottom; the scroll bars, the zoom to the page's width, the hit tests and the caret rectangle follow. The horizontal bar sits between the page and the pane. `ui::codes_total_rows` tells the app the whole area's rows so its Page Up and Page Down keep their length.
+- **What is not here.** The pointer in the pane, the splitter and its `WM_SETCURSOR` are WP-CODES-4's `codes_hit`; a click in the pane does nothing. `wine-pixels.sh` and its `paint-calls.txt` are unchanged because the pane is hidden in every one of their states (the old and the new build are equal at all 28); the pane's states are in `wine-codes.sh`.
+- **Keys.** Alt+F3 came as a system key already handled by the shell's `0x0104` arm; F11 is `WM_KEYDOWN`. Wine opens the menu bar on the Alt release; `wine-codes.sh` closes it with Esc.
+- **The status bar.** The first pane carries the token's long name while it has nothing else to say; a pane that goes blank now invalidates the status bar with its background, because Wine kept the old words.
+- **Wine plays the text view too.** `m18-codes-show`, `-step` and `-delete` are in `wine-e2e.sh`'s list, played with `/PLAY` through the app's own text painter against the host's goldens.
 
 ### WP-CODES-6 — The Windows 3.x pane
 
