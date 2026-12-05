@@ -337,7 +337,7 @@ prefix = "W16"
 first = 100
 last = 104
 owner = "Reveal Codes (WP-CODES)"
-status = "reserved"
+status = "in use"
 source = "docs/plans/reveal-codes.md"
 
 [[block]]
@@ -385,7 +385,7 @@ prefix = "W9X"
 first = 95
 last = 99
 owner = "Reveal Codes (WP-CODES)"
-status = "reserved"
+status = "in use"
 source = "docs/plans/reveal-codes.md"
 
 [[block]]
