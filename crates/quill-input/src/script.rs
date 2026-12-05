@@ -10,6 +10,8 @@ use crate::Key;
 pub fn parse_token(t: &str) -> Option<Key> {
 	Some(match t {
 		"enter" => Key::Enter,
+		// Ctrl+Enter (Insert > Page Break): a real keyboard or a host play makes it; AUTOTYPE cannot, so a scenario for DOSBox uses the menu.
+		"ctrlenter" => Key::CtrlEnter,
 		"bspace" => Key::Backspace,
 		"delete" => Key::Delete,
 		"esc" => Key::Esc,

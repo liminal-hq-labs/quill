@@ -27,6 +27,9 @@ pub enum Key {
 	Char(char),
 	/// Enter.
 	Enter,
+	/// Ctrl+Enter: Insert > Page Break. Shells that read the BIOS (DOS) pass it as a key; the Windows shells take it from the
+	/// shortcut table as a command.
+	CtrlEnter,
 	/// Backspace.
 	Backspace,
 	/// Delete.

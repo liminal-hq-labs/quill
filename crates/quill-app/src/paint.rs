@@ -123,6 +123,24 @@ fn menu_rule<const ROWS: usize>(g: &mut Grid<ROWS>, col: usize, y: usize, w: usi
 	g.put(col + w - 1, y, 0xB4, attr::CHROME);
 }
 
+/// The row between two pages, `w` columns from `col`: a rule of `─` for an automatic break, and for a manual one (Insert > Page Break)
+/// a rule of `═` with the words `Page break` in its middle (SPEC, DOS text mode).
+fn break_row<const ROWS: usize>(g: &mut Grid<ROWS>, col: usize, y: usize, w: usize, manual: bool) {
+	let rule = if manual { 0xCD } else { 0xC4 };
+	for x in col..col + w {
+		g.put(x, y, rule, attr::CHROME);
+	}
+	if manual {
+		let label = b" Page break ";
+		g.text(
+			col + w.saturating_sub(label.len()) / 2,
+			y,
+			label,
+			attr::CHROME,
+		);
+	}
+}
+
 /// Writes a label, leaving out the `&` and drawing the letter after it in `hot`.
 fn put_label<const ROWS: usize>(
 	g: &mut Grid<ROWS>,
@@ -346,13 +364,28 @@ pub fn draw_rows<M: Measure + Clone, S: ReadStore + ?Sized, const ROWS: usize>(
 	let mut cursor = None;
 	let mut caret_row = None;
 	// Rows are the layout's own: a line sits where its page and y put it, so spacing and tall lines show.
-	let page_rows = quill_core::layout::to_units(app.doc.page.text_h(), 6);
+	let page_rows = app.text_stride();
 	let cum = |l: &quill_core::layout::Line| (l.page as i32 - 1) * page_rows + l.y;
 	let top_cum = app.line_at(s, app.top).map_or(0, |l| cum(&l));
-	app.lines_from(s, app.top, |i, l| {
+	// The walk starts one line early, to see whether the first line shown starts a page: then the row between the pages is the screen's
+	// first row and everything moves down by one.
+	let mut lead = 0;
+	let mut prev_page = 0;
+	app.lines_from(s, app.top.saturating_sub(1), |i, l| {
+		if i == app.top && prev_page != 0 && prev_page < l.page {
+			lead = 1;
+		}
 		let rel = cum(l) - top_cum;
 		let height = (l.ascent + l.descent).max(1);
-		let first_row = 1 + rel;
+		let first_row = 1 + rel + lead;
+		// The first line of a page has the break above it, in the row between the pages.
+		if l.page != prev_page {
+			let gap = first_row - 1;
+			if prev_page != 0 && gap >= 1 && gap <= text_rows as i32 {
+				break_row(g, margin, gap as usize, text_w, app.is_manual_break(s, l));
+			}
+			prev_page = l.page;
+		}
 		let row_i = first_row + height - 1;
 		if let Some((label, n, first)) = line_label(app, s, l, &mut counters, 10) {
 			if i >= app.top && rel < text_rows as i32 && row_i >= 1 {

@@ -65,6 +65,8 @@ pub enum Command {
 	About,
 	/// Help > Contents (F1): the Windows builds open QUILL.HLP in WinHelp.
 	Help,
+	/// Insert > Page Break (Ctrl+Enter).
+	PageBreak,
 	/// Insert > Picture.
 	Picture,
 	/// File > Print.
@@ -249,7 +251,8 @@ const FIND: [Item; 5] = [
 	rule(item("&Spelling...", "F7", Command::Spelling)),
 	item("&Check Spelling as You Type", "", Command::SpellAsYouType),
 ];
-const INSERT: [Item; 6] = [
+const INSERT: [Item; 7] = [
+	item("Page &Break", "Ctrl+Enter", Command::PageBreak),
 	item("&Picture...", "", Command::Picture),
 	rule(item("Page &Number", "", Command::Field(1))),
 	item("Page &Count", "", Command::Field(2)),
@@ -421,6 +424,7 @@ pub fn command_tip(c: Command) -> &'static str {
 		Command::LevelUp => "Increase Level",
 		Command::LevelDown => "Decrease Level",
 		Command::Tabs => "Tabs",
+		Command::PageBreak => "Page Break",
 		Command::Picture => "Picture",
 		Command::Field(1) => "Page Number",
 		Command::Field(2) => "Page Count",
@@ -499,6 +503,7 @@ pub fn command_hint(c: Command) -> &'static str {
 		Command::LevelUp => "Move the list item in a level",
 		Command::LevelDown => "Move the list item out a level",
 		Command::Tabs => "Set the tab stops",
+		Command::PageBreak => "Start a new page at the caret",
 		Command::Picture => "Insert a picture from a file",
 		Command::Field(1) => "Insert the number of the page",
 		Command::Field(2) => "Insert the number of pages",

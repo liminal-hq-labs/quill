@@ -24,6 +24,7 @@ pub enum Accel {
 /// The virtual-key codes the table reads.
 mod vk {
 	pub const BACK: u16 = 0x08;
+	pub const RETURN: u16 = 0x0D;
 	pub const INSERT: u16 = 0x2D;
 	pub const DELETE: u16 = 0x2E;
 	pub const A: u16 = 0x41;
@@ -56,6 +57,8 @@ pub fn from_vk(code: u16, ctrl: bool, shift: bool, alt: bool) -> Option<Accel> {
 		};
 	}
 	match code {
+		// Ctrl+Enter is Insert > Page Break; its character message is the line feed, which `is_ctrl_character` drops.
+		vk::RETURN => Some(Accel::Command(Command::PageBreak)),
 		vk::A..=vk::Z => Some(Accel::Key(Key::Ctrl(b'a' + (code - vk::A) as u8))),
 		// Ctrl+0 and Ctrl+numpad 0 (Num Lock on) are Page Width. With Num Lock off the numpad's 0 is VK_INSERT, which stays Copy.
 		0x30 | vk::NUMPAD0 => Some(Accel::Command(Command::Zoom(0))),

@@ -111,7 +111,7 @@ fn the_bios_tells_ctrl_letters_from_tab_backspace_and_enter() {
 	assert_eq!(bios::decode(0x0D, 0xE0), Some(Key::Enter));
 	assert_eq!(bios::decode(0x0A, 0x24), Some(Key::Ctrl(b'j')));
 	// Ctrl+Enter, Ctrl+Backspace and Ctrl+[ are not Ctrl+J, a character or Escape.
-	assert_eq!(bios::decode(0x0A, 0x1C), None);
+	assert_eq!(bios::decode(0x0A, 0x1C), Some(Key::CtrlEnter));
 	assert_eq!(bios::decode(0x7F, 0x0E), None);
 	assert_eq!(bios::decode(0x1B, 0x1A), None);
 	assert_eq!(bios::decode(0x1B, 0x01), Some(Key::Esc));

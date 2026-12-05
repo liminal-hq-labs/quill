@@ -53,6 +53,7 @@ pub fn action_name(c: Command) -> String {
 		Command::Tabs => "tabs".into(),
 		Command::About => "about".into(),
 		Command::Help => "help".into(),
+		Command::PageBreak => "page-break".into(),
 		Command::Picture => "picture".into(),
 		Command::Print => "print".into(),
 		Command::Chrome(bit) => format!("chrome-{bit}"),
@@ -104,6 +105,7 @@ pub fn parse_action(name: &str) -> Option<Command> {
 		"tabs" => Command::Tabs,
 		"about" => Command::About,
 		"help" => Command::Help,
+		"page-break" => Command::PageBreak,
 		"picture" => Command::Picture,
 		"print" => Command::Print,
 		"spelling" => Command::Spelling,
@@ -202,6 +204,7 @@ pub fn accel_of(text: &str) -> Option<String> {
 	let key = match key {
 		"=" => "equal",
 		"-" => "minus",
+		"Enter" => "Return",
 		k => k,
 	};
 	if key.len() == 1 {
@@ -266,6 +269,7 @@ mod tests {
 			Command::Tabs,
 			Command::About,
 			Command::Help,
+			Command::PageBreak,
 			Command::Picture,
 			Command::Print,
 			Command::Spelling,
@@ -309,6 +313,7 @@ mod tests {
 		);
 		assert_eq!(accel_of("Ctrl+=").as_deref(), Some("<Ctrl>equal"));
 		assert_eq!(accel_of("Ctrl+1").as_deref(), Some("<Ctrl>1"));
+		assert_eq!(accel_of("Ctrl+Enter").as_deref(), Some("<Ctrl>Return"));
 		assert_eq!(accel_of(""), None);
 		assert_eq!(accel_of("Hyper+X"), None);
 	}

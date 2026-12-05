@@ -49,6 +49,8 @@ pub fn map_key(ev: &KeyEvent) -> Option<Key> {
 		KeyCode::Char(c) => cp1252::encode(c)
 			.filter(|b| *b >= 0x20 && *b != 0x7F)
 			.map(|_| Key::Char(c)),
+		// Ctrl+Enter reaches the program only where the terminal speaks the kitty protocol; elsewhere it is a plain Enter.
+		KeyCode::Enter if ctrl && !shift => Some(Key::CtrlEnter),
 		KeyCode::Enter => Some(Key::Enter),
 		KeyCode::Tab if !ctrl => Some(Key::Tab),
 		KeyCode::BackTab => Some(Key::BackTab),

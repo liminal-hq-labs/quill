@@ -203,7 +203,7 @@ impl<M: Measure + Clone> App<M> {
 		s: &S,
 		text_rows: usize,
 	) -> (u32, u32) {
-		let page_rows = quill_core::layout::to_units(self.doc.page.text_h(), 6);
+		let page_rows = self.text_stride();
 		let cum = |l: &quill_core::layout::Line| (l.page as i32 - 1) * page_rows + l.y;
 		let top = self.top;
 		let top_cum = self.line_at(s, top).map_or(0, |l| cum(&l));

@@ -24,6 +24,7 @@ use quill_picture::WINDOW;
 
 use quill_core::placeholder::Boxed;
 
+use crate::ui::Ui;
 use crate::{Rect, Rgb, Surface};
 
 /// The colour of the desk the sheets lie on.
@@ -571,10 +572,20 @@ pub fn paint_page<Sf: Surface, M: Measure + Clone, St: Store + ?Sized>(
 	};
 	let mut counters: ListCounters = [[0; 9]; 4];
 	let mut line_h = 16;
+	// The page break marker's width, and the line above (its foot is where the marker goes).
+	let text_w = dev(to_units(page.text_w(), 96), pct);
+	let mut prev: Option<Line> = None;
 	app.for_each_line_from(s, app.top_line(), |_, l| {
 		let label = line_label(app, s, l, &mut counters, 96);
 		let at = Place::new(x0, margin_l, pct, area.top, g.line_y(l, 0), l);
 		let h = (at.ascent + at.descent).max(1);
+		if let Some(p) = prev.filter(|p| p.page < l.page && app.is_manual_break(s, l)) {
+			let above = Place::new(x0, margin_l, pct, area.top, g.line_y(&p, 0), &p);
+			let foot = above.y_top + above.ascent + above.descent;
+			let ui = Ui::new(sf, &mut app.measure_copy());
+			page_break_marker(sf, &ui, x0 + dev(margin_l, pct), text_w, foot + 3);
+		}
+		prev = Some(*l);
 		if at.y_top > area.bottom + 4 {
 			// Below the window: nothing later is shown either.
 			return false;
@@ -607,6 +618,29 @@ pub fn paint_page<Sf: Surface, M: Measure + Clone, St: Store + ?Sized>(
 		screen_lines: (area.height() / line_h.max(1)).max(1) as usize,
 		pages,
 	}
+}
+
+/// The mark of a manual page break in the editing view (Insert > Page Break): a dotted line across the text's width, a little below
+/// the last line of the page before it (at `y`), with the words `Page break` in its middle.
+fn page_break_marker<Sf: Surface>(sf: &mut Sf, ui: &Ui<Sf::Font>, left: i32, width: i32, y: i32) {
+	let words = b"Page break";
+	let mut x = left;
+	while x < left + width {
+		sf.fill_rect(Rect::new(x, y, x + 1, y + 1), Rgb::GREY);
+		x += 3;
+	}
+	let w = ui.width(sf, words);
+	let at = left + (width - w) / 2;
+	sf.fill_rect(
+		Rect::new(
+			at - 4,
+			y - ui.height / 2,
+			at + w + 4,
+			y - ui.height / 2 + ui.height,
+		),
+		Rgb::WHITE,
+	);
+	ui.text(sf, at, y - ui.height / 2, words, Rgb::GREY);
 }
 
 /// How many header or footer lines a sheet draws.

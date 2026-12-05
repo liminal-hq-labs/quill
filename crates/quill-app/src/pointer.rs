@@ -27,6 +27,30 @@ pub enum Grain {
 
 impl<M: Measure + Clone> App<M> {
 	/// The top of `line` in the stacked pages, in layout units.
+	/// The rows from the top of one page to the top of the next on the text screen: the page's text rows and the row between the pages,
+	/// where a break is drawn.
+	pub(crate) fn text_stride(&self) -> i32 {
+		to_units(self.doc.page.text_h(), 6) + 1
+	}
+
+	/// 1 when the first line shown on the text screen starts a page, so that the row between the pages takes the screen's first row and
+	/// the break stays in view above it; otherwise 0.
+	pub(crate) fn top_lead<S: ReadStore + ?Sized>(&self, s: &S) -> i32 {
+		let Some(above) = self.top.checked_sub(1) else {
+			return 0;
+		};
+		match (self.line_at(s, above), self.line_at(s, self.top)) {
+			(Some(a), Some(b)) if a.page < b.page => 1,
+			_ => 0,
+		}
+	}
+
+	/// True when `l` is the first line of a paragraph that starts a page by its own "page break before" (Insert > Page Break): a manual
+	/// break sits above it, where an automatic one would be if the page had filled.
+	pub fn is_manual_break<S: ReadStore + ?Sized>(&self, s: &S, l: &Line) -> bool {
+		l.line == 0 && l.page > 1 && self.para_pfmt(s, l.start).flags & 2 != 0
+	}
+
 	pub(crate) fn stacked_top(&self, l: &Line, stride: i32) -> i32 {
 		let (_, ry) = self.measure.resolution();
 		(l.page as i32 - 1) * stride + to_units(self.doc.page.margin_t, ry) + l.y

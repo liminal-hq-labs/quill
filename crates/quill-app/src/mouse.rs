@@ -346,10 +346,10 @@ impl<M: Measure + Clone> App<M> {
 	pub fn pos_at_cell<S: ReadStore + ?Sized>(&self, s: &S, col: i32, row: i32) -> u32 {
 		let (rx, ry) = self.measure.resolution();
 		let margin = self.cell_margin();
-		let page_rows = to_units(self.doc.page.text_h(), 6);
+		let page_rows = self.text_stride();
 		let cum = |l: &quill_core::layout::Line| (l.page as i32 - 1) * page_rows + l.y;
 		let top_cum = self.line_at(s, self.top).map_or(0, |l| cum(&l));
-		let y = top_cum + (row - 1) + to_units(self.doc.page.margin_t, ry);
+		let y = top_cum + (row - 1 - self.top_lead(s)) + to_units(self.doc.page.margin_t, ry);
 		let x = col - margin + to_units(self.doc.page.margin_l, rx);
 		self.pos_at_point(s, x, y, page_rows)
 	}
