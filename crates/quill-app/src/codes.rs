@@ -123,4 +123,8 @@ impl<M: Measure + Clone> App<M> {
 	}
 
 	pub(crate) fn codes_typing<S: Store + ?Sized>(&mut self, _: &mut S) {}
+
+	pub(crate) fn codes_delete<S: Store + ?Sized>(&mut self, _: &mut S, _: bool) -> bool {
+		false
+	}
 }

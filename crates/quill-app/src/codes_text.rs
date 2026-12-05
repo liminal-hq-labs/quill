@@ -8,21 +8,23 @@
 //! code segments where they were (W16-101, W16-102); `codes.rs` leaves the keys it would handle to the editor as they always were.
 
 use quill_core::codes::{
-	for_each_token, state_before, token_at, CharKind, Cluster, Code, Flag, Token,
+	for_each_token, removal, state_before, step_left, token_at, CharKind, Cluster, Code, Flag,
+	Removal, Token,
 };
+use quill_core::doc::PFmt;
 use quill_core::layout::Measure;
 use quill_core::pos::Pos;
 use quill_core::store::{ReadStore, Store};
 use quill_grid::{ansi_to_cp437, COLS};
 
-use crate::{App, NO_EOL};
+use crate::{label, out_of_list, App, NO_EOL};
 
 /// The longest label: a font name of 31 bytes in `[Font: ]` and a margin.
 const LABEL_MAX: usize = 48;
 
 /// How a token looks: a code in the code colours, a character as the page draws text, a soft return dimmed.
 #[derive(Copy, Clone, Debug, PartialEq, Eq)]
-pub(crate) enum Look {
+pub enum Look {
 	/// A code, or a special character shown as one (`[HRt]`, `[Tab]`).
 	Code,
 	/// An ordinary character.
@@ -33,17 +35,23 @@ pub(crate) enum Look {
 
 /// One token placed in the pane: its row and column in the pane, the text of its cells (CP437), how it looks, and whether the caret
 /// is just before it and the selection holds it.
-pub(crate) struct Placed<'a> {
+pub struct Placed<'a> {
+	/// The row in the pane, counted from the first.
 	pub row: usize,
+	/// The first cell's column.
 	pub col: usize,
+	/// The cells' text, CP437.
 	pub text: &'a [u8],
+	/// How it looks.
 	pub look: Look,
+	/// The caret is just before this token.
 	pub caret: bool,
+	/// The selection holds this token.
 	pub selected: bool,
 }
 
 /// A label under construction, in CP437 cells.
-pub(crate) struct Label {
+pub struct Label {
 	buf: [u8; LABEL_MAX],
 	n: usize,
 }
@@ -56,7 +64,8 @@ impl Label {
 		}
 	}
 
-	pub(crate) fn bytes(&self) -> &[u8] {
+	/// The cells, CP437.
+	pub fn bytes(&self) -> &[u8] {
 		self.buf.get(..self.n).unwrap_or(&[])
 	}
 
@@ -295,6 +304,77 @@ impl<M: Measure + Clone> App<M> {
 		self.typing_fmt = self.doc.cfmts.intern(s, cf).ok();
 	}
 
+	/// Delete (`forward`) or Backspace with the pane shown, when the token it names is a code (CORE-186): the removal plan of
+	/// `quill_core::codes` is carried out in one `Delete Code` undo step, with the range forms of the character and paragraph commands.
+	/// The caret and its slot stay, so the next token is the one that followed the code. Returns false when the pane is hidden, there
+	/// is a selection or the token is a character, and the key does what it always did.
+	pub(crate) fn codes_delete<S: Store + ?Sized>(&mut self, s: &mut S, forward: bool) -> bool {
+		if !self.codes_shown() || self.selection().is_some() {
+			return false;
+		}
+		let at = self.doc.body.snap(s, self.caret);
+		let slot = self.codes_slot(s);
+		let (at, slot) = if forward {
+			(at, slot)
+		} else {
+			match step_left(&self.doc, &self.doc.body, s, at, slot, |p| {
+				self.codes_style(s, p)
+			}) {
+				Some(to) => to,
+				None => return false,
+			}
+		};
+		// The token before a caret at slot 0 is the previous position's character; only one inside the cluster at the caret is a code.
+		if at != self.doc.body.snap(s, self.caret) {
+			return false;
+		}
+		let style = self.codes_style(s, at);
+		let Some(plan) = removal(&self.doc, &self.doc.body, s, at, slot, style) else {
+			return false;
+		};
+		self.end_typing();
+		self.typing_fmt = None;
+		self.want_x = -1;
+		self.eol_at = NO_EOL;
+		let step = label::DELETE_CODE;
+		match plan {
+			Removal::Chars { lo, hi, change } => {
+				self.char_range(s, lo.raw(), hi.raw(), &|c| change.apply(c), None, step)
+			}
+			Removal::Paras { first, end, change } => self.para_range(
+				s,
+				first.raw(),
+				end.raw().saturating_sub(1),
+				&|p| change.apply(p),
+				step,
+			),
+			Removal::ParaFlag { para, bit } => self.para_range(
+				s,
+				para.raw(),
+				para.raw(),
+				&|p| PFmt {
+					flags: p.flags & !bit,
+					..p
+				},
+				step,
+			),
+			Removal::EndList { para } => {
+				self.para_range(s, para.raw(), para.raw(), &out_of_list, step)
+			}
+			Removal::Normal { para } => {
+				self.doc.body.begin_group(step);
+				self.apply_preset(s, 0, para.raw(), para.raw());
+				self.doc.body.end_group();
+				self.modified = true;
+			}
+			// A character is deleted by Delete's and Backspace's own rules.
+			Removal::Char { .. } => return false,
+		}
+		let len = self.codes_cluster(s, at).len() as u8;
+		self.codes_put_slot(slot.min(len));
+		true
+	}
+
 	/// The cells of one token's label, and how it looks.
 	fn codes_label<S: ReadStore + ?Sized>(&self, s: &S, token: Token) -> (Label, Look) {
 		let mut l = Label::new();
@@ -472,7 +552,7 @@ impl<M: Measure + Clone> App<M> {
 	}
 
 	/// The long name of the token the caret stands before, for the separator (CORE-193): `Bold on`, `Font: Arial`, `Paragraph end`.
-	pub(crate) fn codes_name<S: ReadStore + ?Sized>(&self, s: &S) -> Label {
+	pub fn codes_name<S: ReadStore + ?Sized>(&self, s: &S) -> Label {
 		let at = self.doc.body.snap(s, self.caret);
 		let slot = self.codes_slot(s);
 		let Some(token) = token_at(
@@ -511,7 +591,7 @@ impl<M: Measure + Clone> App<M> {
 	///
 	/// The walk starts `rows / 2` lines above the caret's line, so the caret's row is at least the middle one when the document is
 	/// long enough, and the rows above it are skipped until it is the middle one.
-	pub(crate) fn codes_pane<S: ReadStore + ?Sized>(
+	pub fn codes_pane<S: ReadStore + ?Sized>(
 		&self,
 		s: &S,
 		rows: usize,

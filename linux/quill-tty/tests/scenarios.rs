@@ -182,6 +182,7 @@ const RUNS: &[(&str, &[(&str, &str)])] = &[
 	("m18-codes-show", &[]),
 	("m18-codes-altf3", &[]),
 	("m18-codes-step", &[]),
+	("m18-codes-delete", &[]),
 	("m12-confirm", &[]),
 	("m12-confirm-mono", &[]),
 	(

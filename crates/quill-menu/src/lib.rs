@@ -129,6 +129,8 @@ pub mod label {
 	pub const PARA_FORMAT: u8 = 4;
 	/// Sizing a picture.
 	pub const SIZE_PICTURE: u8 = 5;
+	/// Deleting a code in the Reveal Codes pane (`Delete Code`).
+	pub const DELETE_CODE: u8 = 6;
 }
 
 impl Command {

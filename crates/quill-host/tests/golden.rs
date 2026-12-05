@@ -597,6 +597,7 @@ fn m18_codes_scripts_match_their_golden_screens() {
 		"m18-codes-show-mono",
 		"m18-codes-altf3",
 		"m18-codes-step",
+		"m18-codes-delete",
 		"m18-codes-resized",
 	] {
 		let (_, frames) = scenario(name);
