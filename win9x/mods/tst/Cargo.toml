@@ -5,7 +5,7 @@
 
 [package]
 name = "quill-mod-tst"
-version = "0.0.0"
+version = "0.1.0"
 edition = "2021"
 publish = false
 description = "A test module for the Win32 loader: one gradient, no input"

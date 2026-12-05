@@ -14,8 +14,8 @@ use quill_core::store::Store;
 use crate::find::{FindState, FIELD};
 use crate::{App, Command, Files};
 
-/// The version Quill reports in its About box.
-pub const VERSION: &str = "0.1 (experimental)";
+/// The version Quill reports in its About box: the crate's own, which `scripts/check-version.py` holds equal to the release's.
+pub const VERSION: &str = concat!(env!("CARGO_PKG_VERSION"), " (experimental)");
 
 /// A dialog the shell is asked to show.
 #[derive(Copy, Clone, Debug, PartialEq, Eq)]

@@ -4,11 +4,11 @@ version = 4
 
 [[package]]
 name = "clipcheck"
-version = "0.0.0"
+version = "0.1.0"
 
 [[package]]
 name = "quill-app"
-version = "0.0.0"
+version = "0.1.0"
 dependencies = [
  "quill-clip",
  "quill-core",
@@ -26,7 +26,7 @@ dependencies = [
 
 [[package]]
 name = "quill-chrome"
-version = "0.0.0"
+version = "0.1.0"
 dependencies = [
  "quill-app",
  "quill-core",
@@ -34,7 +34,7 @@ dependencies = [
 
 [[package]]
 name = "quill-clip"
-version = "0.0.0"
+version = "0.1.0"
 dependencies = [
  "quill-core",
  "quill-formats",
@@ -44,14 +44,14 @@ dependencies = [
 
 [[package]]
 name = "quill-core"
-version = "0.0.0"
+version = "0.1.0"
 dependencies = [
  "quill-text",
 ]
 
 [[package]]
 name = "quill-dlg"
-version = "0.0.0"
+version = "0.1.0"
 dependencies = [
  "quill-core",
  "quill-input",
@@ -59,7 +59,7 @@ dependencies = [
 
 [[package]]
 name = "quill-formats"
-version = "0.0.0"
+version = "0.1.0"
 dependencies = [
  "quill-core",
  "quill-text",
@@ -67,7 +67,7 @@ dependencies = [
 
 [[package]]
 name = "quill-grid"
-version = "0.0.0"
+version = "0.1.0"
 dependencies = [
  "quill-core",
  "quill-text",
@@ -75,32 +75,32 @@ dependencies = [
 
 [[package]]
 name = "quill-heap"
-version = "0.0.0"
+version = "0.1.0"
 dependencies = [
  "quill-core",
 ]
 
 [[package]]
 name = "quill-hostlink"
-version = "0.0.0"
+version = "0.1.0"
 
 [[package]]
 name = "quill-hostlink-exe"
-version = "0.0.0"
+version = "0.1.0"
 dependencies = [
  "quill-hostlink-guest",
 ]
 
 [[package]]
 name = "quill-hostlink-guest"
-version = "0.0.0"
+version = "0.1.0"
 dependencies = [
  "quill-hostlink",
 ]
 
 [[package]]
 name = "quill-image"
-version = "0.0.0"
+version = "0.1.0"
 dependencies = [
  "quill-formats",
  "quill-inflate",
@@ -108,11 +108,11 @@ dependencies = [
 
 [[package]]
 name = "quill-inflate"
-version = "0.0.0"
+version = "0.1.0"
 
 [[package]]
 name = "quill-input"
-version = "0.0.0"
+version = "0.1.0"
 dependencies = [
  "quill-menu",
  "quill-text",
@@ -120,15 +120,15 @@ dependencies = [
 
 [[package]]
 name = "quill-job"
-version = "0.0.0"
+version = "0.1.0"
 
 [[package]]
 name = "quill-menu"
-version = "0.0.0"
+version = "0.1.0"
 
 [[package]]
 name = "quill-mod-host"
-version = "0.0.0"
+version = "0.1.0"
 dependencies = [
  "quill-modabi",
  "quill-w32rt",
@@ -136,7 +136,7 @@ dependencies = [
 
 [[package]]
 name = "quill-mod-pdf"
-version = "0.0.0"
+version = "0.1.0"
 dependencies = [
  "quill-modabi",
  "quill-modpdf",
@@ -145,7 +145,7 @@ dependencies = [
 
 [[package]]
 name = "quill-mod-pic"
-version = "0.0.0"
+version = "0.1.0"
 dependencies = [
  "quill-modabi",
  "quill-modpic",
@@ -154,7 +154,7 @@ dependencies = [
 
 [[package]]
 name = "quill-mod-tst"
-version = "0.0.0"
+version = "0.1.0"
 dependencies = [
  "quill-modabi",
  "quill-w32rt",
@@ -162,11 +162,11 @@ dependencies = [
 
 [[package]]
 name = "quill-modabi"
-version = "0.0.0"
+version = "0.1.0"
 
 [[package]]
 name = "quill-modpdf"
-version = "0.0.0"
+version = "0.1.0"
 dependencies = [
  "quill-modabi",
  "quill-pdf",
@@ -175,7 +175,7 @@ dependencies = [
 
 [[package]]
 name = "quill-modpic"
-version = "0.0.0"
+version = "0.1.0"
 dependencies = [
  "quill-formats",
  "quill-image",
@@ -185,15 +185,15 @@ dependencies = [
 
 [[package]]
 name = "quill-mouse"
-version = "0.0.0"
+version = "0.1.0"
 
 [[package]]
 name = "quill-pdf"
-version = "0.0.0"
+version = "0.1.0"
 
 [[package]]
 name = "quill-pdfdoc"
-version = "0.0.0"
+version = "0.1.0"
 dependencies = [
  "quill-app",
  "quill-core",
@@ -204,7 +204,7 @@ dependencies = [
 
 [[package]]
 name = "quill-picture"
-version = "0.0.0"
+version = "0.1.0"
 dependencies = [
  "quill-core",
  "quill-formats",
@@ -214,18 +214,18 @@ dependencies = [
 
 [[package]]
 name = "quill-session"
-version = "0.0.0"
+version = "0.1.0"
 dependencies = [
  "quill-app",
 ]
 
 [[package]]
 name = "quill-settings"
-version = "0.0.0"
+version = "0.1.0"
 
 [[package]]
 name = "quill-spell"
-version = "0.0.0"
+version = "0.1.0"
 dependencies = [
  "quill-core",
  "quill-formats",
@@ -233,18 +233,18 @@ dependencies = [
 
 [[package]]
 name = "quill-text"
-version = "0.0.0"
+version = "0.1.0"
 
 [[package]]
 name = "quill-w32rt"
-version = "0.0.0"
+version = "0.1.0"
 dependencies = [
  "quill-modabi",
 ]
 
 [[package]]
 name = "quill-win9x"
-version = "0.0.0"
+version = "0.1.0"
 dependencies = [
  "quill-app",
  "quill-chrome",

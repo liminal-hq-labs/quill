@@ -5,7 +5,7 @@
 
 [package]
 name = "hal-probe"
-version = "0.0.0"
+version = "0.1.0"
 edition = "2021"
 publish = false
 description = "A test program for the DOS HAL: mode 12h and VBE 640x480x8 pictures, read-back checksums and the string-move memcpy"

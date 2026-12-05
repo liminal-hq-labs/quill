@@ -7,7 +7,7 @@
 
 [package]
 name = "w32spike"
-version = "0.0.0"
+version = "0.1.0"
 edition = "2021"
 publish = false
 description = "Spike: a CreateThread worker that serializes an owned copy of a 1 MB document while the main thread keeps painting"

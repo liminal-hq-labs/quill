@@ -4,26 +4,26 @@ version = 4
 
 [[package]]
 name = "desk-guest"
-version = "0.0.0"
+version = "0.1.0"
 
 [[package]]
 name = "desk-module"
-version = "0.0.0"
+version = "0.1.0"
 
 [[package]]
 name = "dmdpack"
-version = "0.0.0"
+version = "0.1.0"
 dependencies = [
  "desk-module",
 ]
 
 [[package]]
 name = "quill-modabi"
-version = "0.0.0"
+version = "0.1.0"
 
 [[package]]
 name = "quill-modtest"
-version = "0.0.0"
+version = "0.1.0"
 dependencies = [
  "desk-module",
  "quill-modabi",

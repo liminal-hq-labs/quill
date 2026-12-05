@@ -114,7 +114,7 @@
         ┌─────────────────────── About Quill ────────────────────────┐          
         │                                                            │          
         │ Quill                                                      │          
-        │ Version 0.1 (experimental)                                 │          
+        │ Version 0.1.0 (experimental)                               │          
         │ A Liminal HQ Labs experiment                               │          
         │ Apache-2.0 OR MIT                                          │          
         │ Host test run                                              │          
@@ -166,7 +166,7 @@
         ┌─────────────────────── About Quill ────────────────────────┐          
         │                                                            │          
         │ Quill                                                      │          
-        │ Version 0.1 (experimental)                                 │          
+        │ Version 0.1.0 (experimental)                               │          
         │ A Liminal HQ Labs experiment                               │          
         │ Apache-2.0 OR MIT                                          │          
         │ Host test run                                              │          
