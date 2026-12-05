@@ -26,6 +26,7 @@ Status: **reserved** (no rows in `decisions.md` yet), **in use** (some rows are 
 | CORE-234 | Zoom keys (WP-BAR-1K) | in use | [decisions.md](decisions.md) |
 | CORE-235 | Held keys | in use | [decisions.md](decisions.md) |
 | CORE-236 to CORE-237 | WP-ED-8 page break | in use | [id-ranges.toml](id-ranges.toml) |
+| CORE-238 | WP-FIX-2 empty page | in use | [id-ranges.toml](id-ranges.toml) |
 
 ## ARCH
 
