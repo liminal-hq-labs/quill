@@ -304,7 +304,9 @@ reg UNINST1.REG | grep -q '"DisplayName"="Quill"' || fail "the Add/Remove Progra
 reg UNINST1.REG | grep -qi '"UninstallString"=.*UNINST.EXE' || fail "the Add/Remove Programs entry has no UninstallString"
 echo "e2e-w95: install: the Uninstall key has DisplayName Quill and an UninstallString for UNINST.EXE"
 grep -qi '^QUILL' "$out/MENU1.TXT" || fail "the Start menu's Programs folder has no Quill"
-echo "e2e-w95: note: the optional RTF and TXT components start ticked, so .txt is now $(reg TXT1.REG | grep '^@=' | head -n 1) and .rtf $(reg RTF1.REG | grep '^@=' | head -n 1)"
+diff <(reg TXT0.REG) <(reg TXT1.REG) >/dev/null || fail ".txt changed during the install, with the optional .TXT component unticked"
+diff <(reg RTF0.REG) <(reg RTF1.REG) >/dev/null || fail ".rtf changed during the install, with the optional .RTF component unticked"
+echo "e2e-w95: the optional RTF and TXT components start unticked, so .txt ($(reg TXT1.REG | grep '^@=' | head -n 1)) and .rtf ($(reg RTF1.REG | grep '^@=' | head -n 1)) keep their owners"
 
 # After the uninstall: the keys are gone (regedit writes no file for a key that is not there), the others are as they were, Quill is
 # out of the Start menu, and the folder holds only what the program wrote itself.
