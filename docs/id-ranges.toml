@@ -989,3 +989,11 @@ last = 151
 owner = "Reveal Codes (WP-CODES-3)"
 status = "in use"
 source = "docs/id-ranges.toml"
+
+[[block]]
+prefix = "INS"
+first = 38
+last = 38
+owner = "assoc-fix"
+status = "in use"
+source = "docs/id-ranges.toml"

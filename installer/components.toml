@@ -89,8 +89,8 @@ id      = "samples"
 name    = "Sample documents"
 files   = [{ from = "dist/samples/*", to = "{install}/SAMPLES/" }]
 
-# The two optional file types are components that start unticked (`default = false`). The installer has no such field yet, so
-# today they start ticked like any optional component; the field is the planned "unticked components" change.
+# The two optional file types are components that start unticked (`default = false`). The installer skips the file type of a component
+# that is not installed (INS-38), so `.RTF` and `.TXT` are Quill's only when the person ticks them.
 [[component]]
 id         = "assoc-rtf16"
 name       = "Open .RTF files with Quill"

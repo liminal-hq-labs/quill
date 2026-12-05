@@ -140,6 +140,7 @@ Status: **reserved** (no rows in `decisions.md` yet), **in use** (some rows are 
 | INS-32 | QUILLPIC.DLL component (WP-MOD-9, second pull request) | in use | [id-ranges.toml](id-ranges.toml) |
 | INS-33 to INS-35 | WP-REL-2 | in use | [id-ranges.toml](id-ranges.toml) |
 | INS-36 to INS-37 | WP-REL-6 | in use | [decisions.md](decisions.md) |
+| INS-38 | assoc-fix | in use | [id-ranges.toml](id-ranges.toml) |
 
 ## SITE
 

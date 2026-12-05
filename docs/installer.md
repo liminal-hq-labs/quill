@@ -4,7 +4,7 @@ What `installer/` makes and how each disk is checked in an emulator. The project
 
 The DOS disk carries `QUILL.FNT` (built by `quill-fntgen --set desk`, 786,341 bytes, packed to about 364 KB, budget `[font."QUILL.FNT"]`) and installs it beside `QUILLDOS.EXE`, so `QUILLDOS /G` run from the install folder draws graphics (INS-33). Because the font fills most of the floppy, the DOS disk holds the Canadian dictionary only; the Windows disks keep all three (INS-34). Every disk's root and every install folder holds `NOTICES.TXT`, which `stage.sh` assembles from `installer/NOTICES.TXT` (CWSDPMI), `dict/scowl/COPYRIGHT` (SCOWL) and `assets/fonts/desk/OFL.txt` (the Desk fonts) and `verify-disks.sh` checks. The disk assembly is reproducible: `build-disks.sh --twice` builds twice from the same staged files and fails if a sum differs, and clean rebuilds of the DOS and Windows 3.x programs give byte-equal images; `QUILL32.EXE` differs in 8 bytes of its debug GUID between clean builds, so the Windows 95 image is not yet byte-reproducible from source (INS-35).
 
-Optional components are not yet optional: RTF and TXT start ticked, because the installer has no unticked-component field yet (INS-2). The wizard shows them ticked in every screenshot below.
+The optional RTF and TXT components start unticked (INS-2, INS-38). Screenshots made before the pin moved to 083b99a show them ticked.
 
 ## DOS
 
@@ -52,7 +52,7 @@ The host checks every installed file against `installer/dist/` and the receipt, 
 What the run showed, beyond passing:
 
 - The group holds three items: Quill, Quill Help and Uninstall Quill (the install keeps `UNINST.EXE`).
-- The optional components (`.RTF` and `.TXT` files with Quill) start ticked, so WIN.INI also gives `rtf=` and `txt=` to Quill, and the uninstall gives `txt=notepad.exe ^.txt` back. When the optional-components field lands, the ticked state in the screenshot changes and the script's note goes quiet.
+- The optional components (`.RTF` and `.TXT` files with Quill) start unticked, so WIN.INI's `[Extensions]` names Quill for `qld=` only and the script fails if it names anything else. Ticked, the uninstall gives `txt=notepad.exe ^.txt` back (INS-38). Before the pin moved, they started ticked and unticking them changed nothing.
 - The uninstall leaves empty `qld=` and `rtf=` lines in `[Extensions]` for the types that had no owner. Windows reads an empty value as no association, so the check accepts them and the script says so. Removing the key is the installer's to fix.
 - `C:\QUILL` is not removed when Quill has run from it: this Win16 build writes `QUILL.INI`, `STACK.LOG` and `PICS.LOG` beside the program (the stack log and settings are written when Quill ends), and the uninstall removes only what the receipt lists (INS-2). The script allows exactly those names and says so.
 - Quill's window, started from the Program Manager group, is still up 5 s after it opens: the script looks at the screen every second for those 5 s and fails if the window has gone, then closes it with Alt+F4 and fails if it is still there. It once read as closing after about a second; that was the script, not the program (ImageMagick prints a large pixel count as a fraction, which the shell test could not read, so a window that was up counted as no window). It no longer reads `STACK.LOG`. Five runs of the script in a row passed.
@@ -86,7 +86,7 @@ What the registry holds after the install (read back from `regedit /e`): `HKCR\.
 
 What the run showed, beyond passing:
 
-- The optional components start ticked, so `.txt` and `.rtf` are given to Quill (`hq.liminal.quill.txt` and `.rtf`) and the uninstall gives `txtfile` and `rtffile` back.
+- The optional components start unticked, so `.txt` and `.rtf` keep their owners and the script fails if either changes (INS-38). `e2e-wine-assoc.sh` covers the ticked case under Wine: `.txt` and `.rtf` become `hq.liminal.quill.txt` and `.rtf`, and the uninstall gives `txtfile` and `rtffile` back.
 - The uninstall leaves the empty folder `C:\Program Files\Quill`. The script says so and does not fail on it.
 - The welcome page draws only its heading: its body text is missing in the Windows 95 wizard (the Windows 3.x one shows it). The done page of the uninstall shows the install's wording and "Launch Quill".
 - The Start menu has "Quill" and "Quill Help" only; the Read Me item the plan listed is not made.

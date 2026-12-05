@@ -183,6 +183,7 @@ jobs:
           export WINEPREFIX="$RUNNER_TEMP/quill-wine-w95"
           mkdir -p "$WINEPREFIX"
           bash installer/tools/e2e-wine-w95.sh 2>&1 | tee "$RUNNER_TEMP/e2e-wine.log"
+          bash installer/tools/e2e-wine-assoc.sh 2>&1 | tee -a "$RUNNER_TEMP/e2e-wine.log"
           if grep -q 'skipping' "$RUNNER_TEMP/e2e-wine.log"; then echo "::error title=Skipped::the Windows 95 install did not run"; exit 1; fi
 
       - name: Say what was checked

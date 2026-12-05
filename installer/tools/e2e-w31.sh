@@ -19,7 +19,7 @@
 #      screenshot of it), then Program Manager is brought up with the Quill group open and Return starts Quill from it. Quill's window must appear and
 #      still be up 5 s later (looked at every second), and Alt+F4 must close it. The host checks the files against installer/dist/ and the receipt, QUILL.GRP and PROGMAN.INI, and WIN.INI's [Extensions]: `qld=` names Quill.
 #   2. remove: `D:\SETUP.EXE /U C:\QUILL` steps through the uninstall; then the group, QUILL.GRP, C:\QUILL and the `qld=` line are
-#      gone, and every other [Extensions] line is as it was (`txt=` and `rtf=` too: they start ticked, see INS-2).
+#      gone, and every other [Extensions] line is as it was (`txt=` and `rtf=` too: they start unticked and are never written, see INS-2 and INS-38).
 #
 # SHOTS=<dir> saves docs/media's install-w31-*.png there.
 set -euo pipefail
@@ -226,7 +226,8 @@ echo "e2e-w31: install: Program Manager group $grp.GRP exists and PROGMAN.INI na
 ext >"$WORK/ext.during"
 grep -qi '^qld=C:\\QUILL\\QUILL.EXE \^\.qld$' "$WORK/ext.during" || { cat "$WORK/ext.during" >&2; fail "WIN.INI [Extensions] has no qld=C:\\QUILL\\QUILL.EXE ^.qld"; }
 echo "e2e-w31: install: WIN.INI [Extensions] has $(grep -i '^qld=' "$WORK/ext.during")"
-grep -qi '^[a-z]*=C:.QUILL' "$WORK/ext.during" && echo "e2e-w31: note: the optional RTF and TXT components start ticked, so WIN.INI also gives them to Quill: $(grep -i 'QUILL' "$WORK/ext.during" | grep -vi '^qld=' | tr '\n' ' ')"
+! grep -i '^[a-z]*=C:.QUILL' "$WORK/ext.during" | grep -qvi '^qld=' || fail "WIN.INI [Extensions] gives another type to Quill, with the optional RTF and TXT components unticked: $(grep -i 'QUILL' "$WORK/ext.during" | grep -vi '^qld=' | tr '\n' ' ')"
+echo "e2e-w31: install: the optional RTF and TXT components start unticked, so [Extensions] names Quill for qld= only"
 
 # 2. Uninstall.
 printf 'e2e-w31: uninstalling\n'

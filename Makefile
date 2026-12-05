@@ -85,6 +85,7 @@ installer-w95:
 # The real SETUP.EXE under Wine (needs `make disks` first): Print to PDF ticked and unticked, the installed program, the uninstall.
 installer-wine-w95:
 	bash installer/tools/e2e-wine-w95.sh
+	bash installer/tools/e2e-wine-assoc.sh
 
 # What a release of TAG (vX.Y.Z or vX.Y.Z-rc.N) would check, without building anything: the tag's shape, the notes and the version
 # (scripts/release-plan.py), then every version written down (scripts/check-version.py). The release workflow runs the same code.
