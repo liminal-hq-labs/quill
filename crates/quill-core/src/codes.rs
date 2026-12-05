@@ -606,6 +606,12 @@ pub fn for_each_token<S: ReadStore + ?Sized>(
 	}
 }
 
+/// The character format of the story just before `pos`, the state a cluster at `pos` starts from: with [`Cluster::state_after`] it
+/// gives the format that text typed at a slot takes (CORE-187).
+pub fn state_before<S: ReadStore + ?Sized>(doc: &Doc, story: &StoryText, s: &S, pos: Pos) -> CFmt {
+	Ctx { doc, t: story, s }.state_before(pos)
+}
+
 /// The token at `(at, slot)`: a code when `slot` is below the cluster's length, the character when it is equal.
 pub fn token_at<S: ReadStore + ?Sized>(
 	doc: &Doc,

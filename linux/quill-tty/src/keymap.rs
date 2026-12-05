@@ -28,6 +28,13 @@ pub fn map_key(ev: &KeyEvent) -> Option<Key> {
 	{
 		return Some(Key::Alt(b'0'));
 	}
+	// Alt+F3 is Reveal Codes on every build (the editor ignores the other Alt function keys).
+	if let (KeyCode::F(n @ 1..=10), true) = (
+		ev.code,
+		m.contains(KeyModifiers::ALT) && !m.contains(KeyModifiers::SUPER),
+	) {
+		return Some(Key::AltF(n));
+	}
 	if m.contains(KeyModifiers::ALT) || m.contains(KeyModifiers::SUPER) {
 		return None;
 	}

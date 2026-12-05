@@ -62,6 +62,14 @@ pub fn parse_token(t: &str) -> Option<Key> {
 			if b.len() == 1 && b.first().is_some_and(u8::is_ascii_alphanumeric) {
 				return b.first().map(|c| Key::Char(char::from(*c)));
 			}
+			// `altf3`: Alt with a function key (Alt+F3 is Reveal Codes). AUTOTYPE cannot send it, so only a host play makes it.
+			if let Some(n) = t.strip_prefix("altf") {
+				return n
+					.parse::<u8>()
+					.ok()
+					.filter(|n| (1..=10).contains(n))
+					.map(Key::AltF);
+			}
 			let n = t.strip_prefix('f')?.parse::<u8>().ok()?;
 			Key::F(n)
 		}

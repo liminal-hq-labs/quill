@@ -266,7 +266,7 @@ impl<M: Measure + Clone> App<M> {
 
 	/// How many lines a screenful holds, for the keys that page.
 	pub fn page_rows(&self) -> usize {
-		self.rows
+		self.codes_rows(self.rows).0
 	}
 
 	/// Moves the caret as a page key does, for a shell that scrolls by pixels and wants to know how far the caret went.

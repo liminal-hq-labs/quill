@@ -272,13 +272,18 @@ mod tests {
 				"_Status Bar",
 				"Zoom _In",
 				"Zoom _Out",
-				"_Zoom"
+				"_Zoom",
+				"Reveal _Codes"
 			]
 		);
-		let Some(Entry::Submenu { sections, .. }) = v.sections.last().and_then(|s| s.last()) else {
+		// Zoom ends the section before Reveal Codes, which is on its own behind a rule and greyed until this client draws the pane.
+		let Some(Entry::Submenu { sections, .. }) =
+			v.sections.iter().rev().nth(1).and_then(|s| s.last())
+		else {
 			panic!("Zoom is a submenu");
 		};
 		assert_eq!(sections.iter().flatten().count(), 5);
+		assert_eq!(v.sections.last().map(Vec::len), Some(1));
 	}
 
 	#[test]

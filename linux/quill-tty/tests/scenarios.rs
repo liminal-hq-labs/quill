@@ -57,6 +57,7 @@ fn typed(k: Key) -> KeyEvent {
 		Key::Ctrl(c) => KeyEvent::new(KeyCode::Char(char::from(c)), KeyModifiers::CONTROL),
 		Key::Alt(8) => KeyEvent::new(KeyCode::Backspace, KeyModifiers::ALT),
 		Key::Alt(c) => KeyEvent::new(KeyCode::Char(char::from(c)), KeyModifiers::ALT),
+		Key::AltF(n) => KeyEvent::new(KeyCode::F(n), KeyModifiers::ALT),
 	}
 }
 
@@ -87,6 +88,7 @@ fn every_key_the_editor_knows_survives_the_terminal() {
 			.map(Key::ansi),
 	);
 	keys.extend((1..=12).map(Key::F));
+	keys.extend((1..=10).map(Key::AltF));
 	keys.extend((b'a'..=b'z').map(Key::Ctrl));
 	for d in [
 		Dir::Left,
@@ -176,6 +178,10 @@ const RUNS: &[(&str, &[(&str, &str)])] = &[
 	("m2-headers", &[]),
 	("m2-dialogs", &[]),
 	("m2-mono", &[]),
+	// Reveal Codes: the terminal draws the text screen's pane and takes Alt+F3 (WP-CODES-2).
+	("m18-codes-show", &[]),
+	("m18-codes-altf3", &[]),
+	("m18-codes-step", &[]),
 	("m12-confirm", &[]),
 	("m12-confirm-mono", &[]),
 	(

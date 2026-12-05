@@ -1,0 +1,15 @@
+# M18: Right and Left step over one code or character at a time in the pane, and text typed at a slot takes the format the codes before it make. The
+# second paragraph is "Thank you for the quote." with "quote" in bold: 18 Rights bring the caret to the "q", just before [Bold On]; one more steps over the
+# code, and the "x" typed there is bold. Left steps back over the "x" and the code, and the "y" typed before [Bold On] is plain.
+@copy codes.rtf
+@open CODES.RTF
+f10 right right right right right right right end enter   # Reveal Codes
+down home
+right right right right right right right right right right right right right right right right right right
+right
+x
+left left
+y
+right right right
+f10 end enter                                                # File > Exit, which asks about the typed letters
+n

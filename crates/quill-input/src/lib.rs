@@ -71,6 +71,8 @@ pub enum Key {
 	/// Alt with a letter or digit (the lower-case letter), or with Backspace (8). A shell without native menus passes it so Alt+letter
 	/// opens the menu with that mnemonic.
 	Alt(u8),
+	/// Alt with a function key, 1 to 10 (INT 16h gives Alt+F1 to Alt+F10 scan codes 68h to 71h). Alt+F3 is Reveal Codes.
+	AltF(u8),
 }
 
 impl Key {

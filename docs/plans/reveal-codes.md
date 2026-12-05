@@ -345,6 +345,18 @@ With the cap of three builders, waves 9 to 12 each use the slot the editor track
 - **Evidence:** `dos-text-25`, `dos-text-50` and mono in the states `shown`, `in-cluster`, `selection`, `resized` (through `CodesSize` in `QUILL.INI`).
 - **Decisions:** as listed.
 
+#### As built in WP-CODES-2
+
+The pane on the DOS text screens and the terminal client is built on `main` after WP-CODES-1 and the page break. Where it differs from the design above, the code is the truth:
+
+- **Two files and a feature.** `quill_app::codes` (always compiled) holds the state, the split and the stubs; `codes_text.rs` (the slot, stepping, typing at a slot, the labels, the flow model) and `codes_paint.rs` (the separator and the rows) are behind the feature `codes-text`, which the DOS text program, the host's text player and the terminal client turn on and the Windows builds and the GTK client leave off, so Windows 3.x links no label text. It is opt-in rather than default-on, so no crate's own default changes. `App::set_codes_pane(true)` has no effect without it.
+- **`CodesSize` is a plain INI key** (`[Quill] CodesSize`, 15 to 70, written only when it is not 30), next to the View-bar keys; WP-PREF-2's settings by id do not exist yet.
+- **`codes_split(total)` gives `Option<(page, pane)>`**, the separator being one row more; `App::page_rows()` reads it, and `scroll`, Page Up and Page Down and `spell_view_rows` use that. `codes_hit` is WP-CODES-4's. `TextCells::page_hit` takes the shorter page, so a click on the pane does not reach the page.
+- **The menu item** is last in View behind a rule, so the Windows command numbers of Help's two items move up by one. The DOS text menu draws no tick for any item, so the tick of `menu_mark` shows only on the builds that draw ticks; the pane itself says the state. The Windows 3.x and 95 menus take the item from the tree and do nothing with it until WP-CODES-5 and 6 (their shells do not read `menu_mark`); the DOS graphics and GTK menus grey it.
+- **Words.** A font's label is the name in the document's table, a colour is one of the sixteen VGA names or `#rrggbb`, lengths are in inches (`[Quill] Units` has no reader), a line break is `[Line Break]`, a picture `[Picture 320 x 200]`. A token that does not fit the row starts the next one, so a word may break at the screen's edge. The token after the caret is black on light grey (reverse in mono), a selection black on cyan.
+- **The slot** is stored in `State` (12 bytes with the flags and the size) and read through `codes_caret`. `quill_core::codes::state_before` is the one addition to the core module, for typing at a slot.
+- **Alt+F3 on a terminal** is `KeyCode::F(3)` with Alt, which crossterm reports; a terminal that keeps Alt+F3 for itself never delivers it, and View > Reveal Codes is there.
+
 ### WP-CODES-3 — Deleting a code
 
 - **Finish line:** with the pane shown, Delete and Backspace on a code carry out its removal plan in one `Delete Code` undo step on every build that draws the pane (the DOS text screens now; every later pane gets it free); `char_command` and `para_command` take a range form both they and `delete_code` use; the delete properties pass through `App`.

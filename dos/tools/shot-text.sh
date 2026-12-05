@@ -5,11 +5,15 @@
 # (c) Copyright 2026 Liminal HQ, Scott Morris
 # SPDX-License-Identifier: Apache-2.0 OR MIT
 #
-# usage: dos/tools/shot-text.sh <out.png> [mono] <keys>
+# usage: dos/tools/shot-text.sh <out.png> [mono] [50] <keys>
 #
 #   <out.png>  where the picture goes
 #   mono       run with /MONO (the reverse-video marks)
+#   50         run with /50 (the 80 by 50 screen)
 #   <keys>     the keys to type (DOSBox AUTOTYPE names; letters one by one), 0.8 s apart so the quiet comes between them
+#
+# SHOT_DOC names a document of tests/docs to put on the disk and open; SHOT_INI is the text of QUILL.INI (lines separated by `;`) in place
+# of the default `[Quill]` with `AsYouType=1`, so a shot of a document does not show spelling marks.
 #
 # The X server is started here on a free display number, its PID recorded and only that PID stopped at the end; no other display or
 # emulator is touched, and nothing is captured from the desktop. The program is left waiting for a key; the run's own time limit ends it.
@@ -19,10 +23,10 @@ ROOT="$(cd "$HERE/.." && pwd)"
 OUT="$1"
 shift
 ARGS=""
-if [ "${1:-}" = mono ]; then
-	ARGS=" /MONO"
+while [ "${1:-}" = mono ] || [ "${1:-}" = 50 ]; do
+	[ "$1" = mono ] && ARGS="$ARGS /MONO" || ARGS="$ARGS /50"
 	shift
-fi
+done
 KEYS="$*"
 WORK="$(mktemp -d "${TMPDIR:-/tmp}/quill-shot-text.XXXXXX")"
 XPID=""
@@ -37,7 +41,16 @@ disk="$WORK/disk"
 mkdir -p "$disk"
 cp "$HERE/dist/QUILLDOS.EXE" "$disk/"
 cp "$ROOT/tests/docs/en_ca.dic" "$disk/EN_CA.DIC"
-printf '[Quill]\r\nAsYouType=1\r\n' > "$disk/QUILL.INI"
+if [ -n "${SHOT_INI:-}" ]; then
+	printf '%s\r\n' "${SHOT_INI//;/$'\r\n'}" > "$disk/QUILL.INI"
+else
+	printf '[Quill]\r\nAsYouType=1\r\n' > "$disk/QUILL.INI"
+fi
+if [ -n "${SHOT_DOC:-}" ]; then
+	up="$(echo "$SHOT_DOC" | tr '[:lower:]' '[:upper:]')"
+	cp "$ROOT/tests/docs/$SHOT_DOC" "$disk/$up"
+	ARGS="$ARGS $up"
+fi
 count=$(wc -w <<< "$KEYS")
 
 n=90

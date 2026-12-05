@@ -1,0 +1,7 @@
+# M18: Alt+F3 shows and hides the pane (host only: AUTOTYPE has no Alt+F3, so m18-codes-show uses the menu, and dos/tools/keys-x11.sh sends the real key).
+@copy letter.rtf
+@open LETTER.RTF
+altf3
+down down
+altf3
+f10 end enter                                                # File > Exit

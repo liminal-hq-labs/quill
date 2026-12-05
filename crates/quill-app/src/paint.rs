@@ -346,7 +346,10 @@ pub fn draw_rows<M: Measure + Clone, S: ReadStore + ?Sized, const ROWS: usize>(
 	g: &mut Grid<ROWS>,
 	rows: usize,
 ) -> Option<Cursor> {
-	let text_rows = rows.saturating_sub(2);
+	// With the pane shown, the page keeps the rows above its separator.
+	let (text_rows, pane_rows) = app.codes_rows(rows.saturating_sub(2));
+	#[cfg(not(feature = "codes-text"))]
+	let _ = pane_rows;
 	let base = if app.scheme == Scheme::Colour {
 		attr::TEXT
 	} else {
@@ -494,6 +497,11 @@ pub fn draw_rows<M: Measure + Clone, S: ReadStore + ?Sized, const ROWS: usize>(
 		cursor = Some((margin + app.x_of(s, &l, app.caret) as usize, row));
 	}
 	let ln_in_page = caret.map_or(0, |(ci, _)| app.line_in_page(s, ci, caret_page));
+
+	#[cfg(feature = "codes-text")]
+	if pane_rows > 0 {
+		crate::codes_paint::draw(app, s, g, text_rows + 1, pane_rows);
+	}
 
 	// The menu bar.
 	g.fill(0, 0, COLS, 1, b' ', attr::CHROME);

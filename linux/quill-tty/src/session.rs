@@ -76,6 +76,8 @@ impl<F: Files> Session<F> {
 			.map_err(|_| "not enough memory".to_string())?;
 		app.load_settings(&mut files);
 		app.set_about(&opts.about);
+		// The terminal draws the text screen's painter, so it draws the Reveal Codes pane too.
+		app.set_codes_pane(true);
 		if opts.mono {
 			app.set_scheme(Scheme::Mono);
 		}

@@ -586,3 +586,20 @@ fn g8_mouse_file_clicks_do_what_the_keys_do() {
 		"the read-only PLAIN.QLD was not saved over"
 	);
 }
+
+/// Reveal Codes on the text screen (WP-CODES-2): shown from the menu on 25 and 50 rows and in mono, Alt+F3 (host only), stepping and typing
+/// at a slot.
+#[test]
+fn m18_codes_scripts_match_their_golden_screens() {
+	for name in [
+		"m18-codes-show",
+		"m18-codes-show-50",
+		"m18-codes-show-mono",
+		"m18-codes-altf3",
+		"m18-codes-step",
+		"m18-codes-resized",
+	] {
+		let (_, frames) = scenario(name);
+		compare(&format!("tests/golden/screens/{name}.frames.txt"), &frames);
+	}
+}

@@ -1,0 +1,11 @@
+# M18: Reveal Codes (View > Reveal Codes; Alt+F3 is m18-codes-altf3, because AUTOTYPE cannot send it). The pane opens under the page: a separator row
+# with the title and the name of the token after the caret, then the codes of the lines round the caret in the codes' colours, the token after the caret in
+# reverse. The page keeps the rows above it. Down moves the caret and the pane follows, keeping the caret's row in the middle; the menu item hides the pane
+# again and the page has all its rows back.
+@copy letter.rtf
+@open LETTER.RTF
+f10 right right right right right right right           # View, with Reveal Codes last
+end enter                                                # Reveal Codes: the pane is shown
+down down down
+f10 right right right right right right right c         # the mnemonic: the pane is hidden
+f10 end enter                                                # File > Exit

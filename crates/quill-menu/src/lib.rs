@@ -113,6 +113,8 @@ pub enum Command {
 	ZoomIn,
 	/// View > Zoom Out: the next level below the zoom the page is drawn at now, as the minus button does. Nothing happens at the bottom.
 	ZoomOut,
+	/// View > Reveal Codes (Alt+F3): shows or hides the pane of formatting codes under the page. A build that draws no pane does nothing.
+	RevealCodes,
 }
 
 /// Undo step labels.
@@ -268,7 +270,7 @@ const DOCUMENT: [Item; 6] = [
 	item("&Different First Page", "", Command::FirstPage),
 	rule(item("&Return to Document", "", Command::View(0))),
 ];
-const VIEW: [Item; 7] = [
+const VIEW: [Item; 8] = [
 	item("&Toolbar", "", Command::Chrome(1)),
 	item("&Formatting Bar", "", Command::Chrome(8)),
 	item("&Ruler", "", Command::Chrome(2)),
@@ -276,6 +278,7 @@ const VIEW: [Item; 7] = [
 	rule(item("Zoom &In", "Ctrl+Num +", Command::ZoomIn)),
 	item("Zoom &Out", "Ctrl+-", Command::ZoomOut),
 	submenu("&Zoom", Command::Zoom(0), &ZOOM),
+	rule(item("Reveal &Codes", "Alt+F3", Command::RevealCodes)),
 ];
 const HELP: [Item; 2] = [
 	item("&Contents", "F1", Command::Help),
@@ -433,6 +436,7 @@ pub fn command_tip(c: Command) -> &'static str {
 		Command::Field(_) => "Time",
 		Command::Help => "Help Contents",
 		Command::About => "About Quill",
+		Command::RevealCodes => "Reveal Codes",
 		_ => "",
 	}
 }
@@ -521,6 +525,7 @@ pub fn command_hint(c: Command) -> &'static str {
 		Command::Zoom(_) => "Show the page larger or smaller",
 		Command::ZoomIn => "Show the page larger",
 		Command::ZoomOut => "Show the page smaller",
+		Command::RevealCodes => "Show or hide the formatting codes under the page",
 		Command::Help => "Open the help contents",
 		Command::About => "Show the version and the licence",
 	}

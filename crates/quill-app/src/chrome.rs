@@ -259,8 +259,13 @@ impl<M: Measure + Clone> App<M> {
 	/// bits still reads as that preset, whatever its alignment, space before and after and line spacing (CORE-142): most RTF writes
 	/// Normal body text with `\sa120`. The first preset in table order wins.
 	pub fn style_of<S: ReadStore + ?Sized>(&self, s: &S) -> Option<usize> {
-		let pf = self.para_pfmt(s, self.caret);
-		let start = self.para_start(s, self.caret);
+		self.style_at(s, self.caret)
+	}
+
+	/// [`App::style_of`] for the paragraph holding `pos`.
+	pub(crate) fn style_at<S: ReadStore + ?Sized>(&self, s: &S, pos: u32) -> Option<usize> {
+		let pf = self.para_pfmt(s, pos);
+		let start = self.para_start(s, pos);
 		let cf = self
 			.doc
 			.body

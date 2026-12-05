@@ -52,6 +52,7 @@ pub fn key_word(k: Key) -> u32 {
 		Key::Ctrl(c) => word(21, u32::from(c)),
 		Key::Alt(c) => word(22, u32::from(c)),
 		Key::CtrlEnter => word(23, 0),
+		Key::AltF(n) => word(24, u32::from(n)),
 	}
 }
 
@@ -82,6 +83,7 @@ pub fn key_of(w: u32) -> Option<Key> {
 		21 => Key::Ctrl(p as u8),
 		22 => Key::Alt(p as u8),
 		23 => Key::CtrlEnter,
+		24 => Key::AltF(p as u8),
 		_ => return None,
 	})
 }

@@ -319,6 +319,7 @@ impl<M: Measure + Clone> crate::App<M> {
 			Command::Bullets => self.para_state(s).flags & 1 != 0,
 			Command::Numbering => self.para_state(s).flags & 4 != 0,
 			Command::Chrome(bit) => self.chrome_on(bit),
+			Command::RevealCodes => self.codes_shown(),
 			Command::SpellAsYouType => self.spell.live.on,
 			Command::FirstPage => self.doc.page.flags & 1 != 0,
 			Command::View(n) => self.view == n,
@@ -328,6 +329,8 @@ impl<M: Measure + Clone> crate::App<M> {
 		let disabled = match c {
 			Command::Cut | Command::Copy => self.selection().is_none(),
 			Command::Paste => !self.clip_can_paste(),
+			// A shell that draws no pane leaves the item greyed.
+			Command::RevealCodes => !self.codes.supported,
 			// No level that way from the zoom shown: the menu greys it as the status bar greys its button.
 			Command::ZoomIn | Command::ZoomOut => {
 				crate::scroll::zoom_step(self.zoom_shown(), c == Command::ZoomIn).is_none()

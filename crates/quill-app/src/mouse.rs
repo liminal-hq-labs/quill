@@ -579,7 +579,8 @@ impl<M: Measure + Clone> PointerTarget<M> for TextCells {
 		x: i32,
 		y: i32,
 	) -> Option<PageHit> {
-		if y < 1 || y > self.rows {
+		// A click in the pane or on its separator is not on the page.
+		if y < 1 || y > self.rows.min(app.page_rows() as i32) {
 			return None;
 		}
 		Some(PageHit {
