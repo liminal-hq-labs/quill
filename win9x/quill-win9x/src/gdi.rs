@@ -934,7 +934,7 @@ unsafe fn picture_marks(dc: Handle, r: &quill_app::picture_geom::Frame, within: 
 }
 
 /// Fills a device rectangle with a colour.
-unsafe fn fill(dc: Handle, left: i32, top: i32, right: i32, bottom: i32, colour: u32) {
+pub(crate) unsafe fn fill(dc: Handle, left: i32, top: i32, right: i32, bottom: i32, colour: u32) {
 	let r = Rect {
 		left,
 		top,

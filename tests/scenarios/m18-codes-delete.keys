@@ -1,0 +1,21 @@
+# M18: Delete and Backspace on a code in the pane remove the formatting the code stands for, in one Delete Code undo step (CORE-186). The second
+# paragraph is "Thank you for the quote." with "quote" in bold: 18 Rights bring the caret to the "q", just before [Bold On]; Delete takes the bold off the
+# word (both codes go), Edit > Undo gives it back and Edit > Redo takes it off again. The caret then steps over "quote" and Backspace after
+# the font code of "Font Arial eleven" takes that font off the word; Backspace after the alignment code of "Centred" gives the paragraph the alignment before it.
+@copy codes.rtf
+@open CODES.RTF
+f10 right right right right right right right end enter   # Reveal Codes
+down home
+right right right right right right right right right right right right right right right right right right
+delete
+f10 right u
+f10 right r
+down down home
+right right right right right right
+bspace
+f10 right u
+down down home
+bspace
+f10 right u
+f10 end enter                                                # File > Exit, which asks about the changes
+n

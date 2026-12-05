@@ -64,6 +64,7 @@ Status: **reserved** (no rows in `decisions.md` yet), **in use** (some rows are 
 | DOS-148 | WP-REL-4 | in use | [decisions.md](decisions.md) |
 | DOS-149 | WP-ED-8 page break | in use | [id-ranges.toml](id-ranges.toml) |
 | DOS-150 | Reveal Codes (WP-CODES-2) | in use | [plans/reveal-codes.md](plans/reveal-codes.md) |
+| DOS-151 | Reveal Codes (WP-CODES-3) | in use | [id-ranges.toml](id-ranges.toml) |
 
 ## W16
 

@@ -30,6 +30,7 @@ macro_rules! span {
 mod bench;
 mod chrome;
 mod clip;
+mod codes;
 mod dialogs;
 mod gdi;
 mod modules;
@@ -1695,6 +1696,7 @@ unsafe fn sync_chrome(hwnd: Handle, sh: &mut Shell) {
 				Command::Chrome(bit) => Some(sh.app.chrome_on(*bit)),
 				Command::Zoom(z) => Some(sh.app.zoom() == *z),
 				Command::SpellAsYouType => Some(sh.app.spell_live()),
+				Command::RevealCodes => Some(sh.app.codes_shown()),
 				_ => None,
 			};
 			if let Some(on) = on {
@@ -2020,7 +2022,12 @@ unsafe fn paint_into(hwnd: Handle, dc: Handle, sh: &mut Shell, damage: Rect) {
 			sh.blink.shows(),
 		);
 		SelectObject(dc, GetStockObject(OEM_FIXED_FONT));
-		sh.app.set_rows(rows);
+		if let Some((pane, pane_rows)) = ui::codes_rect(hwnd, sh) {
+			if damage.bottom > pane.top {
+				codes::paint(dc, &pane, pane_rows, &sh.app, &sh.store, sh.cw, sh.ch);
+			}
+		}
+		sh.app.set_rows(ui::codes_total_rows(sh, rows));
 		if !sh.app.editing() {
 			draw_rows(dc, &g, 7, 21, sh, (r.right - 80 * sh.cw).max(0) / 2, 40);
 		}
@@ -2197,6 +2204,8 @@ pub extern "C" fn start() -> ! {
 	let _ = app.reset(&mut store);
 	// The windowed build never draws a dialog in text cells (D86); the text view that the golden runs use keeps them.
 	app.set_native_dialogs(!text_view);
+	// The pane under the page is drawn here (`codes.rs`) and, in the text view, by the app's own painter.
+	app.set_codes_pane(true);
 	// The windowed build uses the system clipboard; the text view that the golden runs use keeps the app's own.
 	app.serve_clipboard(!text_view);
 	let mut files = Win32Files;

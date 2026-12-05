@@ -981,3 +981,11 @@ last = 150
 owner = "Reveal Codes (WP-CODES-2)"
 status = "in use"
 source = "docs/plans/reveal-codes.md"
+
+[[block]]
+prefix = "DOS"
+first = 151
+last = 151
+owner = "Reveal Codes (WP-CODES-3)"
+status = "in use"
+source = "docs/id-ranges.toml"

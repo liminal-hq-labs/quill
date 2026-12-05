@@ -24,6 +24,8 @@ pub mod codes;
 mod codes_paint;
 #[cfg(feature = "codes-text")]
 mod codes_text;
+#[cfg(feature = "codes-text")]
+pub use codes_text::{Label as CodesLabel, Look as CodesLook, Placed as CodesPlaced};
 pub mod datefmt;
 mod edit;
 #[cfg(feature = "text-file-dialog")]
@@ -316,6 +318,17 @@ pub enum SaveError {
 pub(crate) const NO_EOL: u32 = u32::MAX;
 /// `PFmt` flag bit 1: the paragraph starts a new page.
 const PAGE_BREAK_BEFORE: u16 = 0b10;
+
+/// The paragraph format with the bullet or number and its hanging indent taken away.
+pub(crate) fn out_of_list(p: PFmt) -> PFmt {
+	PFmt {
+		flags: p.flags & !5,
+		left: 0,
+		first: 0,
+		level: 0,
+		..p
+	}
+}
 /// The flags that belong to where a paragraph starts: "page break before" and "restart numbering" (CORE-41).
 const START_ONLY: u16 = 0b1010;
 
@@ -1591,13 +1604,7 @@ impl<M: Measure + Clone> App<M> {
 
 	/// Takes the paragraph out of its list: no bullet or number, no hanging indent.
 	fn end_list<S: Store + ?Sized>(&mut self, s: &mut S) {
-		self.para_command(s, |p| PFmt {
-			flags: p.flags & !5,
-			left: 0,
-			first: 0,
-			level: 0,
-			..p
-		});
+		self.para_command(s, out_of_list);
 	}
 
 	/// Backspace. At the start of a bullet or numbered paragraph it takes the paragraph out of the list and nothing more, as in Word
@@ -2033,6 +2040,20 @@ impl<M: Measure + Clone> App<M> {
 			}
 			return;
 		};
+		self.char_range(s, lo, hi, &f, flag, label::CHAR_FORMAT);
+	}
+
+	/// Gives every run in `lo..hi` the character format `f` makes of its own, in one undo step named `step`. `flag` makes the change a
+	/// toggle, as for `char_command`.
+	pub(crate) fn char_range<S: Store + ?Sized>(
+		&mut self,
+		s: &mut S,
+		lo: u32,
+		hi: u32,
+		f: &dyn Fn(CFmt) -> CFmt,
+		flag: Option<u16>,
+		step: u8,
+	) {
 		// A toggle that every character already has switches off; otherwise it switches on for all.
 		let mut all = true;
 		if let Some(bit) = flag {
@@ -2055,7 +2076,7 @@ impl<M: Measure + Clone> App<M> {
 				}
 			}
 		}
-		self.doc.body.begin_group(label::CHAR_FORMAT);
+		self.doc.body.begin_group(step);
 		let mut at = lo;
 		while at < hi {
 			let mut runs = [(0u32, 0u32, 0u16); 32];
@@ -2080,10 +2101,7 @@ impl<M: Measure + Clone> App<M> {
 				}
 				if let Ok(idx) = self.doc.cfmts.intern(s, new) {
 					let range = self.span(s, pos, pos + len);
-					let _ = self
-						.doc
-						.body
-						.set_cfmt_range(s, range, idx, label::CHAR_FORMAT);
+					let _ = self.doc.body.set_cfmt_range(s, range, idx, step);
 				}
 				at = pos + len;
 			}
@@ -2095,9 +2113,22 @@ impl<M: Measure + Clone> App<M> {
 	/// Applies a paragraph-format change to every paragraph the selection or the caret touches.
 	fn para_command<S: Store + ?Sized>(&mut self, s: &mut S, f: impl Fn(PFmt) -> PFmt) {
 		let (lo, hi) = self.selection().unwrap_or((self.caret, self.caret));
+		self.para_range(s, lo, hi, &f, label::PARA_FORMAT);
+	}
+
+	/// Gives every paragraph from the one holding `lo` to the one holding `hi` (a paragraph that starts at `hi` included) the format `f`
+	/// makes of its own, in one undo step named `step`.
+	pub(crate) fn para_range<S: Store + ?Sized>(
+		&mut self,
+		s: &mut S,
+		lo: u32,
+		hi: u32,
+		f: &dyn Fn(PFmt) -> PFmt,
+		step: u8,
+	) {
 		let t_len = self.doc.body.len();
 		let mut start = self.para_start(s, lo);
-		self.doc.body.begin_group(label::PARA_FORMAT);
+		self.doc.body.begin_group(step);
 		while let Some(mark) = self.para_mark(s, start) {
 			let old = self
 				.doc
@@ -2107,10 +2138,7 @@ impl<M: Measure + Clone> App<M> {
 				.unwrap_or(PFmt::DEFAULT);
 			if let Ok(idx) = self.doc.pfmts.intern(s, f(old)) {
 				let range = self.span(s, start, mark + 1);
-				let _ = self
-					.doc
-					.body
-					.set_pfmt_range(s, range, idx, label::PARA_FORMAT);
+				let _ = self.doc.body.set_pfmt_range(s, range, idx, step);
 			}
 			start = mark + 1;
 			if start > hi || start >= t_len {
@@ -2371,6 +2399,8 @@ impl<M: Measure + Clone> App<M> {
 				}
 			}
 			Key::Backspace if self.selection().is_some() => self.delete(s, self.caret, self.caret),
+			// With the pane shown, a code next to the caret is deleted as a code (CORE-186); a character goes the way it always did.
+			Key::Backspace | Key::Delete if self.codes_delete(s, k == Key::Delete) => {}
 			Key::Backspace => self.backspace(s),
 			Key::Delete if self.selection().is_some() => self.delete(s, self.caret, self.caret),
 			Key::Delete if self.caret + 1 < len => self.delete_forward(s),
