@@ -965,3 +965,11 @@ last = 123
 owner = "WP-ED-8 page break"
 status = "in use"
 source = "docs/id-ranges.toml"
+
+[[block]]
+prefix = "CORE"
+first = 238
+last = 238
+owner = "WP-FIX-2 empty page"
+status = "in use"
+source = "docs/id-ranges.toml"

@@ -112,10 +112,71 @@ fn at_the_start_of_a_paragraph_it_sets_the_flag_there_and_splits_nothing() {
 		]
 	);
 	assert_eq!(app.caret(), 4);
-	// Again: the break is already there, so nothing more changes.
+}
+
+#[test]
+fn again_at_the_start_adds_an_empty_page_and_the_caret_stays_on_the_paragraph() {
+	let (mut app, mut s, mut f) = three(4);
 	app.command(&mut s, &mut f, Command::PageBreak);
-	assert_eq!(breaks(&app, &s), 1);
 	assert_eq!(app.page_total(&s), 2);
+	app.command(&mut s, &mut f, Command::PageBreak);
+	assert_eq!(
+		paragraphs(&app, &s),
+		vec![
+			("one".into(), 0),
+			("".into(), BREAK),
+			("two".into(), BREAK),
+			("three".into(), 0)
+		]
+	);
+	assert_eq!(app.page_total(&s), 3);
+	assert_eq!(app.caret(), 5);
+	assert_eq!(app.status_position(&s).0, 3);
+	// A third time adds one more.
+	app.command(&mut s, &mut f, Command::PageBreak);
+	assert_eq!(app.page_total(&s), 4);
+}
+
+#[test]
+fn the_empty_page_is_one_undo_step_and_redo_puts_it_back() {
+	let (mut app, mut s, mut f) = three(4);
+	app.command(&mut s, &mut f, Command::PageBreak);
+	let one_break = paragraphs(&app, &s);
+	app.command(&mut s, &mut f, Command::PageBreak);
+	let blank = paragraphs(&app, &s);
+	app.command(&mut s, &mut f, Command::Undo);
+	assert_eq!(paragraphs(&app, &s), one_break);
+	assert_eq!(app.page_total(&s), 2);
+	app.command(&mut s, &mut f, Command::Redo);
+	assert_eq!(paragraphs(&app, &s), blank);
+	assert_eq!(app.page_total(&s), 3);
+}
+
+#[test]
+fn the_empty_page_survives_rtf_and_qld() {
+	let (mut app, mut s, mut f) = three(4);
+	app.command(&mut s, &mut f, Command::PageBreak);
+	app.command(&mut s, &mut f, Command::PageBreak);
+	let want = paragraphs(&app, &s);
+	for name in ["OUT.RTF", "OUT.QLD"] {
+		assert!(app.save_as(&mut s, &mut f, name.as_bytes()));
+		let (mut again, mut s2, mut f2) = setup();
+		f2.files.insert(name.into(), f.files[name].clone());
+		again.open(&mut s2, &mut f2, name.as_bytes()).unwrap();
+		assert_eq!(paragraphs(&again, &s2), want, "{name}");
+		assert_eq!(again.page_total(&s2), 3, "{name}");
+	}
+}
+
+#[test]
+fn the_empty_page_is_not_added_in_a_header() {
+	let (mut app, mut s, mut f) = three(4);
+	app.command(&mut s, &mut f, Command::PageBreak);
+	app.command(&mut s, &mut f, Command::View(1));
+	app.command(&mut s, &mut f, Command::PageBreak);
+	assert_eq!(paragraphs(&app, &s), vec![("".into(), 0)]);
+	app.command(&mut s, &mut f, Command::View(0));
+	assert_eq!(breaks(&app, &s), 1);
 }
 
 #[test]

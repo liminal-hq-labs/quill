@@ -1449,7 +1449,13 @@ impl<M: Measure + Clone> App<M> {
 			self.clear_start_flags(s, para_start, caret_before);
 			if brk {
 				let at = self.caret;
+				// At the start of a paragraph that already began a page, the empty one above starts a page too: a blank page between.
+				let blank = caret_before == para_start
+					&& self.para_pfmt(s, at).flags & PAGE_BREAK_BEFORE != 0;
 				self.set_start_flags(s, at, PAGE_BREAK_BEFORE, 0);
+				if blank {
+					self.set_start_flags(s, para_start, PAGE_BREAK_BEFORE, 0);
+				}
 			}
 			if let Some(n) = next {
 				let at = self.caret;
@@ -1503,7 +1509,7 @@ impl<M: Measure + Clone> App<M> {
 	}
 
 	/// Insert > Page Break: the paragraph splits at the caret and its second part starts a new page ("page break before", as in Word
-	/// and WordPerfect); at the start of a paragraph the flag goes on that paragraph, with no split. A selection is replaced. One undo
+	/// and WordPerfect); at the start of a paragraph the flag goes on that paragraph, with no split; when it already has the flag, an empty paragraph with the flag goes above it, adding a blank page. A selection is replaced. One undo
 	/// step. Headers and footers have no pages, so there it does nothing.
 	fn page_break<S: Store + ?Sized>(&mut self, s: &mut S) {
 		if self.view != 0 {
@@ -1517,9 +1523,15 @@ impl<M: Measure + Clone> App<M> {
 		self.want_x = -1;
 		if self.caret == self.para_start(s, self.caret) {
 			let at = self.caret;
-			self.set_start_flags(s, at, PAGE_BREAK_BEFORE, 0);
-			self.modified = true;
-			self.end_typing();
+			if self.para_pfmt(s, at).flags & PAGE_BREAK_BEFORE != 0 {
+				// Already the first on its page: an empty paragraph that starts a page goes above it, so a blank page lies between
+				// (as in Word). The caret stays on the original paragraph.
+				self.insert_core(s, '\r', None, true);
+			} else {
+				self.set_start_flags(s, at, PAGE_BREAK_BEFORE, 0);
+				self.modified = true;
+				self.end_typing();
+			}
 		} else {
 			self.insert_core(s, '\r', None, true);
 		}
