@@ -90,8 +90,52 @@ pub unsafe fn page_area(hwnd: Handle, sh: &Shell) -> Rect {
 		left: 0,
 		top,
 		right: w - if sh.vbar_on { vw } else { 0 },
-		bottom: (h - status - if sh.hbar_on { hh } else { 0 }).max(top),
+		bottom: (h - status - codes_height(sh, h) - if sh.hbar_on { hh } else { 0 }).max(top),
 	}
+}
+
+/// The height of the Reveal Codes pane under the page, its separator included, in a client area `h` high: the app's own split of the
+/// text rows that fit between the toolbars and the status line, in the cells of the OEM font the pane is drawn in (W9X-95). Zero while
+/// the pane is hidden, in the preview and in the text view, and when the window is too small to hold both.
+pub unsafe fn codes_height(sh: &Shell, h: i32) -> i32 {
+	if sh.grid || sh.preview.is_some() || !sh.app.codes_shown() || sh.ch <= 0 {
+		return 0;
+	}
+	let room = h - sh.status_h - crate::chrome_height(sh);
+	match sh.app.codes_split((room / sh.ch).max(0) as usize) {
+		Some((_, pane)) => (pane as i32 + 1) * sh.ch,
+		None => 0,
+	}
+}
+
+/// Where the Reveal Codes pane is, separator first, and how many rows of codes it has under it, or `None` while it is not on screen.
+pub unsafe fn codes_rect(hwnd: Handle, sh: &Shell) -> Option<(Rect, usize)> {
+	let (w, h) = client_size(hwnd);
+	let pane_h = codes_height(sh, h);
+	if pane_h == 0 {
+		return None;
+	}
+	let bottom = h - sh.status_h;
+	Some((
+		Rect {
+			left: 0,
+			top: bottom - pane_h,
+			right: w,
+			bottom,
+		},
+		(pane_h / sh.ch) as usize - 1,
+	))
+}
+
+/// The number of text rows to tell the app when `page_rows` lines of the page are visible: the whole area's rows, from which the app's own
+/// split gives the page back its `page_rows`. Without the pane, the page's rows themselves.
+pub fn codes_total_rows(sh: &Shell, page_rows: usize) -> usize {
+	if !sh.app.codes_shown() {
+		return page_rows;
+	}
+	(page_rows + 3..page_rows + 80)
+		.find(|total| sh.app.codes_split(*total).is_some_and(|(page, _)| page == page_rows))
+		.unwrap_or(page_rows)
 }
 
 /// The width of a vertical scroll bar and the height of a horizontal one.
@@ -503,7 +547,7 @@ pub unsafe fn page_key(hwnd: Handle, sh: &mut Shell, down: bool, extend: bool) {
 	let view_h = log(ah, p);
 	let stride = view::stride(&sh.app);
 	let y0 = sh.app.point_of(&sh.store, sh.app.caret(), stride).map_or(0, |(_, t, _)| t);
-	sh.app.set_rows(((view_h / 16).max(2)) as usize);
+	sh.app.set_rows(codes_total_rows(sh, ((view_h / 16).max(2)) as usize));
 	sh.app.move_page(&sh.store, down, extend);
 	let y1 = sh.app.point_of(&sh.store, sh.app.caret(), stride).map_or(0, |(_, t, _)| t);
 	let screen = (view_h - 32).max(16);
@@ -1882,6 +1926,10 @@ pub unsafe fn status_update(_hwnd: Handle, sh: &mut Shell) {
 		let n = sh.app.box_sentence(&sh.store, &mut sentence);
 		text[0] = sentence.get(..n).unwrap_or(&[]).to_vec();
 	}
+	if text[0].is_empty() && sh.app.codes_shown() {
+		// With the pane under the page, the first pane names the token after the caret (W9X-95).
+		text[0] = crate::codes::status_text(sh.app.codes_name(&sh.store).bytes());
+	}
 	text[1] = name;
 	if sh.preview.is_some() {
 		if text[0].is_empty() {
@@ -1938,6 +1986,10 @@ pub unsafe fn status_update(_hwnd: Handle, sh: &mut Shell) {
 			SendMessageA(sh.sb, SB_SETTEXTA, i | SBT_OWNERDRAW, data as isize);
 		} else {
 			SendMessageA(sh.sb, SB_SETTEXTA, i, z.as_ptr() as isize);
+			if t.is_empty() {
+				// A pane that goes blank is painted again with its background, so the words it had are not left behind.
+				InvalidateRect(sh.sb, null(), 1);
+			}
 		}
 		if let Some(slot) = sh.sb_text.get_mut(i) {
 			*slot = t.clone();
