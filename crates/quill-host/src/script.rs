@@ -638,6 +638,8 @@ fn play_rows<const ROWS: usize>(files: &mut MemFiles, script: &Script, frames: &
 		.collect();
 	app.set_file_places(&places);
 	app.set_rows(ROWS - 2);
+	// The host plays the text screen, which draws the Reveal Codes pane.
+	app.set_codes_pane(true);
 	if script.mono {
 		app.set_scheme(quill_app::Scheme::Mono);
 	}

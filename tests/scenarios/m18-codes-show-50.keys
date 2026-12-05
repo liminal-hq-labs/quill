@@ -1,0 +1,7 @@
+# M18: Reveal Codes on the 50-row screen: the pane is 30 percent of the page's rows, and the page keeps the rest above its separator.
+@rows 50
+@copy letter.rtf
+@open LETTER.RTF
+f10 right right right right right right right end enter   # Reveal Codes
+down down down
+f10 end enter                                                # File > Exit

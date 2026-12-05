@@ -33,6 +33,9 @@ pub const STATUS_BAR: &[u8] = b"StatusBar";
 /// See `TOOLBAR`.
 pub const FORMATTING_BAR: &[u8] = b"FormattingBar";
 
+/// The height of the Reveal Codes pane, as a percentage of the page area (15 to 70; 30 when absent).
+pub const CODES_SIZE: &[u8] = b"CodesSize";
+
 /// The key of recent file `n` (0 is the most recent): `File1` to `File4`.
 pub fn recent_file(n: usize) -> [u8; 5] {
 	let [a, b, c, d] = *FILE;

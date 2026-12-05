@@ -188,6 +188,24 @@ const TABLE: &[Row] = &[
 		key: Key::Alt(8),
 	},
 	Row {
+		name: "Alt+F1",
+		vk: None,
+		bios: Some((0, 0x68)),
+		key: Key::AltF(1),
+	},
+	Row {
+		name: "Alt+F3",
+		vk: None,
+		bios: Some((0, 0x6A)),
+		key: Key::AltF(3),
+	},
+	Row {
+		name: "Alt+F10",
+		vk: None,
+		bios: Some((0, 0x71)),
+		key: Key::AltF(10),
+	},
+	Row {
 		name: "Alt+Q",
 		vk: None,
 		bios: Some((0, 0x10)),
@@ -286,6 +304,7 @@ fn the_shortcuts_that_are_actions() {
 		(0xBB, CTRL, Command::Sub),
 		(0x0D, CTRL, Command::PageBreak),
 		(0x0D, CTRL | SHIFT, Command::PageBreak),
+		(0x72, ALT, Command::RevealCodes),
 	];
 	for (code, mods, action) in actions {
 		assert_eq!(
@@ -348,4 +367,16 @@ fn scenario_tokens_name_the_same_keys() {
 		assert_eq!(parse_token(token), Some(*key), "{token}");
 	}
 	assert_eq!(parse_token("nonsense"), None);
+}
+
+#[test]
+fn alt_f3_is_reveal_codes_on_dos_and_a_command_on_windows() {
+	assert_eq!(parse_token("altf3"), Some(Key::AltF(3)));
+	assert_eq!(parse_token("altf10"), Some(Key::AltF(10)));
+	assert_eq!(parse_token("altf11"), None);
+	// `altf` alone is Alt with the letter F, as `alt1` is Alt with the digit.
+	assert_eq!(parse_token("altf"), Some(Key::Alt(b'f')));
+	// Alt+F1 to Alt+F10 are the scan codes 68h to 71h and nothing around them.
+	assert_eq!(decode(0, 0x67), None);
+	assert_eq!(decode(0, 0x72), None);
 }

@@ -90,11 +90,13 @@
 			{ "separator": true },
 			{ "text": "Zoom &In\tCtrl+Num +", "id": 156 },
 			{ "text": "Zoom &Out\tCtrl+-", "id": 157 },
-			{ "text": "&Zoom", "items": [ { "text": "&Page Width", "id": 158 }, { "text": "&150%", "id": 159 }, { "text": "1&00%", "id": 160 }, { "text": "&75%", "id": 161 }, { "text": "&50%", "id": 162 } ] }
+			{ "text": "&Zoom", "items": [ { "text": "&Page Width", "id": 158 }, { "text": "&150%", "id": 159 }, { "text": "1&00%", "id": 160 }, { "text": "&75%", "id": 161 }, { "text": "&50%", "id": 162 } ] },
+			{ "separator": true },
+			{ "text": "Reveal &Codes\tAlt+F3", "id": 163 }
 		] },
 		{ "title": "&Help", "items": [
-			{ "text": "&Contents\tF1", "id": 163 },
-			{ "text": "&About Quill...", "id": 164 }
+			{ "text": "&Contents\tF1", "id": 164 },
+			{ "text": "&About Quill...", "id": 165 }
 		] }
 	]
 }

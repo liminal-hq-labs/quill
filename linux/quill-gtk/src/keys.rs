@@ -194,7 +194,7 @@ pub fn events_for(k: Key) -> Option<(K, M)> {
 		Key::F(i) => (K::from_name(format!("F{i}"))?, n),
 		Key::Ctrl(c) => (char_keyval(char::from(c)), M::CONTROL_MASK),
 		// Shift+Tab (the previous picture) has no press in this client yet: `ISO_Left_Tab` is ignored above.
-		Key::Alt(_) | Key::BackTab => return None,
+		Key::Alt(_) | Key::AltF(_) | Key::BackTab => return None,
 	})
 }
 

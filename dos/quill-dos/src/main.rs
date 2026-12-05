@@ -416,6 +416,8 @@ fn run(rows: usize, kept: &Kept) -> i32 {
 		return 1;
 	}
 	app.set_rows(rows - 2);
+	// The text screen draws the Reveal Codes pane.
+	app.set_codes_pane(true);
 	file_dialog(&mut app);
 	// A copy left by a session that stopped without saving is offered before the file named on the command line opens.
 	app.recovery_check_launch(&mut store, &mut files);

@@ -44,6 +44,8 @@ pub fn decode(ascii: u8, scan: u8) -> Option<Key> {
 		(0, 0x77) => Key::CtrlHome,
 		(0, 0x75) => Key::CtrlEnd,
 		(0, 0x3B..=0x44) => Key::F(scan - 0x3B + 1),
+		// Alt+F1 to Alt+F10: Alt+F3 is Reveal Codes.
+		(0, 0x68..=0x71) => Key::AltF(scan - 0x68 + 1),
 		(0, 0x85) => Key::F(11),
 		(0, 0x86) => Key::F(12),
 		(0, 0x0E) => Key::Alt(8),

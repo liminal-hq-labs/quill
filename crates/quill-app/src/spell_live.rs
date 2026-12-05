@@ -204,6 +204,7 @@ impl<M: Measure + Clone> App<M> {
 		text_rows: usize,
 	) -> (u32, u32) {
 		let page_rows = self.text_stride();
+		let text_rows = text_rows.min(self.page_rows());
 		let cum = |l: &quill_core::layout::Line| (l.page as i32 - 1) * page_rows + l.y;
 		let top = self.top;
 		let top_cum = self.line_at(s, top).map_or(0, |l| cum(&l));

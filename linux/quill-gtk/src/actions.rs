@@ -78,6 +78,8 @@ pub fn action_name(c: Command) -> String {
 		// The actions the window already has for Ctrl+numpad plus and Ctrl+minus (WP-BAR-1K).
 		Command::ZoomIn => "zoom-in".into(),
 		Command::ZoomOut => "zoom-out".into(),
+		// Greyed until this client draws the pane (WP-CODES-9); the action exists so the menu item and Alt+F3 are its own.
+		Command::RevealCodes => "reveal-codes".into(),
 	}
 }
 
@@ -124,6 +126,7 @@ pub fn parse_action(name: &str) -> Option<Command> {
 		"subscript" => Command::Sub,
 		"zoom-in" => Command::ZoomIn,
 		"zoom-out" => Command::ZoomOut,
+		"reveal-codes" => Command::RevealCodes,
 		_ => {
 			if let Some(v) = n("view-") {
 				Command::View(v as u8)

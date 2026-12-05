@@ -12,6 +12,8 @@
 # Alt+minus, Alt+= twice, Alt+0 (81h) and Alt+=, the scenario tests/scenarios/g11-real-keys.keys. The scancodes the program
 # reads are DOSBox's BIOS's, so the last frame it drew before the keys that exit must be the host's, which has `Key::Alt(b'+')`,
 # `Key::Alt(b'-')` and `Key::Alt(b'0')` from `quill_app::bios::decode` (tests/golden/gfx/g11-real-keys.{16,256}.final).
+# It also types Alt+F3 (AH 6Ah, Reveal Codes) into the text screen, whose frames are character cells: every screen it dumps
+# must be the host's, cell for cell and attribute for attribute, for tests/scenarios/m18-codes-altf3.keys.
 set -euo pipefail
 HERE="$(cd "$(dirname "$0")/.." && pwd)"
 ROOT="$(cd "$HERE/.." && pwd)"
@@ -97,12 +99,65 @@ run() { # <label> <arguments> <16|256> [document, default letter.rtf] [golden, d
 	echo "keys-x11: $label: the keys through INT 16h end on the host's frame ($total frames drawn)"
 }
 
-run g11-real-keys-12h /G16 16
-run g11-real-keys-vbe /G 256
-# Ctrl+Page Down three times, Ctrl+Page Up once (scan codes 76h and 84h): the scroll keys, from tests/scenarios/g12-real-keys.keys.
-run g12-real-keys-12h /G16 16 scroll.rtf g12-real-keys "ctrl+Next ctrl+Next ctrl+Next ctrl+Prior"
-run g12-real-keys-vbe /G 256 scroll.rtf g12-real-keys "ctrl+Next ctrl+Next ctrl+Next ctrl+Prior"
-# Ctrl+Enter (INT 16h code 0Ah, scan code 1Ch): Insert > Page Break, from tests/scenarios/g14-real-keys.keys.
-run g14-real-keys-12h /G16 16 paras3.rtf g14-real-keys "Down Right Right ctrl+Return ctrl+s"
-run g14-real-keys-vbe /G 256 paras3.rtf g14-real-keys "Down Right Right ctrl+Return ctrl+s"
+# The text screen: QUILLDOS.EXE dumps each screen as `=== screen N ===` and the host's golden for the same keys (`golden`) has the same
+# frames, so the first N the program drew (the start and one for each key) are compared whole. The keys that exit come after them.
+run_text() { # <label> <document> <golden scenario> <keys>
+	local label="$1" doc="$2" golden="$3" keys="$4"
+	local disk="$WORK/disk-$label" keep="$WORK/keep-$label"
+	mkdir -p "$disk"
+	cp "$HERE/dist/QUILLDOS.EXE" "$disk/"
+	cp "$ROOT/tests/docs/$doc" "$disk/$(echo "$doc" | tr '[:lower:]' '[:upper:]')"
+	(
+		export DISPLAY=":$N" DOS_X11=1 DOS_KEEP="$keep" DOS_TIMEOUT=300 DOS_VENDOR="$VENDOR"
+		export DOS_ENV=$'QUILL_DUMP=D:\\DUMP.TXT'
+		export DOS_CONF=$'[sdl]\nwindowresolution = 640x480'
+		"$HERE/tools/dosrun.sh" "$disk" "QUILLDOS.EXE $(echo "$doc" | tr '[:lower:]' '[:upper:]')" > "$WORK/$label.out" 2>&1
+	) &
+	local pid=$! win=""
+	for _ in $(seq 1 60); do
+		win="$(x xdotool search --class dosbox 2> /dev/null | head -1 || true)"
+		[ -z "$win" ] || break
+		sleep 1
+	done
+	[ -n "$win" ] || fail "$label: DOSBox's window did not appear"
+	local X Y
+	eval "$(x xdotool getwindowgeometry --shell "$win")"
+	shot() { [ -z "$SHOTS" ] || { mkdir -p "$SHOTS"; x import -window root -crop "640x480+$X+$Y" +repage "$SHOTS/$1"; }; }
+	sleep "$SETTLE"
+	x xdotool windowfocus "$win" 2> /dev/null || true
+	shot "$label-start.png"
+	local n=0 k
+	for k in $keys; do
+		n=$((n + 1))
+		x xdotool key "$k"; sleep "$SETTLE"
+		shot "$label-$n-${k//+/-}.png"
+	done
+	# File > Exit by the keys (F10, End, Enter).
+	x xdotool key F10; sleep 2; x xdotool key End; sleep 2; x xdotool key Return
+	local rc=0
+	wait "$pid" || rc=$?
+	[ "$rc" = 0 ] || { cat "$WORK/$label.out" >&2; fail "$label: QUILLDOS.EXE or DOSBox exited with $rc"; }
+	tr -d '\r' < "$keep/DUMP.TXT" > "$WORK/$label-frames.txt"
+	local want got frames
+	frames=$((n + 1))
+	# The first `frames` screens of each, from the `=== screen N ===` line to the next: the host's scenario goes on to the keys that exit.
+	got="$(awk -v n="$frames" '/^=== screen /{c++} c<=n{print}' "$WORK/$label-frames.txt")"
+	want="$(awk -v n="$frames" '/^=== screen /{c++} c<=n{print}' "$ROOT/tests/golden/screens/$golden.frames.txt")"
+	[ "$got" = "$want" ] || { diff <(echo "$want") <(echo "$got") | head -40 >&2; fail "$label: the first $frames screens are not the host's for $golden"; }
+	echo "keys-x11: $label: Alt+F3 through INT 16h gives the host's $frames screens"
+}
+
+# KEYS_ONLY=text runs the text screen's Alt+F3 check alone (the graphics runs take most of the time).
+if [ "${KEYS_ONLY:-}" != text ]; then
+	run g11-real-keys-12h /G16 16
+	run g11-real-keys-vbe /G 256
+	# Ctrl+Page Down three times, Ctrl+Page Up once (scan codes 76h and 84h): the scroll keys, from tests/scenarios/g12-real-keys.keys.
+	run g12-real-keys-12h /G16 16 scroll.rtf g12-real-keys "ctrl+Next ctrl+Next ctrl+Next ctrl+Prior"
+	run g12-real-keys-vbe /G 256 scroll.rtf g12-real-keys "ctrl+Next ctrl+Next ctrl+Next ctrl+Prior"
+	# Ctrl+Enter (INT 16h code 0Ah, scan code 1Ch): Insert > Page Break, from tests/scenarios/g14-real-keys.keys.
+	run g14-real-keys-12h /G16 16 paras3.rtf g14-real-keys "Down Right Right ctrl+Return ctrl+s"
+	run g14-real-keys-vbe /G 256 paras3.rtf g14-real-keys "Down Right Right ctrl+Return ctrl+s"
+fi
+# Alt+F3 (INT 16h AL 0, AH 6Ah): View > Reveal Codes' key, from tests/scenarios/m18-codes-altf3.keys; the frames are the text screen's.
+run_text m18-codes-altf3 letter.rtf m18-codes-altf3 "alt+F3 Down Down alt+F3"
 echo "keys-x11: ok"

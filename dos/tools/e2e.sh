@@ -102,6 +102,13 @@ run_scenario m2-lists - -
 run_scenario m14-pagebreak-enter - -
 run_scenario m14-page-break PARAS3.RTF m14-page-break.rtf
 run_scenario m14-end-wrapped - -
+# Reveal Codes (tests/scenarios/m18-codes-*.keys): the pane under the page, opened from View (AUTOTYPE cannot send Alt+F3, so m18-codes-altf3 is the host's
+# alone and dos/tools/keys-x11.sh sends the real key), on 25 and 50 rows and in mono, stepping and typing at a slot, and `CodesSize` from QUILL.INI.
+run_scenario m18-codes-show - -
+run_scenario m18-codes-show-50 - -
+run_scenario m18-codes-show-mono - -
+run_scenario m18-codes-step - -
+run_scenario m18-codes-resized - -
 run_scenario m14-paste-undo - -
 run_scenario m14-cut-guard - -
 run_scenario m10-menus - -

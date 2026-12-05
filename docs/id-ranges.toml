@@ -201,7 +201,7 @@ prefix = "DOS"
 first = 90
 last = 99
 owner = "Reveal Codes (WP-CODES)"
-status = "reserved"
+status = "in use"
 source = "docs/plans/reveal-codes.md"
 
 [[block]]
@@ -973,3 +973,11 @@ last = 238
 owner = "WP-FIX-2 empty page"
 status = "in use"
 source = "docs/id-ranges.toml"
+
+[[block]]
+prefix = "DOS"
+first = 150
+last = 150
+owner = "Reveal Codes (WP-CODES-2)"
+status = "in use"
+source = "docs/plans/reveal-codes.md"

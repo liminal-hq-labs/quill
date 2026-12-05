@@ -19,6 +19,11 @@ pub use quill_input::bios;
 mod chrome;
 mod clip;
 pub mod cmdline;
+pub mod codes;
+#[cfg(feature = "codes-text")]
+mod codes_paint;
+#[cfg(feature = "codes-text")]
+mod codes_text;
 pub mod datefmt;
 mod edit;
 #[cfg(feature = "text-file-dialog")]
@@ -441,6 +446,8 @@ pub struct App<M: Measure + Clone = GridMeasure> {
 	pub(crate) measure: M,
 	/// Lines the view shows at once (23 on an 80 by 25 screen); the shell sets it.
 	pub(crate) rows: usize,
+	/// Reveal Codes: whether the pane is shown and how tall, and where the caret stands among the codes (CORE-184).
+	pub(crate) codes: codes::State,
 	/// The height in pixels of a window's page area, which scrolling keeps the caret inside; 0 on the text screen.
 	pub(crate) view_h: i32,
 	/// How far the page is scrolled sideways past the text column at the left edge, in pixels (the shell clamps it; 0 on the text screen).
@@ -551,6 +558,7 @@ impl<M: Measure + Clone> App<M> {
 		App {
 			measure,
 			rows: paint::TEXT_ROWS,
+			codes: codes::State::new(),
 			view_h: 0,
 			hpos: 0,
 			dlg_off: (0, 0),
@@ -916,6 +924,14 @@ impl<M: Measure + Clone> App<M> {
 				if self.chrome & bit != 0 { b"1" } else { b"0" },
 			);
 		}
+		// The pane's height, when it is not the default; the pane itself starts hidden every session (CORE-189).
+		if self.codes.size != codes::SIZE_DEFAULT {
+			f(
+				keys::QUILL,
+				keys::CODES_SIZE,
+				&[b'0' + self.codes.size / 10, b'0' + self.codes.size % 10],
+			);
+		}
 	}
 
 	/// Takes in one setting read from a settings file; keys it does not know are ignored.
@@ -940,6 +956,14 @@ impl<M: Measure + Clone> App<M> {
 			self.zoom = parse_zoom(value);
 		} else if is(keys::BLINK) {
 			self.blink_steady = value.first() == Some(&b'0');
+		} else if is(keys::CODES_SIZE) {
+			let n = value.iter().take(3).try_fold(0u8, |n, d| {
+				d.is_ascii_digit()
+					.then(|| n.saturating_mul(10).saturating_add(d - b'0'))
+			});
+			if let Some(n) = n {
+				self.set_codes_size(n);
+			}
 		} else if self.rcv_apply_setting(key, value) {
 		} else if is(keys::FOLDER) {
 			let n = value.len().min(NAME_MAX);
@@ -999,6 +1023,7 @@ impl<M: Measure + Clone> App<M> {
 			keys::RULER,
 			keys::STATUS_BAR,
 			keys::FORMATTING_BAR,
+			keys::CODES_SIZE,
 		] {
 			self.apply_from(profile, keys::QUILL, key, &mut buf);
 		}
@@ -1915,6 +1940,7 @@ impl<M: Measure + Clone> App<M> {
 			Command::PageBreak => self.page_break(s),
 			Command::Picture => self.ask_for_name(s, f, Prompt::Picture),
 			Command::Chrome(bit) => self.chrome ^= bit,
+			Command::RevealCodes => self.codes_toggle(),
 			Command::SpellAsYouType => {
 				self.set_spell_live(!self.spell.live.on);
 				self.msg.set(if self.spell.live.on {
@@ -2233,7 +2259,7 @@ impl<M: Measure + Clone> App<M> {
 				self.eol_at = NO_EOL;
 			}
 			Dir::Up | Dir::Down | Dir::PageUp | Dir::PageDown => {
-				let page = self.rows as i32 - 1;
+				let page = self.page_rows() as i32 - 1;
 				let delta = match d {
 					Dir::Up => -1,
 					Dir::Down => 1,
@@ -2283,6 +2309,13 @@ impl<M: Measure + Clone> App<M> {
 			Key::Select(d) => Some(d),
 			_ => None,
 		};
+		// With the pane shown, Left and Right step over one code or character at a time (CORE-185); Shift and Extend keep their way.
+		if matches!(k, Key::Left | Key::Right)
+			&& !self.extend
+			&& self.codes_step(s, k == Key::Right)
+		{
+			return;
+		}
 		if let Some(d) = dir {
 			self.end_typing();
 			self.typing_fmt = None;
@@ -2301,6 +2334,7 @@ impl<M: Measure + Clone> App<M> {
 			Key::Char(c) => {
 				// The character is typed when Windows-1252 has a form for it, and refused otherwise (LNX-14).
 				if Key::narrow(c).is_some() {
+					self.codes_typing(s);
 					self.insert(s, c);
 				}
 			}
@@ -2310,7 +2344,10 @@ impl<M: Measure + Clone> App<M> {
 				}
 			}
 			Key::BackTab => {}
-			Key::Tab => self.insert(s, '\t'),
+			Key::Tab => {
+				self.codes_typing(s);
+				self.insert(s, '\t');
+			}
 			Key::CtrlEnter => self.run(s, f, Command::PageBreak),
 			Key::Enter => {
 				let pf = self.para_pfmt(s, self.caret);
@@ -2377,6 +2414,7 @@ impl<M: Measure + Clone> App<M> {
 			Key::F(5) => self.run(s, f, Command::Regular),
 			Key::F(3) => self.run(s, f, Command::FindNext),
 			Key::F(1) => self.run(s, f, Command::Help),
+			Key::AltF(3) | Key::F(11) => self.run(s, f, Command::RevealCodes),
 			Key::F(7) => self.run(s, f, Command::Spelling),
 			Key::Ctrl(b'f') => self.run(s, f, Command::Find),
 			Key::Ctrl(b'h') => self.run(s, f, Command::Replace),
@@ -2607,7 +2645,7 @@ impl<M: Measure + Clone> App<M> {
 		let Some((idx, caret_line)) = self.caret_line(s) else {
 			return;
 		};
-		let rows = self.rows as u32;
+		let rows = self.page_rows() as u32;
 		let hidden = idx == self.top
 			&& if idx == 0 {
 				// From the first line the scroll counts from the sheet's top, so the line's own top is its margin and offset.

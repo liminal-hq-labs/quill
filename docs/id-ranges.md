@@ -47,7 +47,7 @@ Status: **reserved** (no rows in `decisions.md` yet), **in use** (some rows are 
 | DOS-60 to DOS-62 | Optional modules, the file dialog module (WP-MOD-4) | in use | [plans/modules.md](plans/modules.md) |
 | DOS-70 to DOS-79 | Editor track (WP-ED) | in use | [work-packages.md](work-packages.md#decision-ids) |
 | DOS-80 to DOS-89 | Preferences (WP-PREF) | reserved | [plans/preferences.md](plans/preferences.md) |
-| DOS-90 to DOS-99 | Reveal Codes (WP-CODES) | reserved | [plans/reveal-codes.md](plans/reveal-codes.md) |
+| DOS-90 to DOS-99 | Reveal Codes (WP-CODES) | in use | [plans/reveal-codes.md](plans/reveal-codes.md) |
 | DOS-100 to DOS-109 | Status bar (WP-BAR) | in use | [PR #182](https://github.com/liminal-hq-labs/quill/pull/182) |
 | DOS-110 to DOS-114 | Unicode (WP-UNI) | in use | [plans/unicode.md](plans/unicode.md) |
 | DOS-115 | WP-ED-5 rich clipboard | in use | [decisions.md](decisions.md) |
@@ -63,6 +63,7 @@ Status: **reserved** (no rows in `decisions.md` yet), **in use** (some rows are 
 | DOS-147 | WP-UNI-4 files (the QUILLDOS.EXE budget) | in use | [id-ranges.toml](id-ranges.toml) |
 | DOS-148 | WP-REL-4 | in use | [decisions.md](decisions.md) |
 | DOS-149 | WP-ED-8 page break | in use | [id-ranges.toml](id-ranges.toml) |
+| DOS-150 | Reveal Codes (WP-CODES-2) | in use | [plans/reveal-codes.md](plans/reveal-codes.md) |
 
 ## W16
 

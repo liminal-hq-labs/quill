@@ -1,0 +1,8 @@
+# M18: Reveal Codes in the mono scheme: codes bright, characters regular, the token after the caret in reverse and the separator in the menu's reverse.
+@mono
+@copy letter.rtf
+@open LETTER.RTF
+f10 right right right right right right right end enter   # Reveal Codes
+down down
+f8 right right right right right                          # a selection, in the pane too
+f10 end enter                                                # File > Exit

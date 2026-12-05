@@ -46,6 +46,11 @@ text-file-dialog = ["quill-input/text-file-dialog"]
 # builds ask it in a message box and must not link it.
 text-recovery = []
 
+# Reveal Codes on the text screen (`codes_text.rs`, `codes_paint.rs`): the labels of the codes, the slot and stepping by token, typing at a slot and
+# the pane's painter. The DOS text screen, the host's text player and the terminal client turn it on; the Windows builds and the GTK client
+# leave it off, link none of it (the Win16 data segment keeps its room, W16-101) and have the item greyed (CORE-189).
+codes-text = []
+
 # Test entry points that put characters outside Windows-1252 into a document before any door opens (CORE-210): `App::insert_utf8_for_tests`,
 # and a file named `*.U8T` that opens as UTF-8. The host tests and the placeholder goldens' programs turn it on; no shipped program does.
 unicode-test = []

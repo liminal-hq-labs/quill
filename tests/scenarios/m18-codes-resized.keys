@@ -1,0 +1,8 @@
+# M18: CodesSize in QUILL.INI sets the pane's height: 50 percent of the 23 page rows is 12, the separator takes one and the page keeps 10. The caret
+# moves down the page and the pane follows it with the caret's row in the middle.
+@copy quill.ini
+@copy letter.rtf
+@open LETTER.RTF
+f10 right right right right right right right end enter   # Reveal Codes
+down down down down down down
+f10 end enter                                                # File > Exit

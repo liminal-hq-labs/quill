@@ -24,6 +24,7 @@ pub enum Accel {
 /// The virtual-key codes the table reads.
 mod vk {
 	pub const BACK: u16 = 0x08;
+	pub const F3: u16 = 0x72;
 	pub const RETURN: u16 = 0x0D;
 	pub const INSERT: u16 = 0x2D;
 	pub const DELETE: u16 = 0x2E;
@@ -42,6 +43,8 @@ pub fn from_vk(code: u16, ctrl: bool, shift: bool, alt: bool) -> Option<Accel> {
 	if alt && !ctrl {
 		return match code {
 			vk::BACK => Some(Accel::Command(Command::Undo)),
+			// Alt+F3 is View > Reveal Codes; a Windows build that draws no pane leaves the command greyed and does nothing.
+			vk::F3 => Some(Accel::Command(Command::RevealCodes)),
 			_ => None,
 		};
 	}
