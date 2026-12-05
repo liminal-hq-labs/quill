@@ -925,3 +925,11 @@ last = 37
 owner = "WP-REL-6"
 status = "in use"
 source = "docs/decisions.md"
+
+[[block]]
+prefix = "CI"
+first = 9
+last = 9
+owner = "WP-REL-8"
+status = "reserved"
+source = "docs/id-ranges.toml"

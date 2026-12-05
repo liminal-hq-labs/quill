@@ -10,6 +10,9 @@ A release is `vMAJOR.MINOR.PATCH`; a release candidate is `vMAJOR.MINOR.PATCH-rc
 is never the latest release. Nothing else is a release tag: no other pre-release word, no leading zeros, no build metadata.
 
 The notes are `docs/releases/<version>.md`; a candidate may use the notes of the release it leads to. They must exist and not be empty.
+The notes must not hold a `## Changelog` heading: the release adds GitHub's generated changelog under that heading after them.
+`previous_tag` is the closest earlier release tag in version order (a candidate sorts before its final), or empty for the first release;
+the changelog covers the changes since it. Tags come from `git tag` in the root, or `--tags` (one per line, for tests).
 The tag's `X.Y.Z` must equal the workspace version (`scripts/check-version.py`, which also checks every other place a version is written).
 
 A bad shape is always refused (exit 2, the reason on stderr). With `--dry-run`, a missing note or a version that disagrees is reported
@@ -20,6 +23,7 @@ value printed is made here from a tag that matched the strict pattern, never cop
 import argparse
 import importlib.util
 import re
+import subprocess
 import sys
 from pathlib import Path
 
@@ -59,7 +63,31 @@ def find_notes(tag: str, final: str, candidate: bool, root: Path) -> Path | None
 	return None
 
 
-def plan(tag: str, root: Path, dry_run: bool = False) -> list[str]:
+def sort_key(tag: str) -> tuple[int, int, int, int]:
+	"""Version order: a candidate sorts before the release it leads to, and candidates by number."""
+	major, minor, patch, candidate = TAG.fullmatch(tag).groups()
+	return int(major), int(minor), int(patch), int(candidate) if candidate else sys.maxsize
+
+
+def previous_tag(tag: str, existing: list[str]) -> str:
+	"""The closest earlier release tag among `existing` (anything not shaped like a release tag is ignored), or '' for the first."""
+	parse(tag)
+	earlier = [other for other in existing if TAG.fullmatch(other) and sort_key(other) < sort_key(tag)]
+	return max(earlier, key=sort_key) if earlier else ""
+
+
+def git_tags(root: Path) -> list[str]:
+	try:
+		out = subprocess.run(["git", "-C", str(root), "tag", "--list"], capture_output=True, text=True, check=True).stdout
+	except (OSError, subprocess.CalledProcessError):
+		return []
+	return out.split()
+
+
+CHANGELOG_HEADING = re.compile(r"^ {0,3}#{1,6}[ \t]+changelog[ \t#]*$", re.IGNORECASE | re.MULTILINE)
+
+
+def plan(tag: str, root: Path, dry_run: bool = False, tags: list[str] | None = None) -> list[str]:
 	"""The plan's `key=value` lines. Raises `PlanError` for a bad shape, and for any other problem unless `dry_run`."""
 	final, candidate = parse(tag)
 	found = []
@@ -67,6 +95,8 @@ def plan(tag: str, root: Path, dry_run: bool = False) -> list[str]:
 	if notes is None:
 		wanted = f"docs/releases/{tag[1:]}.md" + (f" or docs/releases/{final}.md" if candidate else "")
 		found.append(f"release notes are missing or empty: write {wanted}")
+	if notes is not None and CHANGELOG_HEADING.search((root / notes).read_text(encoding="utf-8", errors="replace")):
+		found.append(f"{notes.as_posix()} has a Changelog heading: the release adds the generated changelog under that heading, so remove it")
 	found += [line.replace(f"{tag}: ", "", 1) for line in load_check_version().problems(root, tag)]
 	if found and not dry_run:
 		raise PlanError("; ".join(found))
@@ -76,6 +106,7 @@ def plan(tag: str, root: Path, dry_run: bool = False) -> list[str]:
 		f"final_version={final}",
 		f"prerelease={'true' if candidate else 'false'}",
 		f"notes={notes.as_posix() if notes else ''}",
+		f"previous_tag={previous_tag(tag, git_tags(root) if tags is None else tags)}",
 		f"problems={'; '.join(found)}",
 	]
 
@@ -85,9 +116,11 @@ def main() -> int:
 	parser.add_argument("tag")
 	parser.add_argument("--root", type=Path, default=Path(__file__).resolve().parent.parent)
 	parser.add_argument("--dry-run", action="store_true", help="report missing notes and a version mismatch instead of refusing")
+	parser.add_argument("--tags", type=Path, help="a file of existing tags, one per line, instead of `git tag`")
 	args = parser.parse_args()
 	try:
-		lines = plan(args.tag, args.root, args.dry_run)
+		tags = args.tags.read_text(encoding="utf-8").split() if args.tags else None
+		lines = plan(args.tag, args.root, args.dry_run, tags)
 	except PlanError as error:
 		print(f"release-plan: {error}", file=sys.stderr)
 		return 2

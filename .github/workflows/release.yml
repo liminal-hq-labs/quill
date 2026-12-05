@@ -7,7 +7,7 @@
 # Agents never push a tag or dispatch it with `dry_run` off (CI-6). A dispatch is a dry run unless `dry_run` is turned off: it plans, builds
 # twice, installs, assembles the release files as a release does, keeps them as workflow artefacts and says in the job summary what would
 # be published, but creates no tag and no release. Only a pushed `v*` tag, or a dispatch with `dry_run` false, reaches the publish job,
-# and `-rc.N` publishes as a pre-release that is never the latest release. Steps are in docs/release.md.
+# and the notes end with a generated changelog since the previous release tag; `-rc.N` publishes as a pre-release that is never the latest release. Steps are in docs/release.md.
 
 name: Release
 
@@ -50,6 +50,7 @@ jobs:
     outputs:
       tag: ${{ steps.plan.outputs.tag }}
       notes: ${{ steps.plan.outputs.notes }}
+      previous_tag: ${{ steps.plan.outputs.previous_tag }}
       prerelease: ${{ steps.plan.outputs.prerelease }}
       publish: ${{ steps.plan.outputs.publish }}
     steps:
@@ -158,11 +159,67 @@ jobs:
       install-checks: true
       retention-days: 7
 
+  # The changelog under the hand-written notes is GitHub's generated release notes (grouped by pull request label, .github/release.yml)
+  # for the changes since the previous release tag. The endpoint only returns text, but GitHub asks for `contents: write` to call it, so
+  # this job has it and does nothing else; a dry run shows the result in its summary. The first release has no earlier tag and links the
+  # history instead.
+  changelog:
+    name: Generate the changelog
+    needs: plan
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - name: Ask GitHub for the changes since the previous release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.plan.outputs.tag }}
+          PREVIOUS: ${{ needs.plan.outputs.previous_tag }}
+        run: |
+          out="$RUNNER_TEMP/changelog"
+          mkdir -p "$out"
+          {
+            echo "## Changelog"
+            echo
+            if [ -z "$PREVIOUS" ]; then
+              echo "First release: no earlier tag. The whole history is at <https://github.com/${GITHUB_REPOSITORY}/commits/${GITHUB_SHA}>."
+            else
+              body="$(gh api "repos/${GITHUB_REPOSITORY}/releases/generate-notes" \
+                -f tag_name="$TAG" -f previous_tag_name="$PREVIOUS" -f target_commitish="$GITHUB_SHA" --jq .body)"
+              # Drop the generator's comment line and nest its headings under ours.
+              body="$(sed -e '/^<!--.*-->$/d' -e 's/^\(#\{1,5\}\) /\1# /' <<< "$body")"
+              if ! grep -q '^\* ' <<< "$body"; then
+                echo "No pull requests since ${PREVIOUS}."
+                echo
+              fi
+              echo "$body"
+            fi
+          } > "$out/changelog.md"
+          cat "$out/changelog.md"
+          {
+            echo "## Changelog for ${TAG}"
+            echo
+            echo "This is appended to the release notes after the hand-written file. Previous tag: \`${PREVIOUS:-none}\`."
+            echo
+            echo '~~~markdown'
+            cat "$out/changelog.md"
+            echo '~~~'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Keep the changelog
+        uses: actions/upload-artifact@v5
+        with:
+          name: changelog
+          path: ${{ runner.temp }}/changelog
+          if-no-files-found: error
+          retention-days: 7
+
   # Everything a release attaches is made here with read-only access, so the publish job only uploads what this one checked. A dry run
   # stops after it.
   assemble:
     name: Assemble the release files
-    needs: [plan, ci, disks]
+    needs: [plan, ci, disks, changelog]
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
@@ -176,6 +233,12 @@ jobs:
         with:
           name: disks
           path: ${{ runner.temp }}/disks
+
+      - name: Download the changelog
+        uses: actions/download-artifact@v5
+        with:
+          name: changelog
+          path: ${{ runner.temp }}/changelog
 
       # The files this job downloaded are checked against the build's sums, then named for the release and the sums of exactly what is
       # attached are written.
@@ -212,7 +275,7 @@ jobs:
           count="$(find "$assets" -type f | wc -l)"
           [ "$count" -eq 8 ] || { echo "::error title=Wrong file count::expected 8 files, have $count"; exit 1; }
 
-      # The release body: a candidate says so first, then the notes the plan found. A dry run on a branch without notes writes a stand-in
+      # The release body: a candidate says so first, then the notes the plan found, then the generated changelog. A dry run on a branch without notes writes a stand-in
       # so the rest of the assembly can be seen; it is never published.
       - name: Write the release notes
         env:
@@ -227,6 +290,8 @@ jobs:
             : > "$body"
           fi
           if [ -n "$NOTES" ]; then cat "$NOTES" >> "$body"; else echo "(No release notes yet: this is a dry run.)" >> "$body"; fi
+          printf '\n' >> "$body"
+          cat "$RUNNER_TEMP/changelog/changelog.md" >> "$body"
           mkdir -p "$RUNNER_TEMP/notes"
           mv "$body" "$RUNNER_TEMP/notes/release-notes.md"
 

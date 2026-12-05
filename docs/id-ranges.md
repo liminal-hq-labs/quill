@@ -165,6 +165,7 @@ Status: **reserved** (no rows in `decisions.md` yet), **in use** (some rows are 
 | CI-2 to CI-3 | red-e2e-scripts | in use | [id-ranges.toml](id-ranges.toml) |
 | CI-4 | ci-dos-toolchain | in use | [id-ranges.toml](id-ranges.toml) |
 | CI-5 to CI-8 | WP-REL-1 | in use | [id-ranges.toml](id-ranges.toml) |
+| CI-9 | WP-REL-8 | reserved | [id-ranges.toml](id-ranges.toml) |
 
 ## Grandfathered ids
 
