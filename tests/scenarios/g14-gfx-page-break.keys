@@ -1,0 +1,15 @@
+# G14 (graphics): Ctrl+Enter breaks the page at the caret (Key::CtrlEnter, which the BIOS gives as 0Ah with the Enter key's scan code). In "two" it splits
+# the paragraph and the second part starts the second sheet, and the first sheet shows the mark of a manual break under its last line: a dotted line with
+# the words "Page break". Undo takes it back, Redo puts it again, and a second Ctrl+Enter at the start of "three" starts a third sheet. Every frame's CRC-32
+# must equal the host's in both graphics modes.
+@copy paras3.rtf
+@open PARAS3.RTF
+down right right
+ctrlenter                       # "tw" on the first sheet, "o" on the second
+@wheel -22                      # back up to the first sheet: the mark under "tw"
+f10 right enter                 # Edit > Undo
+f10 right down enter            # Edit > Redo
+down home
+ctrlenter                       # the flag only: "three" starts the third sheet
+f10 down down enter             # File > Save: the Rich Text Format has the two breaks
+f10 end enter

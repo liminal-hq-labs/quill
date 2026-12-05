@@ -394,6 +394,16 @@ fn m14_pagebreak_enter_script_matches_its_golden_screens() {
 }
 
 #[test]
+fn m14_page_break_script_matches_its_golden_screens() {
+	let (files, frames) = scenario("m14-page-break");
+	compare("tests/golden/screens/m14-page-break.frames.txt", &frames);
+	compare_bytes(
+		"tests/golden/files/m14-page-break.rtf",
+		saved(&files, "PARAS3.RTF"),
+	);
+}
+
+#[test]
 fn m14_paste_undo_script_matches_its_golden_screens() {
 	let (_, frames) = scenario("m14-paste-undo");
 	compare("tests/golden/screens/m14-paste-undo.frames.txt", &frames);

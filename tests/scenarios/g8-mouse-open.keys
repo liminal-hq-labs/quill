@@ -33,6 +33,6 @@
 @click 52 13
 @dclick 20 15                 # a double click opens a file
 @click 14 0                   # Insert menu
-@click 16 2                   # Picture...: the Insert Picture dialog
+@click 16 3                   # Picture...: the Insert Picture dialog
 @click 20 5                   # PIC.BMP: selected
 @click 67 19                  # Cancel

@@ -100,6 +100,7 @@ run_scenario m8-spelling QUILL.UDC m8-quill.udc
 run_scenario m2-headers - -
 run_scenario m2-lists - -
 run_scenario m14-pagebreak-enter - -
+run_scenario m14-page-break PARAS3.RTF m14-page-break.rtf
 run_scenario m14-end-wrapped - -
 run_scenario m14-paste-undo - -
 run_scenario m14-cut-guard - -
@@ -469,6 +470,10 @@ done
 # G12 (graphics): Ctrl+Page Up and Ctrl+Page Down scroll the page without the caret.
 run_mouse_gfx g12-gfx-scroll-keys-12h svga_s3 /G16 16 g12-gfx-scroll-keys
 run_mouse_gfx g12-gfx-scroll-keys-vbe svga_s3 /G 256 g12-gfx-scroll-keys
+# G14 (graphics): Ctrl+Enter breaks the page (tests/scenarios/g14-gfx-page-break.keys): the second sheet, the mark under the first one's last line, Undo, Redo and
+# the flag-only break; the same frames as the host's in both modes.
+run_mouse_gfx g14-gfx-page-break-12h svga_s3 /G16 16 g14-gfx-page-break
+run_mouse_gfx g14-gfx-page-break-vbe svga_s3 /G 256 g14-gfx-page-break
 # G11 (graphics): the zoom (tests/scenarios/g11-gfx-zoom.keys): the control at the right end of the status line, the list of levels, the buttons and
 # View > Zoom, the page drawn at 150, 125, 100, 75, Page Width, 50 and 200 percent, and the pointer's clicks in the page, the scroll bar and the
 # margin at those zooms. The same frames as the host's in both modes, and the saved file.
