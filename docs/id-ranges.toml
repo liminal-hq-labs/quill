@@ -89,7 +89,7 @@ prefix = "ARCH"
 first = 35
 last = 35
 owner = "Reveal Codes (WP-CODES)"
-status = "reserved"
+status = "in use"
 source = "docs/plans/reveal-codes.md"
 
 [[block]]
@@ -153,7 +153,7 @@ prefix = "CORE"
 first = 180
 last = 199
 owner = "Reveal Codes (WP-CODES)"
-status = "reserved"
+status = "in use"
 source = "docs/plans/reveal-codes.md"
 
 [[block]]

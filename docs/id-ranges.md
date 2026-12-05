@@ -18,7 +18,7 @@ Status: **reserved** (no rows in `decisions.md` yet), **in use** (some rows are 
 | CORE-100 to CORE-139 | Editor track (WP-ED) | in use | [work-packages.md](work-packages.md#decision-ids) |
 | CORE-140 to CORE-144 | Zoom review | in use | [plans/zoom-review.md](plans/zoom-review.md) |
 | CORE-150 to CORE-169 | Preferences (WP-PREF) | in use | [plans/preferences.md](plans/preferences.md) |
-| CORE-180 to CORE-199 | Reveal Codes (WP-CODES) | reserved | [plans/reveal-codes.md](plans/reveal-codes.md) |
+| CORE-180 to CORE-199 | Reveal Codes (WP-CODES) | in use | [plans/reveal-codes.md](plans/reveal-codes.md) |
 | CORE-200 to CORE-209 | Status bar (WP-BAR) | in use | [PR #182](https://github.com/liminal-hq-labs/quill/pull/182) |
 | CORE-210 to CORE-229 | Unicode (WP-UNI) | in use | [plans/unicode.md](plans/unicode.md) |
 | CORE-230 to CORE-231 | WP-ED-5 rich clipboard | in use | [decisions.md](decisions.md) |
@@ -33,7 +33,7 @@ Status: **reserved** (no rows in `decisions.md` yet), **in use** (some rows are 
 | ARCH-6 to ARCH-10 | Editor track (WP-ED) | in use | [work-packages.md](work-packages.md#decision-ids) |
 | ARCH-11 to ARCH-29 | Editor track (WP-ED), ARCH packages | in use | [work-packages.md](work-packages.md#decision-ids) |
 | ARCH-30 to ARCH-34 | Preferences (WP-PREF) | in use | [plans/preferences.md](plans/preferences.md) |
-| ARCH-35 | Reveal Codes (WP-CODES) | reserved | [plans/reveal-codes.md](plans/reveal-codes.md) |
+| ARCH-35 | Reveal Codes (WP-CODES) | in use | [plans/reveal-codes.md](plans/reveal-codes.md) |
 | ARCH-40 to ARCH-42 | Optional modules (WP-MOD) | in use | [plans/modules.md](plans/modules.md) |
 | ARCH-50 to ARCH-51 | Host Link Kit (WP-KIT) | in use | [plans/host-link-kit.md](plans/host-link-kit.md) |
 

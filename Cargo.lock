@@ -465,6 +465,7 @@ name = "quill-core"
 version = "0.1.0"
 dependencies = [
  "proptest",
+ "quill-formats",
  "quill-host",
  "quill-text",
 ]

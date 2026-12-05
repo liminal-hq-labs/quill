@@ -11,6 +11,7 @@ quill-text = { path = "../quill-text" }
 
 [dev-dependencies]
 quill-host = { path = "../quill-host" }
+quill-formats = { path = "../quill-formats" }
 proptest = { version = "1", default-features = false, features = ["std"] }
 
 [package.metadata.quill]
