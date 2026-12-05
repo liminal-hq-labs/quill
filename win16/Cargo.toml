@@ -69,7 +69,7 @@ quill-formats = { path = "../crates/quill-formats" }
 quill-text = { path = "../crates/quill-text" }
 quill-grid = { path = "../crates/quill-grid" }
 quill-image = { path = "../crates/quill-image" }
-quill-app = { path = "../crates/quill-app" }
+quill-app = { path = "../crates/quill-app", features = ["codes-text"] }
 quill-chrome = { path = "../crates/quill-chrome" }
 quill-picture = { path = "../crates/quill-picture" }
 quill-session = { path = "../crates/quill-session" }

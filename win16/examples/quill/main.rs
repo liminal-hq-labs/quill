@@ -13,6 +13,7 @@
 
 mod bench;
 mod chrome;
+mod codes;
 mod diag;
 mod dialogs;
 mod far;
@@ -440,7 +441,10 @@ fn layout(w: i32, h: i32, show_h: bool) -> view::ScrollLayout {
 		0
 	};
 	let (bw, bh) = bar_size();
-	view::scroll_layout(w, h, view::chrome_height(app()), status, bw, bh, show_h)
+	let top = view::chrome_height(app());
+	// The Reveal Codes pane takes its rows off the foot of the page area, the horizontal bar above it.
+	let below = codes::height(h - status - top);
+	view::scroll_layout(w, h - below, top, status, bw, bh, show_h)
 }
 
 /// The width the page lays out in: the window less the vertical scroll bar.
@@ -620,8 +624,13 @@ fn paint_into(dc: u32, damage: Rect16, w: i32, h: i32) {
 		if db > tb + rl && dt < lay.page_bottom {
 			let pct = zoom_now(lay.page_w);
 			let rows = gdi::paint_page(dc, area, damage, sh().hscroll, pct, app, s, blink_shows());
-			app.set_rows(rows);
+			app.set_rows(codes::total_rows(rows));
 			app.set_view_height(view::log(lay.page_bottom - tb - rl, pct));
+		}
+		if let Some((ptop, pbottom, pw, prows)) = codes::rect(w, h, tb + rl, status) {
+			if db > ptop && dt < pbottom {
+				codes::paint(dc, (ptop, pbottom, pw), prows);
+			}
 		}
 		// The page area ends where the bars are; the bars are windows of their own, and the corner box between them is drawn here.
 		if let Some((cx, cy, cw, ch)) = lay.corner {
@@ -882,6 +891,7 @@ fn sync_chrome(hwnd: u32) {
 					Command::Chrome(bit) => app().chrome_on(bit),
 					Command::Zoom(z) => app().zoom() == z,
 					Command::SpellAsYouType => app().spell_live(),
+					Command::RevealCodes => app().codes_shown(),
 					_ => continue,
 				};
 				CheckMenuItem(menu, u32::from(id), if on { 8 } else { 0 });
@@ -1074,7 +1084,10 @@ fn run_command(hwnd: u32, c: Command) {
 			| Command::ZoomIn
 			| Command::ZoomOut
 			| Command::SpellAsYouType
+			| Command::RevealCodes
 	) {
+		// The bars are moved only when the window or the horizontal bar changed: a pane that came or went changes the page's height too.
+		sh().sb_cw = -1;
 		if matches!(c, Command::Zoom(_) | Command::ZoomIn | Command::ZoomOut) {
 			fit_view_to_page(hwnd);
 		}
@@ -2387,6 +2400,11 @@ pub extern "C" fn w16_main(hinst: u32, hprev: u32, show: u32) -> u32 {
 	}
 	// The windowed build never draws a dialog in text cells (D86); the test mode keeps them, as its goldens have them.
 	app().set_native_dialogs(!gridview);
+	// The window draws the Reveal Codes pane under the page (W16-100); the test mode's text grid does not, and its words are string resources.
+	if !gridview {
+		app().set_codes_words(codes::words);
+		app().set_codes_pane(true);
+	}
 	// With a script, files are found beside the program.
 	unsafe { USE_HERE = gridview };
 	#[cfg(feature = "bench")]

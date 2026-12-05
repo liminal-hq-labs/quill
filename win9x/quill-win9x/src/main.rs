@@ -1533,6 +1533,23 @@ unsafe fn mouse_down(hwnd: Handle, x: i32, y: i32) {
 	if ui::in_page(hwnd, sh, x, y) {
 		ui::page_down(hwnd, sh, x, y);
 		ui::spell_arm(hwnd, sh);
+		return;
+	}
+	// A click in the Reveal Codes pane puts the caret before or after the token under it (DOS-93); the splitter and a drag are not here.
+	if let Some((r, rows)) = ui::codes_rect(hwnd, sh) {
+		if sh.cw > 0 && sh.ch > 0 && y >= r.top + sh.ch && y < r.bottom && x >= r.left && x < r.right {
+			let cell = ((x / sh.cw) as usize, ((y - r.top) / sh.ch - 1) as usize);
+			if sh
+				.app
+				.codes_press(&sh.store, rows, quill_app::CodesMetric::CELLS, cell, false)
+				.is_some()
+			{
+				ui::update_scroll(hwnd, sh);
+				ui::ensure_visible(hwnd, sh);
+				ui::status_update(hwnd, sh);
+				InvalidateRect(hwnd, null(), 0);
+			}
+		}
 	}
 }
 

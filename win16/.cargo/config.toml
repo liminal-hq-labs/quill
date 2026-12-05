@@ -19,4 +19,7 @@ rustflags = [
 	"-C", "link-arg=--unique",
 	"-C", "link-arg=--emit-relocs",
 	"-C", "link-arg=--noinhibit-exec",
+	# This target keeps `.rodata` in the 64 KB data segment, so every `match` that LLVM turns into a jump table spends data bytes (W16-17: about 3,700 in
+	# the whole program). Without tables the same `match` is a few compares in the code segments, which have the room (W16-103).
+	"-C", "llvm-args=-min-jump-table-entries=1000",
 ]
