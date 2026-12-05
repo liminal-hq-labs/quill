@@ -20,6 +20,7 @@
 
 pub mod bytes;
 pub mod cluster;
+pub mod codes;
 pub mod doc;
 pub mod farvec;
 pub mod fit;

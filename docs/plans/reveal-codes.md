@@ -320,6 +320,20 @@ With the cap of three builders, waves 9 to 12 each use the slot the editor track
 - **Evidence:** `quill codes tests/docs/codes.rtf` output and `quill codes samples/` output for each sample, as text, in `Reveal Codes/WP-CODES-1/`.
 - **Decisions:** CORE-180, CORE-181, CORE-182, CORE-183, ARCH-35.
 
+#### As built in WP-CODES-1
+
+`quill_core::codes` (`crates/quill-core/src/codes.rs`) is built against `main` after the Unicode freeze: positions are `Pos`, characters come from `chars`, a hard space and a soft hyphen are U+00A0 and U+00AD. Where it differs from the design above, the code is the truth:
+
+- **The base is `codes::BASE`**, Times New Roman 12 point in the automatic colour with nothing on, not format 0. A reader interns the first format it meets as format 0 (a bold title for `letter.rtf`), and a base that has it would hide the title's bold. Paragraphs still start from `PFmt::DEFAULT`.
+- **A token is `(position, slot)`.** The slot runs from 0 to the cluster's length, and the slot equal to the length names the character at the position; `extent`, `removal` and `token_at` all take it, so the caret's slot (CORE-184) is the same number. `step_right` and `step_left` are pure functions of it, as are the tokens' order and count. `Token::Char` also carries the character (U+0001 for a picture or a field).
+- **The style is a parameter** (`Option<u8>` for one position, `impl Fn(Pos) -> Option<u8>` for a range); `None` and `Some(0)` are Normal and show nothing. `quill codes` passes none, because the presets live in `quill-app`, so its output has no style codes.
+- **`Code::rank` is the one table of kinds** and gives the order of a cluster; every code enters a cluster through `Cluster::push`, so a filter of kinds is a test in that one place. `Code::TabSet` carries the tab set's index (`NO_TABS` for the default stops), so no label needs a default interval yet (WP-ED-12).
+- **Removal plans** are `Chars { lo, hi, change: CharChange }`, `Paras { first, end, change: ParaChange }`, `ParaFlag { para, bit }`, `EndList`, `Normal` and `Char`; `CharChange::apply` and `ParaChange::apply` give the new format. The range of a character plan is the extent moved by the stored format of the marks of non-empty paragraphs at its two ends (the mark just before it joins it; the mark that ends it is left out when its stored format is the next character's), so deleting a code never splits a run. A paragraph plan writes the format on every piece of the paragraph, as the editor's own paragraph commands do, so it may split a piece that held a stale paragraph format; only character plans are held to "the piece count never rises".
+- **Typing at a slot** (CORE-187) puts the first `k` character codes before the new text and the rest after it, except in an empty paragraph: its mark's own format stops counting once the paragraph has text.
+- **What an RTF fixture can hold.** The reader recognizes four fields (`PAGE`, `NUMPAGES`, `DATE`, `FILENAME`), gives a bullet and a number the same list definition and cannot set Restart numbering, so `tests/docs/codes.rtf` has four fields, and the time field and restart are built in code in the tests. `quill codes` also prints a note after a font, a colour and a tab set (`Font(1) "Arial"`, `Colour(1) #ff0000`, `TabSet(0) left 1440, centre 4680`) so a line reads on its own.
+- **Page break** is `Code::PageBreak` (`PFmt.flags` bit 1, which Insert > Page Break sets); its pane label stays `[Page Break]`.
+- `quill-core` gains `quill-formats` as a dev-dependency, for the Undo-byte-for-byte test.
+
 ### WP-CODES-2 — The pane on the DOS text screen
 
 - **Finish line:** View > Reveal Codes and Alt+F3 show and hide the pane on the DOS text screens (25, 50, mono) and in `quill-tty`; the page scrolls in its shorter area; Left and Right step by token, typing at a slot takes the slot's format, the separator names the token after the caret; `CodesSize` is read and saved; the item is greyed on the graphics screen and every other shell until it draws the pane.
