@@ -2033,6 +2033,20 @@ impl<M: Measure + Clone> App<M> {
 			}
 			return;
 		};
+		self.char_range(s, lo, hi, f, flag, label::CHAR_FORMAT);
+	}
+
+	/// Gives every run in `lo..hi` the character format `f` makes of its own, in one undo step named `step`. `flag` makes the change a
+	/// toggle, as for `char_command`.
+	pub(crate) fn char_range<S: Store + ?Sized>(
+		&mut self,
+		s: &mut S,
+		lo: u32,
+		hi: u32,
+		f: impl Fn(CFmt) -> CFmt,
+		flag: Option<u16>,
+		step: u8,
+	) {
 		// A toggle that every character already has switches off; otherwise it switches on for all.
 		let mut all = true;
 		if let Some(bit) = flag {
@@ -2055,7 +2069,7 @@ impl<M: Measure + Clone> App<M> {
 				}
 			}
 		}
-		self.doc.body.begin_group(label::CHAR_FORMAT);
+		self.doc.body.begin_group(step);
 		let mut at = lo;
 		while at < hi {
 			let mut runs = [(0u32, 0u32, 0u16); 32];
@@ -2080,10 +2094,7 @@ impl<M: Measure + Clone> App<M> {
 				}
 				if let Ok(idx) = self.doc.cfmts.intern(s, new) {
 					let range = self.span(s, pos, pos + len);
-					let _ = self
-						.doc
-						.body
-						.set_cfmt_range(s, range, idx, label::CHAR_FORMAT);
+					let _ = self.doc.body.set_cfmt_range(s, range, idx, step);
 				}
 				at = pos + len;
 			}
@@ -2095,9 +2106,22 @@ impl<M: Measure + Clone> App<M> {
 	/// Applies a paragraph-format change to every paragraph the selection or the caret touches.
 	fn para_command<S: Store + ?Sized>(&mut self, s: &mut S, f: impl Fn(PFmt) -> PFmt) {
 		let (lo, hi) = self.selection().unwrap_or((self.caret, self.caret));
+		self.para_range(s, lo, hi, f, label::PARA_FORMAT);
+	}
+
+	/// Gives every paragraph from the one holding `lo` to the one holding `hi` (a paragraph that starts at `hi` included) the format `f`
+	/// makes of its own, in one undo step named `step`.
+	pub(crate) fn para_range<S: Store + ?Sized>(
+		&mut self,
+		s: &mut S,
+		lo: u32,
+		hi: u32,
+		f: impl Fn(PFmt) -> PFmt,
+		step: u8,
+	) {
 		let t_len = self.doc.body.len();
 		let mut start = self.para_start(s, lo);
-		self.doc.body.begin_group(label::PARA_FORMAT);
+		self.doc.body.begin_group(step);
 		while let Some(mark) = self.para_mark(s, start) {
 			let old = self
 				.doc
@@ -2107,10 +2131,7 @@ impl<M: Measure + Clone> App<M> {
 				.unwrap_or(PFmt::DEFAULT);
 			if let Ok(idx) = self.doc.pfmts.intern(s, f(old)) {
 				let range = self.span(s, start, mark + 1);
-				let _ = self
-					.doc
-					.body
-					.set_pfmt_range(s, range, idx, label::PARA_FORMAT);
+				let _ = self.doc.body.set_pfmt_range(s, range, idx, step);
 			}
 			start = mark + 1;
 			if start > hi || start >= t_len {
