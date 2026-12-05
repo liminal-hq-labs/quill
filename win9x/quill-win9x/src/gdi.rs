@@ -1036,10 +1036,17 @@ pub unsafe fn paint_page(
 	let cum = |l: &quill_core::layout::Line| (l.page as i32 - 1) * stride + margin_t + l.y;
 	// Only the lines from the first page on the screen to the bottom of the window are laid out.
 	let first_page = (vpos.max(0) / stride.max(1)) as u32 + 1;
+	// The foot of the line before (in page units), and where the manual page breaks that show put their marks.
+	let mut foot: Option<i32> = None;
+	let mut marks: Vec<i32> = Vec::new();
 	app.for_each_line_from_page(s, first_page, |_, l| {
 		let label = line_label(app, s, l, &mut counters, 96);
 		let y_top = rel(cum(l), vpos);
 		let h = (l.ascent + l.descent).max(1);
+		if let Some(above) = foot.filter(|_| app.is_manual_break(s, l)) {
+			marks.push(above);
+		}
+		foot = Some(y_top + h);
 		if y_top > view_h + 4 {
 			return false;
 		}
@@ -1079,6 +1086,20 @@ pub unsafe fn paint_page(
 		true
 	});
 
+	// The marks of the manual page breaks, in device pixels over the sheets.
+	if !marks.is_empty() {
+		SetViewportOrgEx(dc, 0, 0, null_mut());
+		for foot in marks {
+			page_break_marker(
+				dc,
+				x0 + dev(tx, pct),
+				dev(to_units(page.text_w(), 96), pct),
+				area.top + dev(foot, pct) + 3,
+			);
+		}
+		SetViewportOrgEx(dc, if zoomed { 0 } else { x0 }, if zoomed { 0 } else { area.top }, null_mut());
+	}
+
 	// The caret.
 	span!(PCaret);
 	if caret && app.editing() {
@@ -1103,6 +1124,35 @@ pub unsafe fn paint_page(
 	}
 	RestoreDC(dc, saved);
 	((view_h / line_h.max(1)).max(1) as usize, pages)
+}
+
+/// The mark of a manual page break in the editing view: a dotted line across the text's width (`left`, `width`), a little below the
+/// last line of the page before it (at `y`), with the words `Page break` in its middle on an opaque background that cuts the dots.
+/// Device pixels.
+///
+/// # Safety
+/// `dc` must be a valid device context.
+unsafe fn page_break_marker(dc: Handle, left: i32, width: i32, y: i32) {
+	const GREY: u32 = 0x0080_8080;
+	const DOTTED: i32 = 2;
+	const DEFAULT_GUI_FONT: i32 = 17;
+	const TA_CENTER: u32 = 6;
+	let words = b" Page break ";
+	let pen = CreatePen(DOTTED, 1, GREY);
+	let old_pen = SelectObject(dc, pen);
+	let old_mode = SetBkMode(dc, OPAQUE);
+	MoveToEx(dc, left, y, null_mut());
+	LineTo(dc, left + width, y);
+	SelectObject(dc, old_pen);
+	DeleteObject(pen);
+	let old_font = SelectObject(dc, GetStockObject(DEFAULT_GUI_FONT));
+	let old_align = SetTextAlign(dc, TA_CENTER);
+	let old_colour = SetTextColor(dc, GREY);
+	TextOutA(dc, left + width / 2, y - 7, words.as_ptr(), words.len() as i32);
+	SetTextColor(dc, old_colour);
+	SetTextAlign(dc, old_align);
+	SelectObject(dc, old_font);
+	SetBkMode(dc, old_mode);
 }
 
 /// The laid-out body of a document for one device, and where on that device the page's top left corner is.
