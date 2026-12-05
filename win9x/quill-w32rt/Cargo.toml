@@ -5,7 +5,7 @@
 
 [package]
 name = "quill-w32rt"
-version = "0.0.0"
+version = "0.1.0"
 edition = "2021"
 publish = false
 description = "Quill's Win32 runtime: heap, stack probe, 64-bit division, panic handler, DLL entry and module loader"

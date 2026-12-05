@@ -5,7 +5,7 @@
 
 [package]
 name = "quill-mod-pic"
-version = "0.0.0"
+version = "0.1.0"
 edition = "2021"
 publish = false
 description = "QUILLPIC.DLL: quill-modpic behind the picture kind's operation table, with no allocator"

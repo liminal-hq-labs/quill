@@ -14,7 +14,7 @@ One word processor for DOS, Windows 3.1 and Windows 95, written in Rust.
 
 Quill is a small rich-text word processor for the PCs of 1992 to 2000: fonts, lists, tab stops, headers and footers, pictures, a spelling checker and a real WinHelp help file, in a program that fits on a floppy and runs in 4 MB. It is built in 2026 with modern Rust and no C compiler, and one shared core drives all three versions, so a letter typed in blue-screen DOS opens with its fonts on Windows 3.1 and in LibreOffice today. Quill is the companion application to the *Cross-compiling to the past* series on the Liminal HQ blog, which explains the toolchains it is built with.
 
-> **Status:** experimental. The portable core, the `.QLD` and RTF formats, the DOS text-mode editor and the Win32 editor (for Windows 95, 98 and ME) run and are tested: the DOS build screen for screen against the host under headless DOSBox, the Win32 build the same way under Wine, with runs on Windows 95 in DOSBox-X and on a Windows ME virtual machine. The Windows 3.x build has a native interface and has run on Windows for Workgroups 3.11 in DOSBox-X, with fewer runs behind it than the others. Nothing has run on real hardware. See [docs/progress.md](docs/progress.md) for what is shown to work. There are no releases.
+> **Status:** experimental. The portable core, the `.QLD` and RTF formats, the DOS text-mode editor and the Win32 editor (for Windows 95, 98 and ME) run and are tested: the DOS build screen for screen against the host under headless DOSBox, the Win32 build the same way under Wine, with runs on Windows 95 in DOSBox-X and on a Windows ME virtual machine. The Windows 3.x build has a native interface and has run on Windows for Workgroups 3.11 in DOSBox-X, with fewer runs behind it than the others. Nothing has run on real hardware. See [docs/progress.md](docs/progress.md) for what is shown to work. The first release candidate will be `v0.1.0-rc.1`, when the owner publishes it: the [releases page](https://github.com/liminal-hq-labs/quill/releases) lists what exists, and until a release is there, build from source below.
 
 ## What it's for
 
@@ -25,7 +25,17 @@ Quill is a small rich-text word processor for the PCs of 1992 to 2000: fonts, li
 
 ## Install and run
 
-Nothing to install yet. When v1 ships, it comes as 1.44 MB floppy images, one per platform, each with its own installer ([release disks](docs/roadmap.md#release-disks)). Until then, the two working programs build from source:
+Quill is not published yet. When it is, a release carries three 1.44 MB floppy images, one per platform, each with its own installer and its own `README.TXT` and `NOTICES.TXT` ([release disks](docs/roadmap.md#release-disks), [how a release is cut](docs/release.md)):
+
+| Disk | For | File |
+|---|---|---|
+| `QUILL DOS` | MS-DOS 5 or later, a 486 or later, a VGA | `quill-v0.1.0-dos.img` |
+| `QUILL W31` | Windows 3.1 and 3.11, 386 Enhanced mode | `quill-v0.1.0-w31.img` |
+| `QUILL W95` | Windows 95, 98 and Me | `quill-v0.1.0-w95.img` |
+
+Each image has a zip of the same files (`-dos.zip`, `-w31.zip`, `-w95.zip`) for a machine that cannot write a floppy, and the release lists `SHA256SUMS` and `SIZES.txt`. A candidate's names carry its tag (`quill-v0.1.0-rc.1-dos.img`). Write an image to a floppy, or mount it in DOSBox-X or a virtual machine, and run `SETUP.EXE` from it (`SETUP /U` removes the DOS install). There is no disk that holds all three. This is experimental software, and nothing has run on real hardware; the release notes say what was and was not checked.
+
+Until then, the two working programs build from source:
 
 ```sh
 cargo test --workspace           # the portable core, on the host

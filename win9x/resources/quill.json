@@ -1,5 +1,5 @@
 {
-	"version": { "file": [0, 0, 0, 1], "company": "Liminal HQ", "description": "Quill for Windows 95", "copyright": "(c) Copyright 2026 Liminal HQ, Scott Morris", "original": "QUILL32.EXE", "product": "Quill" },
+	"version": { "file": [0, 1, 0, 0], "company": "Liminal HQ", "description": "Quill for Windows 95", "copyright": "(c) Copyright 2026 Liminal HQ, Scott Morris", "original": "QUILL32.EXE", "product": "Quill" },
 	"icon": "quill",
 	"menus": [
 		{ "title": "&File", "items": [

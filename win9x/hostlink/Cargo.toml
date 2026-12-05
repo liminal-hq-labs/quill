@@ -5,7 +5,7 @@
 
 [package]
 name = "quill-hostlink-exe"
-version = "0.0.0"
+version = "0.1.0"
 edition = "2021"
 publish = false
 description = "The host link's guest helper for ReactOS and Windows: the clipboard bridge"

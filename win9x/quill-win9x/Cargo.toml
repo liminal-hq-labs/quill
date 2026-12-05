@@ -5,7 +5,7 @@
 
 [package]
 name = "quill-win9x"
-version = "0.0.0"
+version = "0.1.0"
 edition = "2021"
 publish = false
 description = "Quill for Windows 9x"

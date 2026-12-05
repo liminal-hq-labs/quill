@@ -4,18 +4,18 @@ version = 4
 
 [[package]]
 name = "desk-hal"
-version = "0.0.0"
+version = "0.1.0"
 
 [[package]]
 name = "desk-hal-mock"
-version = "0.0.0"
+version = "0.1.0"
 dependencies = [
  "desk-hal",
 ]
 
 [[package]]
 name = "desk-i8042"
-version = "0.0.0"
+version = "0.1.0"
 dependencies = [
  "desk-hal",
  "desk-hal-mock",
@@ -24,18 +24,18 @@ dependencies = [
 
 [[package]]
 name = "desk-kbd"
-version = "0.0.0"
+version = "0.1.0"
 dependencies = [
  "desk-hal",
 ]
 
 [[package]]
 name = "desk-module"
-version = "0.0.0"
+version = "0.1.0"
 
 [[package]]
 name = "desk-pic"
-version = "0.0.0"
+version = "0.1.0"
 dependencies = [
  "desk-hal",
  "desk-hal-mock",
@@ -43,7 +43,7 @@ dependencies = [
 
 [[package]]
 name = "desk-vga"
-version = "0.0.0"
+version = "0.1.0"
 dependencies = [
  "desk-hal",
  "desk-hal-mock",
@@ -51,7 +51,7 @@ dependencies = [
 
 [[package]]
 name = "hal-probe"
-version = "0.0.0"
+version = "0.1.0"
 dependencies = [
  "desk-hal",
  "desk-vga",
@@ -60,7 +60,7 @@ dependencies = [
 
 [[package]]
 name = "quill-app"
-version = "0.0.0"
+version = "0.1.0"
 dependencies = [
  "quill-clip",
  "quill-core",
@@ -79,7 +79,7 @@ dependencies = [
 
 [[package]]
 name = "quill-chrome"
-version = "0.0.0"
+version = "0.1.0"
 dependencies = [
  "quill-app",
  "quill-core",
@@ -87,7 +87,7 @@ dependencies = [
 
 [[package]]
 name = "quill-clip"
-version = "0.0.0"
+version = "0.1.0"
 dependencies = [
  "quill-core",
  "quill-formats",
@@ -96,14 +96,14 @@ dependencies = [
 
 [[package]]
 name = "quill-core"
-version = "0.0.0"
+version = "0.1.0"
 dependencies = [
  "quill-text",
 ]
 
 [[package]]
 name = "quill-dlg"
-version = "0.0.0"
+version = "0.1.0"
 dependencies = [
  "quill-core",
  "quill-input",
@@ -112,7 +112,7 @@ dependencies = [
 
 [[package]]
 name = "quill-dos"
-version = "0.0.0"
+version = "0.1.0"
 dependencies = [
  "desk-hal",
  "desk-i8042",
@@ -136,7 +136,7 @@ dependencies = [
 
 [[package]]
 name = "quill-formats"
-version = "0.0.0"
+version = "0.1.0"
 dependencies = [
  "quill-core",
  "quill-text",
@@ -144,7 +144,7 @@ dependencies = [
 
 [[package]]
 name = "quill-grid"
-version = "0.0.0"
+version = "0.1.0"
 dependencies = [
  "quill-core",
  "quill-text",
@@ -152,14 +152,14 @@ dependencies = [
 
 [[package]]
 name = "quill-heap"
-version = "0.0.0"
+version = "0.1.0"
 dependencies = [
  "quill-core",
 ]
 
 [[package]]
 name = "quill-image"
-version = "0.0.0"
+version = "0.1.0"
 dependencies = [
  "quill-formats",
  "quill-inflate",
@@ -167,11 +167,11 @@ dependencies = [
 
 [[package]]
 name = "quill-inflate"
-version = "0.0.0"
+version = "0.1.0"
 
 [[package]]
 name = "quill-input"
-version = "0.0.0"
+version = "0.1.0"
 dependencies = [
  "quill-menu",
  "quill-text",
@@ -179,23 +179,23 @@ dependencies = [
 
 [[package]]
 name = "quill-job"
-version = "0.0.0"
+version = "0.1.0"
 
 [[package]]
 name = "quill-menu"
-version = "0.0.0"
+version = "0.1.0"
 
 [[package]]
 name = "quill-modabi"
-version = "0.0.0"
+version = "0.1.0"
 
 [[package]]
 name = "quill-mouse"
-version = "0.0.0"
+version = "0.1.0"
 
 [[package]]
 name = "quill-paint"
-version = "0.0.0"
+version = "0.1.0"
 dependencies = [
  "quill-app",
  "quill-chrome",
@@ -209,7 +209,7 @@ dependencies = [
 
 [[package]]
 name = "quill-picture"
-version = "0.0.0"
+version = "0.1.0"
 dependencies = [
  "quill-core",
  "quill-formats",
@@ -219,18 +219,18 @@ dependencies = [
 
 [[package]]
 name = "quill-session"
-version = "0.0.0"
+version = "0.1.0"
 dependencies = [
  "quill-app",
 ]
 
 [[package]]
 name = "quill-settings"
-version = "0.0.0"
+version = "0.1.0"
 
 [[package]]
 name = "quill-spell"
-version = "0.0.0"
+version = "0.1.0"
 dependencies = [
  "quill-core",
  "quill-formats",
@@ -238,18 +238,18 @@ dependencies = [
 
 [[package]]
 name = "quill-strike"
-version = "0.0.0"
+version = "0.1.0"
 dependencies = [
  "quill-core",
 ]
 
 [[package]]
 name = "quill-text"
-version = "0.0.0"
+version = "0.1.0"
 
 [[package]]
 name = "rt"
-version = "0.0.0"
+version = "0.1.0"
 dependencies = [
  "desk-hal",
  "desk-module",
@@ -259,7 +259,7 @@ dependencies = [
 
 [[package]]
 name = "rt-test"
-version = "0.0.0"
+version = "0.1.0"
 dependencies = [
  "quill-modabi",
  "rt",

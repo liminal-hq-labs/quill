@@ -52,7 +52,8 @@ fn main() {
 		dialogs(args.iter().any(|a| a == "--check"));
 		return;
 	}
-	let mut out = String::from("{\n\t\"version\": { \"file\": [0, 0, 0, 1], \"company\": \"Liminal HQ\", \"description\": \"Quill for Windows 95\", \"copyright\": \"(c) Copyright 2026 Liminal HQ, Scott Morris\", \"original\": \"QUILL32.EXE\", \"product\": \"Quill\" },\n\t\"icon\": \"quill\",\n\t\"menus\": [\n");
+	// The file version is the workspace's `X.Y.Z` and a build number of 0 (`scripts/check-version.py` holds the three numbers equal to it).
+	let mut out = format!("{{\n\t\"version\": {{ \"file\": [{}, {}, {}, 0], \"company\": \"Liminal HQ\", \"description\": \"Quill for Windows 95\", \"copyright\": \"(c) Copyright 2026 Liminal HQ, Scott Morris\", \"original\": \"QUILL32.EXE\", \"product\": \"Quill\" }},\n\t\"icon\": \"quill\",\n\t\"menus\": [\n", env!("CARGO_PKG_VERSION_MAJOR"), env!("CARGO_PKG_VERSION_MINOR"), env!("CARGO_PKG_VERSION_PATCH"));
 	let mut id = quill_app::COMMAND_BASE;
 	let mut first_menu = true;
 	for m in 0..quill_app::MENU_COUNT {

@@ -5,7 +5,7 @@
 
 [package]
 name = "clipcheck"
-version = "0.0.0"
+version = "0.1.0"
 edition = "2021"
 publish = false
 description = "Test helper for the Windows clipboard"

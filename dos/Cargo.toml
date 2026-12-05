@@ -10,7 +10,7 @@ resolver = "2"
 # their own root, and cargo resolves that inheritance against the workspace being built, so the same tables are repeated here.
 
 [workspace.package]
-version = "0.0.0"
+version = "0.1.0"
 edition = "2021"
 license = "Apache-2.0 OR MIT"
 publish = false

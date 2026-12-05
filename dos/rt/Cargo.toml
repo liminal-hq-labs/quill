@@ -5,7 +5,7 @@
 
 [package]
 name = "rt"
-version = "0.0.0"
+version = "0.1.0"
 edition = "2021"
 publish = false
 description = "A Rust runtime for 32-bit DOS programs under a DPMI host: entry, DPMI, INT 21h, heap, panic, x87"

@@ -111,14 +111,13 @@ Quill is the companion application to *Cross-compiling to the past*. The series 
 
 ## Release disks
 
-After v1, Quill ships as 1.44 MB floppy images (D57). Each target operating system gets its own disk, complete with its installer, so nobody needs a disk they cannot use. An all-in-one disk is made only if everything fits on one; one platform is never split across two disks.
+From v0.1.0 (the roadmap's "after v1", INS-36), Quill ships as 1.44 MB floppy images (D57). Each target operating system gets its own disk, complete with its installer, so nobody needs a disk they cannot use. **There is no all-in-one disk (INS-37)**; one platform is never split across two disks. A release carries `quill-vX.Y.Z-dos.img`, `-w31.img` and `-w95.img`, a zip of each, `SIZES.txt` and `SHA256SUMS` (a candidate's names carry `-rc.N`), written by [release.md](release.md).
 
 | Disk | Holds | Budget (packed, on the disk) |
 |---|---|---|
-| `QUILL-DOS.IMG` | `INSTALL.EXE` (Liminal Installer's DOS runtime, with CWSDPMI), `QUILLDOS.EXE`, `QUILL.FNT`, `QUILL.HLX`, three dictionaries, samples, `README.TXT` | 1,300 KB, leaving at least 120 KB free |
+| `QUILL-DOS.IMG` | `SETUP.EXE` (Liminal Installer's DOS runtime, with CWSDPMI), `QUILLDOS.EXE`, `QUILL.FNT`, `EN_CA.DIC` only, samples, `README.TXT`, `NOTICES.TXT`; no help (`QUILL.HLX` is not built) | 1,300 KB, leaving at least 120 KB free |
 | `QUILL-W31.IMG` | `SETUP.EXE` (Liminal Installer's Win16 runtime), `QUILL.EXE`, `QUILL.HLP`, three dictionaries, samples, `README.TXT` | 1,300 KB |
 | `QUILL-W95.IMG` | `SETUP.EXE`, `QUILL32.EXE`, `QUILL.HLP`, three dictionaries, samples, `README.TXT` | 1,300 KB |
-| `QUILL-ALL.IMG` (only if it fits) | All three builds, one copy of the shared files | 1,400 KB, else not made |
 
 Budgets per file, unpacked and packed (estimates until M11 measures them; the size check fails the build past the unpacked figure):
 
@@ -133,7 +132,7 @@ Budgets per file, unpacked and packed (estimates until M11 measures them; the si
 | Each `.DIC` | 300 KB | 160 KB |
 | Installer runtime | — | 100 KB |
 
-A rough sum: each single-platform disk comes to about 950 KB to 1,050 KB packed, so it fits with room. All-in-one comes to about 1,500 KB, so it fits only with one dictionary language; if that is the only way, the all-in-one disk is skipped rather than shipped with fewer languages.
+A rough sum: each single-platform disk comes to about 950 KB to 1,050 KB packed, so it fits with room. An all-in-one disk would come to about 1,500 KB and fit only with one dictionary language, so it is not made. The disks as built are measured in `SIZES.txt` and gated by `installer/budgets.toml`; the DOS disk keeps `EN_CA.DIC` only (INS-35's floor), and none of the disks ships a file the table above lists that the installer's components do not.
 
 The files travel inside a `.QPK` pack on each disk (the Quill variant of Lt. Fizz 2's `.FAP`, see the architecture's [packs](architecture.md#packs)), unpacked by the shared `quill-pack` reader in the installer. Each disk carries a `README.TXT` and a volume label (`QUILL DOS`, `QUILL W31`, `QUILL W95`), and the images are built from the repository with one command so they can be checked in CI by unpacking them on the host.
 
