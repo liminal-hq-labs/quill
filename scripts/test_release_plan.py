@@ -122,6 +122,56 @@ class Plan(Case):
 			self.assertNotIn("\n", line)
 
 
+class PreviousTag(Case):
+	def test_candidate_to_candidate(self):
+		self.assertEqual(release_plan.previous_tag("v0.1.0-rc.2", ["v0.1.0-rc.1", "v0.1.0-rc.2"]), "v0.1.0-rc.1")
+
+	def test_final_follows_the_latest_candidate(self):
+		tags = ["v0.1.0-rc.1", "v0.1.0-rc.10", "v0.1.0-rc.2"]
+		self.assertEqual(release_plan.previous_tag("v0.1.0", tags), "v0.1.0-rc.10")
+
+	def test_next_candidate_follows_the_last_final(self):
+		tags = ["v0.1.0-rc.1", "v0.1.0", "v0.1.1"]
+		self.assertEqual(release_plan.previous_tag("v0.2.0-rc.1", tags), "v0.1.1")
+		self.assertEqual(release_plan.previous_tag("v0.1.1", tags + ["v0.2.0"]), "v0.1.0")
+
+	def test_the_first_release_has_none(self):
+		self.assertEqual(release_plan.previous_tag("v0.1.0-rc.1", []), "")
+		self.assertEqual(release_plan.previous_tag("v0.1.0-rc.1", ["v0.1.0-rc.1", "v0.1.0-rc.2", "v0.1.0"]), "")
+
+	def test_other_tags_are_ignored_and_order_is_numeric(self):
+		self.assertEqual(release_plan.previous_tag("v0.10.0", ["v0.9.0", "v0.2.0", "latest", "v0.9.0-beta.1", "nightly-1"]), "v0.9.0")
+
+	def test_the_plan_prints_it(self):
+		make(self.root)
+		lines = dict(line.split("=", 1) for line in release_plan.plan("v0.1.0", self.root, tags=["v0.1.0-rc.1"]))
+		self.assertEqual(lines["previous_tag"], "v0.1.0-rc.1")
+		lines = dict(line.split("=", 1) for line in release_plan.plan("v0.1.0", self.root, tags=[]))
+		self.assertEqual(lines["previous_tag"], "")
+
+
+class ChangelogHeading(Case):
+	def write(self, text):
+		make(self.root)
+		(self.root / "docs/releases/0.1.0.md").write_text(text, encoding="utf-8")
+
+	def test_a_changelog_heading_is_refused(self):
+		for heading in ["## Changelog", "# changelog", "### Changelog ###", "   ## CHANGELOG"]:
+			with self.subTest(heading=heading):
+				self.write(f"Notes.\n\n{heading}\n\n- x\n")
+				with self.assertRaisesRegex(release_plan.PlanError, "Changelog heading"):
+					release_plan.plan("v0.1.0", self.root, tags=[])
+
+	def test_a_dry_run_reports_it(self):
+		self.write("## Changelog\n")
+		lines = dict(line.split("=", 1) for line in release_plan.plan("v0.1.0", self.root, dry_run=True, tags=[]))
+		self.assertIn("Changelog heading", lines["problems"])
+
+	def test_the_word_elsewhere_is_fine(self):
+		self.write("## What changed\n\nSee the changelog below.\n\n## Changelog entries are generated\n")
+		release_plan.plan("v0.1.0", self.root, tags=[])
+
+
 class Versions(Case):
 	def test_agreeing_repository_is_clean(self):
 		make(self.root)
