@@ -933,3 +933,35 @@ last = 9
 owner = "WP-REL-8"
 status = "reserved"
 source = "docs/id-ranges.toml"
+
+[[block]]
+prefix = "CORE"
+first = 236
+last = 237
+owner = "WP-ED-8 page break"
+status = "in use"
+source = "docs/id-ranges.toml"
+
+[[block]]
+prefix = "DOS"
+first = 149
+last = 149
+owner = "WP-ED-8 page break"
+status = "in use"
+source = "docs/id-ranges.toml"
+
+[[block]]
+prefix = "W9X"
+first = 151
+last = 151
+owner = "WP-ED-8 page break"
+status = "in use"
+source = "docs/id-ranges.toml"
+
+[[block]]
+prefix = "W16"
+first = 123
+last = 123
+owner = "WP-ED-8 page break"
+status = "in use"
+source = "docs/id-ranges.toml"

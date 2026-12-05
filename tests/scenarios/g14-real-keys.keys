@@ -1,0 +1,10 @@
+# G14: Ctrl+Enter through the real INT 16h of DOSBox's keyboard (dos/tools/keys-x11.sh sends it with xdotool in a virtual X server): BIOS code 0Ah with
+# the Enter key's scan code 1Ch, which `quill_app::bios::decode` reads as Key::CtrlEnter. The caret goes down to "two" and right twice, and the break splits
+# it: "o" starts the second sheet, and Ctrl+S saves. The run's last frame before it exits must be this scenario's last frame.
+@copy paras3.rtf
+@open PARAS3.RTF
+down
+right
+right
+ctrlenter
+ctrl-s                          # saved, so the keys that exit have no question to ask

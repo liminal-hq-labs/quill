@@ -58,8 +58,10 @@ pub fn decode(ascii: u8, scan: u8) -> Option<Key> {
 		(0x08, 0x0E) => Key::Backspace,
 		(0x09, 0x0F) => Key::Tab,
 		(0x1B, 0x01) => Key::Esc,
-		// Ctrl+Enter, Ctrl+[ and Ctrl+Backspace come back as other keys' codes; they are not shortcuts.
-		(0x0A, 0x1C) | (0x1B, _) | (0x7F, _) => return None,
+		// Ctrl+Enter is the line feed with the Enter key's scan code (Ctrl+J has the letter's own): Insert > Page Break.
+		(0x0A, 0x1C) => Key::CtrlEnter,
+		// Ctrl+[ and Ctrl+Backspace come back as other keys' codes; they are not shortcuts.
+		(0x1B, _) | (0x7F, _) => return None,
 		(0x01..=0x1A, _) => Key::Ctrl(ascii + 0x60),
 		(0x20..=0xFF, _) => Key::ansi(ascii),
 		_ => return None,

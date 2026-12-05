@@ -1190,6 +1190,11 @@ pub fn paint_page(
 		// last one drawn (the list numbers count from the start of the walk, so each pass counts them again).
 		let mut from = first;
 		let mut more = true;
+		// The foot of the line drawn before, in device pixels: where a manual page break's mark goes.
+		let mut foot = i32::MIN;
+		// The marks of the manual page breaks that show, drawn after the lines (they change the text state the lines share).
+		let mut marks = [i32::MIN; 8];
+		let mut marked = 0usize;
 		while more {
 			let mut shown = [Shown {
 				line: NO_LINE,
@@ -1200,8 +1205,17 @@ pub fn paint_page(
 			more = false;
 			app.for_each_line_from(s, from, |i, l| {
 				let label = line_label(app, s, l, &mut counters, view::DPI);
+				// A manual page break's mark goes under the line before the one that starts the page, which may itself be below the window.
+				let above = foot;
+				foot = top + z.d(g.line_y(l, 0) + l.ascent + l.descent);
 				if i < from {
 					return true;
+				}
+				if above != i32::MIN && app.is_manual_break(s, l) {
+					if let Some(slot) = marks.get_mut(marked) {
+						*slot = above + 3;
+						marked += 1;
+					}
 				}
 				let y = top + z.d(g.line_y(l, 0));
 				if i == first {
@@ -1249,6 +1263,9 @@ pub fn paint_page(
 			// The text alignment goes back with the `RestoreDC` below.
 			ts.done(dc);
 		}
+		for y in marks.iter().take(marked) {
+			page_break_marker(dc, d, (tx, z.d(app_text_w(app))), *y);
+		}
 		// The caret: a two-pixel bar the height of its line.
 		if caret {
 			if let Some((x, y, h)) = caret_bar(app, s, &g, z, tx, top) {
@@ -1260,6 +1277,56 @@ pub fn paint_page(
 		(((bottom - top) / line_h.max(1)) as usize)
 			.max(fitted.min(1))
 			.max(1)
+	}
+}
+
+/// The text's width in pixels at 100 percent.
+fn app_text_w(app: &QApp) -> i32 {
+	quill_core::layout::to_units(app.doc().page.text_w(), view::DPI)
+}
+
+/// The string resource of the page break mark's words (`resources.json`; the data segment has no room for them as a string).
+const STR_PAGE_BREAK: u32 = 39;
+/// The grey of the mark's dots and words.
+const MARK: u32 = 0x0080_8080;
+const TA_CENTER: u32 = 6;
+
+/// The mark of a manual page break in the editing view: a dotted line across the text's width (`left`, `width`), a little below the
+/// last line of the page before it (at `y`), with the words `Page break` in its middle on an opaque background that cuts the dots.
+#[inline(never)]
+fn page_break_marker(dc: u32, damage: &Rect16, (left, width): (i32, i32), y: i32) {
+	if y + 8 <= i32::from(damage.top) || y - 8 >= i32::from(damage.bottom) {
+		return;
+	}
+	let mut words = [0u8; 16];
+	unsafe {
+		let n = LoadString(
+			w16::HINST,
+			STR_PAGE_BREAK,
+			np(words.as_mut_ptr()),
+			words.len() as u32,
+		) as usize;
+		let pen = CreatePen(2, 1, MARK);
+		let old_pen = SelectObject(dc, pen);
+		MoveTo(dc, left as u32, y as u32);
+		LineTo(dc, (left + width) as u32, y as u32);
+		SelectObject(dc, old_pen);
+		DeleteObject(pen);
+		let old_font = SelectObject(dc, crate::chrome::chrome().ui_font);
+		let old_mode = SetBkMode(dc, OPAQUE);
+		let old_align = SetTextAlign(dc, TA_CENTER);
+		let old_colour = SetTextColor(dc, MARK);
+		TextOut(
+			dc,
+			(left + width / 2) as u32,
+			(y - crate::chrome::chrome().ui_h / 2) as u32,
+			np(words.as_ptr()),
+			n as u32,
+		);
+		SetTextColor(dc, old_colour);
+		SetTextAlign(dc, old_align);
+		SetBkMode(dc, old_mode as u32);
+		SelectObject(dc, old_font);
 	}
 }
 

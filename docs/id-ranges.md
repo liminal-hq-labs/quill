@@ -25,6 +25,7 @@ Status: **reserved** (no rows in `decisions.md` yet), **in use** (some rows are 
 | CORE-233 | header-page-top | in use | [id-ranges.toml](id-ranges.toml) |
 | CORE-234 | Zoom keys (WP-BAR-1K) | in use | [decisions.md](decisions.md) |
 | CORE-235 | Held keys | in use | [decisions.md](decisions.md) |
+| CORE-236 to CORE-237 | WP-ED-8 page break | in use | [id-ranges.toml](id-ranges.toml) |
 
 ## ARCH
 
@@ -60,6 +61,7 @@ Status: **reserved** (no rows in `decisions.md` yet), **in use** (some rows are 
 | DOS-146 | DOS size budget step | in use | [decisions.md](decisions.md) |
 | DOS-147 | WP-UNI-4 files (the QUILLDOS.EXE budget) | in use | [id-ranges.toml](id-ranges.toml) |
 | DOS-148 | WP-REL-4 | in use | [decisions.md](decisions.md) |
+| DOS-149 | WP-ED-8 page break | in use | [id-ranges.toml](id-ranges.toml) |
 
 ## W16
 
@@ -75,6 +77,7 @@ Status: **reserved** (no rows in `decisions.md` yet), **in use** (some rows are 
 | W16-120 | Windows 3.x zoom word spacing | in use | [decisions.md](decisions.md) |
 | W16-121 | Zoom keys (WP-BAR-1K) | in use | [decisions.md](decisions.md) |
 | W16-122 | WP-REL-3 | in use | [id-ranges.toml](id-ranges.toml) |
+| W16-123 | WP-ED-8 page break | in use | [id-ranges.toml](id-ranges.toml) |
 
 ## W9X
 
@@ -96,6 +99,7 @@ Status: **reserved** (no rows in `decisions.md` yet), **in use** (some rows are 
 | W9X-147 | QUILLPIC.DLL (WP-MOD-9, second pull request) | in use | [id-ranges.toml](id-ranges.toml) |
 | W9X-149 | text-style | reserved | [id-ranges.toml](id-ranges.toml) |
 | W9X-150 | WP-QUILL-ZOOM-75-SPACING | in use | [id-ranges.toml](id-ranges.toml) |
+| W9X-151 | WP-ED-8 page break | in use | [id-ranges.toml](id-ranges.toml) |
 
 ## LNX
 

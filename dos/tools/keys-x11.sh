@@ -102,4 +102,7 @@ run g11-real-keys-vbe /G 256
 # Ctrl+Page Down three times, Ctrl+Page Up once (scan codes 76h and 84h): the scroll keys, from tests/scenarios/g12-real-keys.keys.
 run g12-real-keys-12h /G16 16 scroll.rtf g12-real-keys "ctrl+Next ctrl+Next ctrl+Next ctrl+Prior"
 run g12-real-keys-vbe /G 256 scroll.rtf g12-real-keys "ctrl+Next ctrl+Next ctrl+Next ctrl+Prior"
+# Ctrl+Enter (INT 16h code 0Ah, scan code 1Ch): Insert > Page Break, from tests/scenarios/g14-real-keys.keys.
+run g14-real-keys-12h /G16 16 paras3.rtf g14-real-keys "Down Right Right ctrl+Return ctrl+s"
+run g14-real-keys-vbe /G 256 paras3.rtf g14-real-keys "Down Right Right ctrl+Return ctrl+s"
 echo "keys-x11: ok"

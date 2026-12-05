@@ -309,6 +309,10 @@ pub enum SaveError {
 
 /// `App.eol_at` when End has not put the caret at the end of a wrapped line.
 pub(crate) const NO_EOL: u32 = u32::MAX;
+/// `PFmt` flag bit 1: the paragraph starts a new page.
+const PAGE_BREAK_BEFORE: u16 = 0b10;
+/// The flags that belong to where a paragraph starts: "page break before" and "restart numbering" (CORE-41).
+const START_ONLY: u16 = 0b1010;
 
 /// The longest file name the editor keeps, with room for the terminating NUL: a DOS path (79 bytes: `C:\` and 63 of folders and a
 /// name), or a Windows path on the build that asks for long names.
@@ -769,6 +773,11 @@ impl<M: Measure + Clone> App<M> {
 			Mode::Menu { menu, item } => Some((menu, item)),
 			_ => None,
 		}
+	}
+
+	/// A copy of the measure the app lays out with, for a painter that draws text of its own (the page break's label).
+	pub fn measure_copy(&self) -> M {
+		self.measure.clone()
 	}
 
 	/// The document, for tests.
@@ -1374,6 +1383,18 @@ impl<M: Measure + Clone> App<M> {
 	/// Inserts `c` at the caret. After a paragraph mark, `next` is the preset the new paragraph (the one the caret is in) takes, in the
 	/// same undo step as the mark.
 	fn insert_next<S: Store + ?Sized>(&mut self, s: &mut S, c: char, next: Option<usize>) {
+		self.insert_core(s, c, next, false);
+	}
+
+	/// `insert_next`, and with `brk` the paragraph a `\r` creates also takes "page break before" (Insert > Page Break), inside the
+	/// same undo step.
+	fn insert_core<S: Store + ?Sized>(
+		&mut self,
+		s: &mut S,
+		c: char,
+		next: Option<usize>,
+		brk: bool,
+	) {
 		if self.selection().is_some() {
 			self.end_typing();
 			self.doc.body.begin_group(label::TYPING);
@@ -1426,6 +1447,10 @@ impl<M: Measure + Clone> App<M> {
 		}
 		if c == '\r' {
 			self.clear_start_flags(s, para_start, caret_before);
+			if brk {
+				let at = self.caret;
+				self.set_start_flags(s, at, PAGE_BREAK_BEFORE, 0);
+			}
 			if let Some(n) = next {
 				let at = self.caret;
 				self.apply_preset(s, n, at, at);
@@ -1440,15 +1465,20 @@ impl<M: Measure + Clone> App<M> {
 	/// Enter at the start leaves an empty paragraph above, which takes none; otherwise the second half takes none. Runs inside the
 	/// Enter's undo group.
 	fn clear_start_flags<S: Store + ?Sized>(&mut self, s: &mut S, para_start: u32, split: u32) {
-		const START_ONLY: u16 = 0b1010;
 		// The paragraph that must not carry them: the empty one above, or the half after the new mark.
-		let (from, mark_at) = if split == para_start {
-			(split, split)
+		let at = if split == para_start {
+			split
 		} else {
-			let Some(m) = self.para_mark(s, split + 1) else {
-				return;
-			};
-			(split + 1, m)
+			split + 1
+		};
+		self.set_start_flags(s, at, 0, START_ONLY);
+	}
+
+	/// Sets the paragraph flags `add` and clears `remove` on the paragraph holding `at`, as part of the edit in progress (no undo group of
+	/// its own).
+	fn set_start_flags<S: Store + ?Sized>(&mut self, s: &mut S, at: u32, add: u16, remove: u16) {
+		let Some(mark_at) = self.para_mark(s, at) else {
+			return;
 		};
 		let Some(mut pf) = self
 			.doc
@@ -1458,17 +1488,42 @@ impl<M: Measure + Clone> App<M> {
 		else {
 			return;
 		};
-		if pf.flags & START_ONLY == 0 {
+		let flags = (pf.flags & !remove) | add;
+		if flags == pf.flags {
 			return;
 		}
-		pf.flags &= !START_ONLY;
+		pf.flags = flags;
 		if let Ok(idx) = self.doc.pfmts.intern(s, pf) {
-			let range = self.span(s, from, mark_at + 1);
+			let range = self.span(s, at, mark_at + 1);
 			let _ = self
 				.doc
 				.body
 				.set_pfmt_range(s, range, idx, label::PARA_FORMAT);
 		}
+	}
+
+	/// Insert > Page Break: the paragraph splits at the caret and its second part starts a new page ("page break before", as in Word
+	/// and WordPerfect); at the start of a paragraph the flag goes on that paragraph, with no split. A selection is replaced. One undo
+	/// step. Headers and footers have no pages, so there it does nothing.
+	fn page_break<S: Store + ?Sized>(&mut self, s: &mut S) {
+		if self.view != 0 {
+			return;
+		}
+		self.end_typing();
+		self.doc.body.begin_group(label::TYPING);
+		self.typing = true;
+		self.delete_selection(s);
+		self.anchor = None;
+		self.want_x = -1;
+		if self.caret == self.para_start(s, self.caret) {
+			let at = self.caret;
+			self.set_start_flags(s, at, PAGE_BREAK_BEFORE, 0);
+			self.modified = true;
+			self.end_typing();
+		} else {
+			self.insert_core(s, '\r', None, true);
+		}
+		self.typing_fmt = None;
 	}
 
 	/// The character format text typed at `pos` takes (CORE-40): the format of the character before it, except at a paragraph's start,
@@ -1845,6 +1900,7 @@ impl<M: Measure + Clone> App<M> {
 				// Shells that show help take the request and clear this.
 				self.set_message("Help is in the Windows builds for now");
 			}
+			Command::PageBreak => self.page_break(s),
 			Command::Picture => self.ask_for_name(s, f, Prompt::Picture),
 			Command::Chrome(bit) => self.chrome ^= bit,
 			Command::SpellAsYouType => {
@@ -2243,6 +2299,7 @@ impl<M: Measure + Clone> App<M> {
 			}
 			Key::BackTab => {}
 			Key::Tab => self.insert(s, '\t'),
+			Key::CtrlEnter => self.run(s, f, Command::PageBreak),
 			Key::Enter => {
 				let pf = self.para_pfmt(s, self.caret);
 				let at_end = self.doc.body.char_at_raw(s, self.caret) == Some('\r');
@@ -2559,16 +2616,21 @@ impl<M: Measure + Clone> App<M> {
 			self.top = top;
 		} else if self.measure.resolution().1 <= 6 {
 			// On the text screen a row is a unit of layout, so spacing and tall lines count: move down until the caret's line fits.
-			let page_rows = quill_core::layout::to_units(self.doc.page.text_h(), 6);
+			let page_rows = self.text_stride();
 			let cum = |l: &Line| (l.page as i32 - 1) * page_rows + l.y;
 			let caret_end = cum(&caret_line) + (caret_line.ascent + caret_line.descent).max(1);
 			let from = self.top;
 			let mut top = idx;
-			self.lines_from(s, from, |i, l| {
+			// A top line that starts a page takes one row more: the row between the pages. The walk starts one line early to see the
+			// page of the line above.
+			let mut prev_page = 0;
+			self.lines_from(s, from.saturating_sub(1), |i, l| {
+				let lead = i32::from(prev_page != 0 && prev_page < l.page);
+				prev_page = l.page;
 				if i < from {
 					return true;
 				}
-				if i >= idx || caret_end - cum(l) <= rows as i32 {
+				if i >= idx || caret_end - cum(l) + lead <= rows as i32 {
 					top = i.min(idx);
 					return false;
 				}

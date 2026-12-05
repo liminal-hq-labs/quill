@@ -1,0 +1,14 @@
+# M14: Insert > Page Break (the menu item; AUTOTYPE has no Ctrl+Enter, so the keys of g14-gfx-page-break and g14-real-keys test that one). A break in
+# the middle of "two" splits it, and the second part starts page 2: the row between the pages is a rule of ═ with "Page break" where an automatic break has ─
+# and the status line says Pg 2. Edit > Undo takes the break back in one step and Edit > Redo puts it again. A second break at the start of a paragraph
+# only gives that paragraph the flag, so "three" starts page 3 and nothing splits.
+@copy paras3.rtf
+@open PARAS3.RTF
+down right right                # "two", between the w and the o
+f10 right right enter           # Insert > Page Break: "tw" and "o" on page 2
+f10 right enter                 # Edit > Undo: "two" whole again, on page 1
+f10 right down enter            # Edit > Redo: the break is back
+down home                       # the start of "three"
+f10 right right enter           # the flag only: "three" starts page 3
+f10 down down enter             # File > Save: PARAS3.RTF has \pagebb on "o" and on "three"
+f10 end enter                   # File > Exit

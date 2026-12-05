@@ -27,7 +27,7 @@ esc
 f10 down down down enter
 c o p y period q l d
 esc
-f10 right right enter
+f10 right right down enter
 p i c period b m p
 esc
 end enter

@@ -41,6 +41,7 @@ fn typed(k: Key) -> KeyEvent {
 		Key::PageDown => KeyEvent::new(KeyCode::PageDown, n),
 		Key::CtrlHome => KeyEvent::new(KeyCode::Home, KeyModifiers::CONTROL),
 		Key::CtrlEnd => KeyEvent::new(KeyCode::End, KeyModifiers::CONTROL),
+		Key::CtrlEnter => KeyEvent::new(KeyCode::Enter, KeyModifiers::CONTROL),
 		Key::Select(d) => sel(match d {
 			Dir::Left => KeyCode::Left,
 			Dir::Right => KeyCode::Right,
@@ -77,6 +78,7 @@ fn every_key_the_editor_knows_survives_the_terminal() {
 		Key::PageDown,
 		Key::CtrlHome,
 		Key::CtrlEnd,
+		Key::CtrlEnter,
 		Key::Insert,
 	];
 	keys.extend(

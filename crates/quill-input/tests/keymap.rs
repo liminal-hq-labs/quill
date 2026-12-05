@@ -284,6 +284,8 @@ fn the_shortcuts_that_are_actions() {
 		(0x35, CTRL, Command::Spacing(1)),
 		(0xBB, CTRL | SHIFT, Command::Super),
 		(0xBB, CTRL, Command::Sub),
+		(0x0D, CTRL, Command::PageBreak),
+		(0x0D, CTRL | SHIFT, Command::PageBreak),
 	];
 	for (code, mods, action) in actions {
 		assert_eq!(
@@ -306,9 +308,18 @@ fn keys_that_are_not_shortcuts_are_none() {
 	] {
 		assert_eq!(shortcut(code, mods), None, "{code:#x} with {mods}");
 	}
-	for ascii_scan in [(0x1B, 0x1A), (0x7F, 0x0E), (0x0A, 0x1C), (0, 0xFF)] {
+	for ascii_scan in [(0x1B, 0x1A), (0x7F, 0x0E), (0, 0xFF)] {
 		assert_eq!(decode(ascii_scan.0, ascii_scan.1), None, "{ascii_scan:?}");
 	}
+}
+
+#[test]
+fn ctrl_enter_is_the_page_break_key_on_dos_and_a_command_on_windows() {
+	assert_eq!(decode(0x0A, 0x1C), Some(Key::CtrlEnter));
+	assert_eq!(parse_token("ctrlenter"), Some(Key::CtrlEnter));
+	// Ctrl+J has the same code and the letter's own scan code; Enter alone is not a shortcut.
+	assert_eq!(decode(0x0A, 0x24), Some(Key::Ctrl(b'j')));
+	assert_eq!(shortcut(0x0D, 0), None);
 }
 
 #[test]

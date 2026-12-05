@@ -698,6 +698,9 @@ fn parse_accel(label: &str) -> Option<(u16, bool, bool)> {
 	if label == "Ctrl+-" {
 		return Some((0xBD, true, false));
 	}
+	if label == "Ctrl+Enter" {
+		return Some((0x0D, true, false));
+	}
 	for part in label.split('+').filter(|p| !p.is_empty()) {
 		match part {
 			"Ctrl" => ctrl = true,

@@ -116,7 +116,7 @@ One line per package of [work-packages.md](work-packages.md), in its order; a pa
 | WP-ED-5 Rich clipboard in the editor | Done on the host (pull request open); WP-ED-6 and GTK G5 are unblocked |
 | WP-ED-6 Rich clipboard on Windows | Win32 half done under Wine (pull request open); the Windows 3.x half can start |
 | WP-ED-7 Word keys (review PR 5) | Waits for WP-ARCH-4 and WP-ED-3 |
-| WP-ED-8 Page Break, Shift+Enter, list Tab (review PR 6) | Waits for WP-ARCH-5 and WP-ED-7 |
+| WP-ED-8 Page Break, Shift+Enter, list Tab (review PR 6) | Partial. Page Break is done on every build with an Insert menu: CORE-236, CORE-237, DOS-149, W9X-151, W16-123 (pull request open). Shift+Enter and Tab in a list still do not work (SPEC.md's Typing paragraph describes both): `Key::Enter` carries no Shift and Tab in a list item types a tab. They are the rest of the package |
 | WP-ED-9 Edit menu state | Waits for WP-ARCH-5 |
 | WP-ED-10 Unicode U1b (freeze) | Done: CORE-100 continued, DOS-113 |
 | WP-ED-11 Unicode U2 (freeze) | Done: CORE-103, CORE-104, CORE-210, DOS-112, W9X-126 |

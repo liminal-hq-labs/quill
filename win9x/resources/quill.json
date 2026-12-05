@@ -26,74 +26,75 @@
 			{ "text": "Select A&ll\tCtrl+A", "id": 113 }
 		] },
 		{ "title": "&Insert", "items": [
-			{ "text": "&Picture...", "id": 114 },
+			{ "text": "Page &Break\tCtrl+Enter", "id": 114 },
+			{ "text": "&Picture...", "id": 115 },
 			{ "separator": true },
-			{ "text": "Page &Number", "id": 115 },
-			{ "text": "Page &Count", "id": 116 },
-			{ "text": "&Date", "id": 117 },
-			{ "text": "&File Name", "id": 118 },
-			{ "text": "&Time", "id": 119 }
+			{ "text": "Page &Number", "id": 116 },
+			{ "text": "Page &Count", "id": 117 },
+			{ "text": "&Date", "id": 118 },
+			{ "text": "&File Name", "id": 119 },
+			{ "text": "&Time", "id": 120 }
 		] },
 		{ "title": "Fi&nd", "items": [
-			{ "text": "&Find...\tCtrl+F", "id": 120 },
-			{ "text": "Find &Next\tF3", "id": 121 },
-			{ "text": "&Replace...\tCtrl+H", "id": 122 },
+			{ "text": "&Find...\tCtrl+F", "id": 121 },
+			{ "text": "Find &Next\tF3", "id": 122 },
+			{ "text": "&Replace...\tCtrl+H", "id": 123 },
 			{ "separator": true },
-			{ "text": "&Spelling...\tF7", "id": 123 },
-			{ "text": "&Check Spelling as You Type", "id": 124 }
+			{ "text": "&Spelling...\tF7", "id": 124 },
+			{ "text": "&Check Spelling as You Type", "id": 125 }
 		] },
 		{ "title": "&Character", "items": [
-			{ "text": "&Regular\tF5", "id": 125 },
+			{ "text": "&Regular\tF5", "id": 126 },
 			{ "separator": true },
-			{ "text": "&Bold\tCtrl+B", "id": 126 },
-			{ "text": "&Italic\tCtrl+I", "id": 127 },
-			{ "text": "&Underline\tCtrl+U", "id": 128 },
-			{ "text": "Stri&kethrough", "id": 129 },
+			{ "text": "&Bold\tCtrl+B", "id": 127 },
+			{ "text": "&Italic\tCtrl+I", "id": 128 },
+			{ "text": "&Underline\tCtrl+U", "id": 129 },
+			{ "text": "Stri&kethrough", "id": 130 },
 			{ "separator": true },
-			{ "text": "Su&perscript\tCtrl+Shift+=", "id": 130 },
-			{ "text": "Subs&cript\tCtrl+=", "id": 131 },
+			{ "text": "Su&perscript\tCtrl+Shift+=", "id": 131 },
+			{ "text": "Subs&cript\tCtrl+=", "id": 132 },
 			{ "separator": true },
-			{ "text": "&Fonts...", "id": 132 }
+			{ "text": "&Fonts...", "id": 133 }
 		] },
 		{ "title": "&Paragraph", "items": [
-			{ "text": "&Left\tCtrl+L", "id": 133 },
-			{ "text": "&Centred\tCtrl+E", "id": 134 },
-			{ "text": "&Right\tCtrl+R", "id": 135 },
-			{ "text": "&Justified\tCtrl+J", "id": 136 },
+			{ "text": "&Left\tCtrl+L", "id": 134 },
+			{ "text": "&Centred\tCtrl+E", "id": 135 },
+			{ "text": "&Right\tCtrl+R", "id": 136 },
+			{ "text": "&Justified\tCtrl+J", "id": 137 },
 			{ "separator": true },
-			{ "text": "&Single Space\tCtrl+1", "id": 137 },
-			{ "text": "&1\u00bd Space\tCtrl+5", "id": 138 },
-			{ "text": "&Double Space\tCtrl+2", "id": 139 },
+			{ "text": "&Single Space\tCtrl+1", "id": 138 },
+			{ "text": "&1\u00bd Space\tCtrl+5", "id": 139 },
+			{ "text": "&Double Space\tCtrl+2", "id": 140 },
 			{ "separator": true },
-			{ "text": "&Bullets", "id": 140 },
-			{ "text": "&Numbering", "id": 141 },
-			{ "text": "&Increase Level", "id": 142 },
-			{ "text": "Decrease Le&vel", "id": 143 },
+			{ "text": "&Bullets", "id": 141 },
+			{ "text": "&Numbering", "id": 142 },
+			{ "text": "&Increase Level", "id": 143 },
+			{ "text": "Decrease Le&vel", "id": 144 },
 			{ "separator": true },
-			{ "text": "&Tabs...", "id": 144 }
+			{ "text": "&Tabs...", "id": 145 }
 		] },
 		{ "title": "&Document", "items": [
-			{ "text": "&Header", "id": 145 },
-			{ "text": "&Footer", "id": 146 },
-			{ "text": "Fir&st Page Header", "id": 147 },
-			{ "text": "First &Page Footer", "id": 148 },
-			{ "text": "&Different First Page", "id": 149 },
+			{ "text": "&Header", "id": 146 },
+			{ "text": "&Footer", "id": 147 },
+			{ "text": "Fir&st Page Header", "id": 148 },
+			{ "text": "First &Page Footer", "id": 149 },
+			{ "text": "&Different First Page", "id": 150 },
 			{ "separator": true },
-			{ "text": "&Return to Document", "id": 150 }
+			{ "text": "&Return to Document", "id": 151 }
 		] },
 		{ "title": "&View", "items": [
-			{ "text": "&Toolbar", "id": 151 },
-			{ "text": "&Formatting Bar", "id": 152 },
-			{ "text": "&Ruler", "id": 153 },
-			{ "text": "&Status Bar", "id": 154 },
+			{ "text": "&Toolbar", "id": 152 },
+			{ "text": "&Formatting Bar", "id": 153 },
+			{ "text": "&Ruler", "id": 154 },
+			{ "text": "&Status Bar", "id": 155 },
 			{ "separator": true },
-			{ "text": "Zoom &In\tCtrl+Num +", "id": 155 },
-			{ "text": "Zoom &Out\tCtrl+-", "id": 156 },
-			{ "text": "&Zoom", "items": [ { "text": "&Page Width", "id": 157 }, { "text": "&150%", "id": 158 }, { "text": "1&00%", "id": 159 }, { "text": "&75%", "id": 160 }, { "text": "&50%", "id": 161 } ] }
+			{ "text": "Zoom &In\tCtrl+Num +", "id": 156 },
+			{ "text": "Zoom &Out\tCtrl+-", "id": 157 },
+			{ "text": "&Zoom", "items": [ { "text": "&Page Width", "id": 158 }, { "text": "&150%", "id": 159 }, { "text": "1&00%", "id": 160 }, { "text": "&75%", "id": 161 }, { "text": "&50%", "id": 162 } ] }
 		] },
 		{ "title": "&Help", "items": [
-			{ "text": "&Contents\tF1", "id": 162 },
-			{ "text": "&About Quill...", "id": 163 }
+			{ "text": "&Contents\tF1", "id": 163 },
+			{ "text": "&About Quill...", "id": 164 }
 		] }
 	]
 }

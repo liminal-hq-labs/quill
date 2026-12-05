@@ -69,7 +69,7 @@ menu 234 224; expect "Fonts" fonts
 menu 295 292; expect "Tabs" tabs
 menu 83 95;   expect "Open" open
 menu 83 138;  expect "Save As" save-as
-menu 151 77;  expect "Insert Picture" insert-picture
+menu 151 94;  expect "Insert Picture" insert-picture   # the second item of Insert, under Page Break
 # Unsaved changes: type, then File > New asks in a message box.
 xdotool key x
 sleep 1

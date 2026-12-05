@@ -102,6 +102,10 @@ pub fn map_key(key: K, state: M) -> Mapped {
 		};
 	}
 	if ctrl {
+		// Ctrl+Enter is Insert > Page Break.
+		if matches!(key, K::Return | K::KP_Enter | K::ISO_Enter) && !shift {
+			return Mapped::Edit(Key::CtrlEnter);
+		}
 		// Ctrl with a letter is the editor's, except Backspace and the like, which it has no use for.
 		return match key.to_unicode() {
 			Some(c) if c.is_ascii_alphabetic() => {
@@ -173,6 +177,7 @@ pub fn events_for(k: Key) -> Option<(K, M)> {
 		Key::PageDown => (K::Page_Down, n),
 		Key::CtrlHome => (K::Home, M::CONTROL_MASK),
 		Key::CtrlEnd => (K::End, M::CONTROL_MASK),
+		Key::CtrlEnter => (K::Return, M::CONTROL_MASK),
 		Key::Select(d) => {
 			return sel(match d {
 				Dir::Left => K::Left,
@@ -287,6 +292,10 @@ mod tests {
 		assert_eq!(m(K::z, c | M::SHIFT_MASK), Mapped::Edit(Key::Ctrl(b'y')));
 		assert_eq!(m(K::k, c | M::SHIFT_MASK), Mapped::Ignore);
 		assert_eq!(m(K::BackSpace, c), Mapped::Ignore);
+		// Ctrl+Enter is Insert > Page Break.
+		assert_eq!(m(K::Return, c), Mapped::Edit(Key::CtrlEnter));
+		assert_eq!(m(K::KP_Enter, c), Mapped::Edit(Key::CtrlEnter));
+		assert_eq!(m(K::Return, c | M::SHIFT_MASK), Mapped::Ignore);
 		assert_eq!(m(K::f, M::ALT_MASK), Mapped::Ignore);
 		assert_eq!(m(K::Left, M::ALT_MASK), Mapped::Ignore);
 	}
@@ -318,6 +327,7 @@ mod tests {
 			Key::PageDown,
 			Key::CtrlHome,
 			Key::CtrlEnd,
+			Key::CtrlEnter,
 			Key::Insert,
 		];
 		keys.extend((1..=12).map(Key::F));
