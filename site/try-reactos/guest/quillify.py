@@ -4,20 +4,18 @@
 (c) Copyright 2026 Liminal HQ, Scott Morris
 SPDX-License-Identifier: Apache-2.0 OR MIT
 
-Usage: quillify.py AFTERGLOW_WALLPAPER.svg OUT.bmp [--emblem quill-emblem.svg] [--png FULL.png] [--dither ordered|random|none] [--seed N] [--rgb565]
+Usage: quillify.py AFTERGLOW_WALLPAPER.svg OUT.bmp [--emblem quill-emblem.svg] [--png FULL.png] [--dither N] [--seed N] [--rgb565]
 
 The Afterglow wallpaper is 3840 x 2160 with its low sun at (2880, 1846), radius 104 for the gold disc. The emblem overlay has the same canvas
 with the Q's ring centred on that sun. The composite is cropped to its centre 4:3 (x 480, width 2880, as Afterglow's own render script does for
 ReactOS) and scaled to 1024 x 768 with Lanczos, as a 24-bit BMP. The Afterglow art is read from the fetched source; none of it is kept here.
 Needs rsvg-convert (librsvg), ImageMagick 7 (magick) and numpy.
 
-The smooth Afterglow wallpapers band at 8 bits, so --dither chooses how the scaled picture is reduced to them. `ordered` scales to 16 bits a
-channel and rounds once with an 8 x 8 Bayer matrix: no seed, the same bytes on every run and platform, and a pattern that repeats every 8 pixels,
-so it compresses to a small fraction of noise. That matters because the ReactOS guest holds the wallpaper twice in memory, and the saved machine
-state the try-me page downloads carries both copies. `random` adds the seeded triangular noise of +-1 level that Afterglow's
-scripts/render-wallpapers.mjs uses (mulberry32, seed 2026, the same key) to the 8-bit pixels after the crop and scale; it is Afterglow's own
-BMP byte for byte when there is no emblem, but it is close to incompressible. `none` (the default) leaves the gradient banded. --rgb565 then
-reduces the pixels to the 5-6-5 levels of a 16-bit display with the same kind of ordered dither and writes them back as 24-bit.
+The smooth Afterglow wallpapers band even at 24 bits, so --dither N adds the seeded triangular noise of +-N levels (Afterglow's
+scripts/render-wallpapers.mjs uses N = 1, seed 2026) to the 1024 x 768 pixels after the crop and scale, because scaling a dithered image averages
+the noise away. The generator is the same mulberry32, keyed the same way, so the noise is the same as Afterglow's own BMP, and the result is
+deterministic. --rgb565 then reduces the pixels to the 5-6-5 levels of the demo guest's 16-bit display with an 8 x 8 ordered dither and
+writes them back as 24-bit, so the guest's own reduction loses nothing more and the gradient does not band on screen.
 """
 import argparse
 import os
@@ -59,7 +57,6 @@ def find_sun(svg_text):
 
 
 DEFAULT_SEED = 2026
-DITHERS = ('ordered', 'random', 'none')
 DITHER_KEY = 'afterglow-dusk-dark-smooth-bmp'   # Afterglow's key: `${id}-bmp`
 
 
@@ -97,13 +94,6 @@ def bayer8():
 	return (m + 0.5) / 64.0
 
 
-def ordered_dither(deep):
-	"""deep: 16-bit channel values (h, w, 3), any integer type. Rounds them to 8 bits with the 8 x 8 Bayer matrix: the value in 8-bit units plus a threshold in [0, 1), floored."""
-	h, w, _ = deep.shape
-	thr = np.tile(bayer8(), (h // 8 + 1, w // 8 + 1))[:h, :w, None]
-	return np.clip(np.floor(deep.astype(np.float64) / 257.0 + thr), 0, 255).astype(np.uint8)
-
-
 def to_rgb565(rgb):
 	"""Reduce uint8 RGB (h, w, 3) to the levels of a 16-bit 5-6-5 display with an 8 x 8 ordered dither, expanded back to 8 bits the way a display
 	driver widens them (top bits repeated), so converting again by truncation or rounding gives the same levels."""
@@ -124,9 +114,7 @@ def run(cmd):
 		sys.exit('%s failed: %s' % (cmd[0], r.stderr.decode(errors='replace')))
 
 
-def quillify(wallpaper, emblem, out, keep_png=None, dither='none', seed=DEFAULT_SEED, rgb565=False):
-	if dither not in DITHERS:
-		sys.exit('quillify: --dither takes %s, not %r' % (', '.join(DITHERS), dither))
+def quillify(wallpaper, emblem, out, keep_png=None, dither=0, seed=DEFAULT_SEED, rgb565=False):
 	with open(wallpaper, encoding='utf-8') as f:
 		text = f.read()
 	if 'viewBox="0 0 %d %d"' % (WIDTH, HEIGHT) not in text:
@@ -142,19 +130,15 @@ def quillify(wallpaper, emblem, out, keep_png=None, dither='none', seed=DEFAULT_
 		if keep_png:
 			run(['magick', full, keep_png])
 		crop = ['-crop', '%dx%d+%d+0' % (CROP_WIDTH, HEIGHT, CROP_X), '+repage', '-filter', 'Lanczos', '-resize', '%dx%d!' % OUT_SIZE]
-		if dither == 'none' and not rgb565:
+		if not dither and not rgb565:
 			run(['magick', full] + crop + ['-type', 'TrueColor', 'BMP3:' + out])
 			return
 		raw = os.path.join(tmp, 'small.rgb')
+		run(['magick', full] + crop + ['-alpha', 'off', '-depth', '8', 'rgb:' + raw])
 		w, h = OUT_SIZE
-		if dither == 'ordered':
-			run(['magick', full] + crop + ['-alpha', 'off', '-depth', '16', '-endian', 'LSB', 'rgb:' + raw])
-			px = ordered_dither(np.fromfile(raw, dtype='<u2').reshape(h, w, 3))
-		else:
-			run(['magick', full] + crop + ['-alpha', 'off', '-depth', '8', 'rgb:' + raw])
-			px = np.fromfile(raw, dtype=np.uint8).reshape(h, w, 3)
-			if dither == 'random':
-				px = triangular_dither(px, 1, DITHER_KEY, seed)
+		px = np.fromfile(raw, dtype=np.uint8).reshape(h, w, 3)
+		if dither:
+			px = triangular_dither(px, dither, DITHER_KEY, seed)
 		if rgb565:
 			px = to_rgb565(px)
 		px.tofile(raw)
@@ -167,8 +151,8 @@ def main(argv):
 	ap.add_argument('out')
 	ap.add_argument('--emblem', default=os.path.join(HERE, 'quill-emblem.svg'))
 	ap.add_argument('--png', help='also keep the full-size composite here')
-	ap.add_argument('--dither', choices=DITHERS, default='none', help='ordered: 8 x 8 Bayer on the 16-bit scaled picture (compresses, seedless); random: Afterglow\'s seeded +-1 triangular noise; none: banded')
-	ap.add_argument('--seed', type=int, default=DEFAULT_SEED, help='the random dither\'s seed')
+	ap.add_argument('--dither', type=int, default=0, help='triangular dither of +-N levels after the crop (smooth wallpapers; Afterglow uses 1)')
+	ap.add_argument('--seed', type=int, default=DEFAULT_SEED)
 	ap.add_argument('--rgb565', action='store_true', help='reduce to the 16-bit display levels with an ordered dither')
 	a = ap.parse_args(argv)
 	quillify(a.wallpaper, a.emblem, a.out, a.png, a.dither, a.seed, a.rgb565)
