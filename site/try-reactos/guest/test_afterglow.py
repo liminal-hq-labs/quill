@@ -122,6 +122,17 @@ class DitherTest(unittest.TestCase):
 		self.assertLessEqual(int(np.abs(a.astype(int) - 100).max()), 1)
 		self.assertFalse(np.array_equal(a, px))
 
+	def test_ordered_dither_is_seedless_and_keeps_the_mean(self):
+		"""A flat 16-bit value between two 8-bit levels becomes a fixed 8 x 8 pattern whose mean is the value, with no seed."""
+		deep = np.full((16, 16, 3), 100 * 257 + 100, np.uint16)   # 100.39 in 8-bit units
+		a = quillify.ordered_dither(deep)
+		self.assertTrue(np.array_equal(a, quillify.ordered_dither(deep)))
+		self.assertTrue(np.array_equal(a[:8, :8], a[8:, 8:]), 'the pattern repeats every 8 pixels')
+		self.assertEqual(set(np.unique(a).tolist()), {100, 101})
+		self.assertAlmostEqual(float(a[:8, :8].mean()), 100.39, delta=0.02)
+		self.assertEqual(int(quillify.ordered_dither(np.zeros((8, 8, 3), np.uint16)).max()), 0)
+		self.assertEqual(int(quillify.ordered_dither(np.full((8, 8, 3), 65535, np.uint16)).min()), 255)
+
 	def test_rgb565_lands_on_display_levels_and_keeps_the_gradient_smooth(self):
 		ramp = np.tile(np.linspace(10, 40, 256).astype(np.uint8)[None, :, None], (64, 1, 3))
 		out = quillify.to_rgb565(ramp)
@@ -240,6 +251,46 @@ class QuillifyTest(unittest.TestCase):
 		self.assertGreater(red, 150, 'the gilt ring is on the sun')
 		self.assertLess(blue, 120)
 		self.assertEqual(px(20, 20), (0, 0))
+
+
+@unittest.skipUnless(shutil.which('rsvg-convert') and shutil.which('magick') and shutil.which('zstd'), 'needs rsvg-convert, ImageMagick and zstd')
+class WallpaperDitherTest(unittest.TestCase):
+	"""The smooth dusk gradient (a synthetic one with Afterglow's canvas and sun) written three ways."""
+
+	@classmethod
+	def setUpClass(cls):
+		cls.tmp = tempfile.mkdtemp()
+		cls.addClassCleanup(shutil.rmtree, cls.tmp)
+		wall = os.path.join(cls.tmp, 'w.svg')
+		with open(wall, 'w') as f:
+			f.write('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 3840 2160" width="3840" height="2160">'
+				'<defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1c1840"/><stop offset="1" stop-color="#7b5fe8"/></linearGradient></defs>'
+				'<rect width="3840" height="2160" fill="url(#g)"/><circle cx="2880" cy="1846" r="104" fill="#e7ad27"/></svg>')
+		cls.files = {}
+		for name in ('ordered', 'ordered-again', 'random', 'none'):
+			out = os.path.join(cls.tmp, name + '.bmp')
+			quillify.quillify(wall, os.path.join(HERE, 'quill-emblem.svg'), out, dither=name.split('-')[0])
+			with open(out, 'rb') as f:
+				cls.files[name] = f.read()
+
+	@staticmethod
+	def zstd(data, *args):
+		return len(subprocess.run(['zstd', '-q', '-c', *args], input=data, capture_output=True, check=True).stdout)
+
+	def test_ordered_is_the_same_bytes_every_run(self):
+		self.assertEqual(self.files['ordered'], self.files['ordered-again'])
+
+	def test_ordered_is_not_the_banded_picture_and_stays_within_a_level_of_it(self):
+		a, b = (np.frombuffer(self.files[n][54:], np.uint8).astype(int) for n in ('ordered', 'none'))
+		self.assertNotEqual(self.files['ordered'], self.files['none'])
+		self.assertLessEqual(int(np.abs(a - b).max()), 2)
+
+	def test_ordered_compresses_far_better_than_random(self):
+		"""Random noise is nearly incompressible; the ordered pattern repeats. The bound leaves room: the real wallpaper is 108 KB against 596 KB."""
+		ordered = self.zstd(self.files['ordered'], '-19')
+		random = self.zstd(self.files['random'], '-19')
+		self.assertLess(ordered * 3, random)
+		self.assertLess(ordered, 250 * 1024)
 
 
 @unittest.skipUnless(shutil.which('mcopy') and shutil.which('mformat') and shutil.which('mmd'), 'needs mtools')

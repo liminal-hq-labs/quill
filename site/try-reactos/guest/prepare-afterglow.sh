@@ -9,11 +9,11 @@
 # Writes OUT_DIR/afterglow.msstyles, OUT_DIR/afterglow.reg (selects the style, scheme Dusk, and sets the caption metrics) and
 # OUT_DIR/quill-wallpaper.bmp (1024 x 768, 24-bit, from quillify.py). The default build is used: classic scroll bars.
 # Needs curl, tar, python3 with numpy (the style generator), llvm-rc and lld-link (LLVM), rsvg-convert and ImageMagick 7.
-# WALLPAPER_STYLE=smooth (default) or stepped picks the wallpaper (afterglow.pin). The smooth one is rendered as Afterglow's own script does for a
-# ReactOS BMP, with its seeded +-1 level triangular dither after the 4:3 crop (quillify.py --dither 1; the noise is byte-for-byte Afterglow's);
-# the stepped one is left as drawn. Needs numpy for that. The guest's display is true colour (the bochsmp driver offers 32 bits only, and the
-# screen shows the BMP's pixels exactly), so the 24-bit dither is all it needs. WALLPAPER_RGB565=1 also reduces the smooth one to 5-6-5 levels
-# with an ordered dither (quillify.py --rgb565), for a build that is shown on a 16-bit display.
+# WALLPAPER_STYLE=smooth (default) or stepped picks the wallpaper (afterglow.pin). The smooth one is cut to 1024 x 768 at 16 bits a channel and
+# rounded to 8 once with an 8 x 8 ordered (Bayer) dither (quillify.py --dither ordered): seedless, the same bytes on every run, and a repeating
+# pattern that compresses, which keeps the saved machine state small; the stepped one is left as drawn. Needs numpy for that. The guest's
+# display is true colour (the bochsmp driver offers 32 bits only, and the screen shows the BMP's pixels exactly), so the 24-bit dither is all it
+# needs. WALLPAPER_RGB565=1 also reduces the smooth one to 5-6-5 levels (quillify.py --rgb565), for a build that is shown on a 16-bit display.
 # AFTERGLOW_SRC=DIR uses an already fetched and checked tree instead of fetching (fetch-afterglow.sh does the check).
 # Also builds the 16 pointers with desktop/pointers/gen-cursors.py (python3 with numpy and Pillow) into OUT_DIR/cursors and copies
 # afterglow-pointers.reg to OUT_DIR/pointers.reg. The user32.dll patch needs the demo disk's file: see prepare-pointers.sh.
@@ -41,7 +41,7 @@ fi
 cp "$BUILD/style/afterglow.msstyles" "$OUT/afterglow.msstyles"
 cp "$SRC/$AFTERGLOW_APPLY_REG" "$OUT/afterglow.reg"
 case "${WALLPAPER_STYLE:-smooth}" in
-	smooth) python3 -I "$HERE/quillify.py" "$SRC/$AFTERGLOW_WALLPAPER" "$OUT/quill-wallpaper.bmp" --dither 1 ${WALLPAPER_RGB565:+--rgb565} ;;
+	smooth) python3 -I "$HERE/quillify.py" "$SRC/$AFTERGLOW_WALLPAPER" "$OUT/quill-wallpaper.bmp" --dither ordered ${WALLPAPER_RGB565:+--rgb565} ;;
 	stepped) python3 -I "$HERE/quillify.py" "$SRC/${AFTERGLOW_WALLPAPER_STEPPED:?}" "$OUT/quill-wallpaper.bmp" ;;
 	*) echo "prepare-afterglow: WALLPAPER_STYLE must be smooth or stepped, not ${WALLPAPER_STYLE}" >&2; exit 2 ;;
 esac
