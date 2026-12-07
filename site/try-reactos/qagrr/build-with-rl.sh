@@ -137,12 +137,12 @@ cp "$vendored"/* "$payload/"
 python3 -I "$here/../guest/make_desk_icon.py" "$payload/QUILLDESK.ICO"
 python3 -I "$here/../guest/make_desk_icon.py" --win31 "$payload/QUILL31DESK.ICO"
 
-# The wallpaper: the Afterglow scene the recipe pins, with the Quill emblem on its sun, cut to 1024 x 768 with Afterglow's own seeded dither.
+# The wallpaper: the Afterglow scene the recipe pins, with the Quill emblem on its sun, cut to 1024 x 768 with an ordered dither.
 # `rl fetch` puts the pinned source in WORK/afterglow/COMMIT; Quill renders its overlay itself and the recipe lists the BMP in [[files]].
 echo "== rl fetch"
 rl fetch "$recipe" --work "$work"
 read -r afterglow_commit scene < <(rl explain "$recipe" | python3 -I -c 'import json, sys; afterglow = json.load(sys.stdin)["recipe"]["inputs"]["afterglow"]; print(afterglow["commit"], afterglow["wallpaper"])')
-python3 -I "$here/../guest/quillify.py" "$work/afterglow/$afterglow_commit/assets/wallpapers/afterglow-$scene.svg" "$payload/quill-wallpaper.bmp" --dither 1
+python3 -I "$here/../guest/quillify.py" "$work/afterglow/$afterglow_commit/assets/wallpapers/afterglow-$scene.svg" "$payload/quill-wallpaper.bmp" --dither ordered
 
 echo "== rl install"
 locked "$rl_dir/rl" install "$recipe" --work "$work"
