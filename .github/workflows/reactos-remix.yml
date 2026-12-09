@@ -228,7 +228,7 @@ jobs:
         if: always()
         run: df -h / /mnt
 
-      # The pictures of the install, the check and the Windows 3.x check are only worth keeping when something failed.
+      # The pictures and logs of the install's boots, the check and the Windows 3.x check are only worth keeping when something failed.
       - name: Upload the pictures of a failed run
         if: failure()
         uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v5.0.0
@@ -239,6 +239,9 @@ jobs:
             ${{ env.DIST }}/win16-check
             ${{ env.DIST }}/state-serve.log
             ${{ env.DIST }}/check-serve.log
+            ${{ env.WORK }}/e/vm/*/shots
+            ${{ env.WORK }}/e/vm/*/*.log
+            ${{ env.WORK }}/e/vm/*/*.txt
           retention-days: 7
           if-no-files-found: ignore
 
