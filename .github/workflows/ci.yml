@@ -235,6 +235,20 @@ jobs:
       - name: Check the bundle name, the manifest and the page's versions
         run: bash scripts/check-try.sh
 
+  workflows:
+    name: Workflows
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      # actionlint runs shellcheck on every `run:` block; the image is pinned by digest.
+      - name: Run actionlint
+        run: docker run --rm -v "${GITHUB_WORKSPACE}:/repo" -w /repo rhysd/actionlint:1.7.7@sha256:887a259a5a534f3c4f36cb02dca341673c6089431057242cdc931e9f133147e9 -color
+
   reactos-guest:
     name: ReactOS demo scripts
     runs-on: ubuntu-24.04
@@ -278,8 +292,12 @@ jobs:
       - name: Test the remix build
         run: python3 -I -m unittest discover -s site/try-reactos/guest -p 'test_remix_build.py'
 
+      # The data workflow's rules (dispatch only, pinned actions, one writing job), the release script run against a stand-in `gh`, and the report and notes.
+      - name: Test the data workflow, the release script and the report
+        run: python3 -I -m unittest discover -s site/try-reactos/guest -p 'test_reactos_remix_ci.py'
+
       - name: Check the guest scripts
-        run: shellcheck -S warning site/try-reactos/guest/fetch-afterglow.sh site/try-reactos/guest/prepare-afterglow.sh site/try-reactos/guest/prepare-pointers.sh scripts/fetch-web-data.sh tools/check-vendored-saver.sh site/try-reactos/remix/pack-web.sh site/try-reactos/remix/fetch-base.sh site/try-reactos/remix/build-with-remix.sh scripts/preview-try.sh
+        run: shellcheck -S warning site/try-reactos/guest/fetch-afterglow.sh site/try-reactos/guest/prepare-afterglow.sh site/try-reactos/guest/prepare-pointers.sh scripts/fetch-web-data.sh tools/check-vendored-saver.sh site/try-reactos/remix/pack-web.sh site/try-reactos/remix/fetch-base.sh site/try-reactos/remix/build-with-remix.sh site/try-reactos/remix/publish-release.sh scripts/preview-try.sh
 
   host-link:
     name: Host link tests
