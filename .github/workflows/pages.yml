@@ -5,6 +5,9 @@
 # (c) Copyright 2026 Liminal HQ, Scott Morris
 # SPDX-License-Identifier: Apache-2.0 OR MIT
 
+# The Quill on ReactOS page's emulator and data are fetched, not committed: tools/fetch-v86.sh and scripts/fetch-web-data.sh (the pin is
+# site/try-reactos/web-data.pin).
+#
 # Two files are built here rather than committed: the Try Quill page's disk bundle, site/try/quill.<hash>.jsdos, which holds FreeDOS
 # and QUILLDOS.EXE, and the manifest that names it, site/try/try-manifest.json (the page's cache busting, SITE-4). No release builds
 # exist to fetch the bundle from, so the job builds the DOS program from source (the image's pinned Rust toolchain and CWSDPMI's stub; no
@@ -22,6 +25,7 @@ on:
       - '.github/workflows/pages.yml'
       # What the Try Quill disk is built from.
       - 'scripts/build-try.sh'
+      - 'scripts/fetch-web-data.sh'
       - 'scripts/stamp-try.py'
       - 'scripts/make-freedos-image.py'
       - 'scripts/try-disk/**'
@@ -39,6 +43,7 @@ on:
       - 'site/**'
       - '.github/workflows/pages.yml'
       - 'scripts/build-try.sh'
+      - 'scripts/fetch-web-data.sh'
       - 'scripts/stamp-try.py'
       - 'scripts/make-freedos-image.py'
       - 'scripts/try-disk/**'
@@ -83,6 +88,16 @@ jobs:
       # and writes the hashed bundle and the manifest. The folder is built from scratch, so it holds only what the manifest names.
       - name: Build the Try Quill disk
         run: bash scripts/build-try.sh --build
+
+      # The Quill on ReactOS page's emulator (v86 and its BIOS files, from pinned addresses and checked against pinned sums; not committed).
+      - name: Fetch the emulator
+        run: bash site/try-reactos/tools/fetch-v86.sh
+
+      # The page's data (the saved desktop and the disk parts), from the Quill release named in site/try-reactos/web-data.pin, checked by size and SHA-256 and
+      # then by stage-web.py. With `none` it fetches nothing and the page says the demo is not available (SITE-155). A pull request runs it too, so a pin change
+      # proves its address before it merges.
+      - name: Fetch the data
+        run: bash scripts/fetch-web-data.sh
 
       # The pull-request check (ci.yml) covers local links; here the outside links are fetched too before publishing.
       - name: Check links, including outside ones

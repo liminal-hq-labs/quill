@@ -33,6 +33,7 @@ ReactOS 0.4.16 with Quill, running in [v86](https://copy.sh/v86/) (an x86 emulat
 | `demo/` | The pitch document Quill opens: `demo.rtf` and `demo.qld`, and `demo16.*` for the Windows 3.x icon; `make-demo.sh` rebuilds them |
 | `guest/` | Builds the guest disk and the artifacts from the official ReactOS install CD: `build-all.sh` (the whole chain), `install-golden.sh` with `unattend.inf` (the unattended install), `build-image.sh` with the trim lists, registry settings, wallpaper, desktop icon (`make_desk_icon.py`), shortcut writer and the build VM scripts (see [Build everything with one command](#build-everything-with-one-command) and [Rebuild the trimmed guest](#rebuild-the-trimmed-guest)) |
 | `licences.html`, `licences.js`, `guest/test_licences_page.py` | The page's licences and sources (SITE-152): each part of the image and the page, the fork's tag and commit (held to `remix/base.pin` by the test), the written offer and the trademark line; `licences.js` lists the served build from `web-manifest.json` |
+| `web-data.pin`, `../../scripts/fetch-web-data.sh`, `guest/test_fetch_web_data.py` | The page's data on Pages (SITE-155): the pin names the Quill release tar (`none` until one exists), the script downloads it, holds it to its size and SHA-256, unpacks `web-manifest.json` and `data/` into this folder and runs `stage-web.py --check`; `--local TAR` does the same from a file |
 | `remix/` | The definition of Quill's remix of Afterglow for ReactOS for the Remix Builder (SITE-146): `remix.toml`, `reg/`, `licences/`, `base.pin` (the alpha 1 disc: address, size, SHA-256, fork commit) and `remix-builder.pin`. `files/`, `wallpapers/` and `remix.lock.json` are filled by the build and git-ignored |
 | `vendor/afterglow-savers/` | `AGQUILL.SCR`, Quill Ghostwriter, as built from `afterglow-savers` (SITE-150): `SHA256SUMS` and `PROVENANCE.md` say which commit; `tools/check-vendored-saver.sh` holds the file to them |
 | `qagrr/` | The Quill Afterglow Remaster Remix (QAGRR), the recipe that replaces `guest/` and `tools/` one piece at a time: `qagrr.toml` (extends the compact Afterglow recipe in reactos-liminal, with Quill's names, programs, documents and shortcuts), `trim-extra.txt` (the six network card drivers), `quill-run.reg` (the cold-boot `Run` key and the error-report switches), `reactos-liminal.pin` (the pinned reactos-liminal commit) `build-with-rl.sh` (fetches that commit and runs `rl`), `build-state.sh` (the saved v86 state for those parts) and `check-state.sh` (restores it and looks); see [Build with rl](#build-with-rl) |
@@ -95,6 +96,17 @@ cd site/try-reactos/harness && bun check-clipboard.ts OUTDIR --browser chromium|
 - **Overrides.** A field named in the address bar wins over the manifest's value for it, even when empty: `?state=` (nothing) starts a cold boot over the manifest's disk, and `?disk=` and `?state=` name another machine. `?manifest=URL` names another manifest and `?manifest=none` ignores it (the measuring scripts pass this, through `pageUrl`, because they name their machine in full). Without a manifest (a folder with no `data/`) the page says so in the status line and opens the diagnostics.
 - **The emulator.** A saved state belongs to one v86 build. The page loads `libv86.mjs`, `v86.wasm` and the BIOS files with `?v=` from the manifest, hashes the first two, and stops with a plain message when they differ from the manifest's hashes (the check is skipped where `crypto.subtle` does not exist, as on a plain-HTTP LAN address). The page's own script and style sheet, and the script's modules, carry `?v=` from `tools/stamp-web.py`.
 - **Diagnostics.** The panel shows the manifest's build line and **Force fresh copy**, which replaces the browser's copies of the manifest and the emulator files and reloads at the same address.
+
+## The data on Pages
+
+The saved desktop and the disk parts are not in git. The Pages build (`.github/workflows/pages.yml`) fetches the emulator with `tools/fetch-v86.sh` and the data with `scripts/fetch-web-data.sh`, which reads `web-data.pin`: its first line that is not a comment is `none`, or `URL SHA256 SIZE` for one tar in a Quill release (a pre-release named `try-reactos-data-<version>`; the page never fetches the release itself, only the copy Pages serves). With `none` nothing is fetched and the page says the demo is not available and links the DOS one. The tar's root is this folder's view: `web-manifest.json` and `data/`, nothing else, and the script refuses a tar with any other path, a link or a device before it writes anything. A pull request runs the same fetch, so changing the pin proves its address before the change merges.
+
+```sh
+bash scripts/fetch-web-data.sh                          # what the Pages build runs
+bash scripts/fetch-web-data.sh --local data.tar         # the same checks and unpacking from a file, for a local look
+```
+
+A published release is never edited: a fix is a new release and a new pin. The pin is the only switch between the demo being live and "not available", so taking a bad release back is a pull request that sets it to `none` or to the last good release.
 
 ## Power
 

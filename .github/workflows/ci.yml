@@ -264,8 +264,13 @@ jobs:
       - name: Test the licences page
         run: python3 -I -m unittest discover -s site/try-reactos/guest -p 'test_licences_page.py'
 
+      # The data fetch: `none` writes nothing, a pinned tar is held to its size and SHA-256, a tar with a stray path or a link is refused, and a good one is
+      # unpacked and passes stage-web.py --check (on a small local tar, no network).
+      - name: Test the data fetch
+        run: python3 -I -m unittest discover -s site/try-reactos/guest -p 'test_fetch_web_data.py'
+
       - name: Check the guest scripts
-        run: shellcheck -S warning site/try-reactos/guest/fetch-afterglow.sh site/try-reactos/guest/prepare-afterglow.sh site/try-reactos/guest/prepare-pointers.sh
+        run: shellcheck -S warning site/try-reactos/guest/fetch-afterglow.sh site/try-reactos/guest/prepare-afterglow.sh site/try-reactos/guest/prepare-pointers.sh scripts/fetch-web-data.sh tools/check-vendored-saver.sh
 
   host-link:
     name: Host link tests
