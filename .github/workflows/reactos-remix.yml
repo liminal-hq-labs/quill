@@ -63,6 +63,13 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: bash site/try-reactos/remix/publish-release.sh --check-only --dir "$RUNNER_TEMP/none" --tag "$TAG" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA"
 
+      # The Windows 95 programs link with lld-link (the llvm and lld packages), which a hosted runner does not have.
+      - name: Install the linker
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends llvm lld
+          command -v lld-link
+
       - name: Install the pinned Rust toolchain
         run: rustup toolchain install --profile minimal
 
