@@ -83,6 +83,10 @@ jobs:
       - name: Check the vendored host link
         run: bash tools/check-v86-host-link.sh
 
+      # The vendored Ghostwriter screen saver (the remix's AGQUILL.SCR) is what SHA256SUMS and its provenance say.
+      - name: Check the vendored saver
+        run: bash tools/check-vendored-saver.sh
+
   ids:
     name: Decision ids
     runs-on: ubuntu-24.04

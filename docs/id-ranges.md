@@ -165,6 +165,7 @@ Status: **reserved** (no rows in `decisions.md` yet), **in use** (some rows are 
 | SITE-142 | WP-HOSTLINK-TIME (the visitor's own time in the PC) | in use | [id-ranges.toml](id-ranges.toml) |
 | SITE-143 | WP-HOSTLINK-TIME-ASK (the PC asks the page for the time) | in use | [id-ranges.toml](id-ranges.toml) |
 | SITE-144 to SITE-145 | WP-REL-5 builder | reserved | [id-ranges.toml](id-ranges.toml) |
+| SITE-146 to SITE-159 | WP-QL launch (alpha 1 pages) | reserved | [id-ranges.toml](id-ranges.toml) |
 
 ## CI
 

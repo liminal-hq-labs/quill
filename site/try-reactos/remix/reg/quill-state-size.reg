@@ -1,0 +1,47 @@
+Windows Registry Editor Version 5.00
+
+; Less in the saved machine state, which a visitor downloads: services nothing on the page uses stay off. The measured effect of each is in
+; docs/quill.md, "State size". Nothing here changes what the page shows except the quick launch bar, which the target does not have.
+;
+; (c) Copyright 2026 Liminal HQ, Scott Morris
+; SPDX-License-Identifier: Apache-2.0 OR MIT
+
+; the computer browser
+[HKEY_LOCAL_MACHINE\SYSTEM\CurrentControlSet\Services\Browser]
+"Start"=dword:00000004
+
+; the task scheduler
+[HKEY_LOCAL_MACHINE\SYSTEM\CurrentControlSet\Services\Schedule]
+"Start"=dword:00000004
+
+; secondary logon (Run as)
+[HKEY_LOCAL_MACHINE\SYSTEM\CurrentControlSet\Services\Seclogon]
+"Start"=dword:00000004
+
+; the print spooler
+[HKEY_LOCAL_MACHINE\SYSTEM\CurrentControlSet\Services\Spooler]
+"Start"=dword:00000004
+
+; the wireless service
+[HKEY_LOCAL_MACHINE\SYSTEM\CurrentControlSet\Services\WlanSvc]
+"Start"=dword:00000004
+
+; the file server
+[HKEY_LOCAL_MACHINE\SYSTEM\CurrentControlSet\Services\lanmanserver]
+"Start"=dword:00000004
+
+; the file client
+[HKEY_LOCAL_MACHINE\SYSTEM\CurrentControlSet\Services\lanmanworkstation]
+"Start"=dword:00000004
+
+; WMI
+[HKEY_LOCAL_MACHINE\SYSTEM\CurrentControlSet\Services\winmgmt]
+"Start"=dword:00000004
+
+; automatic updates
+[HKEY_LOCAL_MACHINE\SYSTEM\CurrentControlSet\Services\wuauserv]
+"Start"=dword:00000004
+
+; No quick launch bar: the target has none.
+[HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced]
+"ShowQuickLaunch"=dword:00000000
