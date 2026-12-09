@@ -1,0 +1,188 @@
+<!doctype html>
+<!--
+	The licences and sources for what the Quill on ReactOS page runs: ReactOS, Afterglow for ReactOS, v86, Quill and the remix's own changes. Static, relative URLs only. The fork's tag and commit named here are held to base.pin by guest/test_licences_page.py.
+
+	(c) Copyright 2026 Liminal HQ, Scott Morris
+	SPDX-License-Identifier: Apache-2.0 OR MIT
+-->
+<html lang="en-CA">
+	<head>
+		<meta charset="utf-8">
+		<meta name="viewport" content="width=device-width, initial-scale=1">
+		<title>Licences and sources for Quill on ReactOS</title>
+		<meta name="robots" content="noindex">
+		<meta name="description" content="The licence of each part of the Quill on ReactOS page, where its source is, how the image it boots is made, and how to ask for the source.">
+		<meta name="color-scheme" content="light dark">
+		<meta name="theme-color" content="#fffaf0" media="(prefers-color-scheme: light)">
+		<meta name="theme-color" content="#070d24" media="(prefers-color-scheme: dark)">
+		<link rel="canonical" href="http://labs.liminalhq.ca/quill/try-reactos/licences.html">
+		<link rel="icon" href="../favicon.ico" sizes="16x16 32x32 48x48">
+		<link rel="icon" href="../img/quill-small.svg" type="image/svg+xml">
+		<link rel="apple-touch-icon" href="../img/quill-256.png">
+		<link rel="stylesheet" href="../css/site.css">
+		<link rel="stylesheet" href="../css/try.css">
+		<script>
+			// Apply a remembered theme before the first paint, so the page does not flash the other one.
+			try {
+				var t = localStorage.getItem("quill-theme");
+				if (t === "light" || t === "dark") document.documentElement.setAttribute("data-theme", t);
+			} catch (e) {}
+		</script>
+		<script src="../js/site.js" defer></script>
+		<script src="licences.js" defer></script>
+	</head>
+	<body>
+		<a class="skip-link" href="#main">Skip to the content</a>
+
+		<header class="site-header">
+			<div class="wrap">
+				<a class="brand" href="../">
+					<img src="../img/quill-small.svg" alt="" width="28" height="28">
+					<span>Quill</span>
+				</a>
+				<nav class="site-nav" aria-label="Pages">
+					<ul>
+						<li><a href="../">Home</a></li>
+						<li><a href="../#screenshots">Screenshots</a></li>
+						<li><a href="../#platforms">Where it runs</a></li>
+						<li><a href="../try/">Try it</a></li>
+					</ul>
+				</nav>
+				<details class="mobile-nav" data-mobile-nav>
+					<summary>Pages</summary>
+					<nav aria-label="Pages">
+						<ul>
+							<li><a href="../">Home</a></li>
+							<li><a href="../#screenshots">Screenshots</a></li>
+							<li><a href="../#platforms">Where it runs</a></li>
+							<li><a href="../try/">Try it</a></li>
+						</ul>
+					</nav>
+				</details>
+				<button class="theme-toggle" type="button" data-theme-toggle hidden>
+					<span data-icon-moon><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="currentColor" d="M20 15.3A8.5 8.5 0 0 1 8.7 4a8.5 8.5 0 1 0 11.3 11.3Z"/></svg></span>
+					<span data-icon-sun hidden><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="4.5" fill="currentColor"/><path stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M12 1.5v3M12 19.5v3M1.5 12h3M19.5 12h3M4.6 4.6l2.1 2.1M17.3 17.3l2.1 2.1M4.6 19.4l2.1-2.1M17.3 6.7l2.1-2.1"/></svg></span>
+					<span data-theme-label>Dark</span>
+				</button>
+			</div>
+		</header>
+
+		<main id="main">
+			<section class="section try-intro" aria-labelledby="title">
+				<div class="wrap">
+					<p class="breadcrumb"><a href="./">&larr; Back to Quill on ReactOS</a></p>
+					<h1 id="title">Licences and sources</h1>
+					<p class="lede">The Quill on ReactOS page runs an unofficial build of ReactOS&trade; 0.4.16, made by Liminal HQ Labs through Afterglow for ReactOS 0.1.0 alpha 1, inside the v86 emulator. Each piece keeps its own licence, and the source of each is public.</p>
+					<p><strong>Pre-release and experimental.</strong> It has been tried only in virtual machines and in this emulator. It is not made, endorsed or supported by the ReactOS Project, and it is not for installing on a real computer.</p>
+				</div>
+			</section>
+
+			<section class="section section--band" aria-labelledby="parts-title">
+				<div class="wrap">
+					<h2 id="parts-title">What is on the page and in the image</h2>
+					<table class="licence-table">
+						<thead>
+							<tr><th scope="col">Part</th><th scope="col">Licence</th><th scope="col">Source</th></tr>
+						</thead>
+						<tbody>
+							<tr>
+								<th scope="row">ReactOS 0.4.16</th>
+								<td>GNU General Public Licence, version 2 or later, with the Lesser General Public Licence (version 2.1 or later) for the DLLs derived from Wine and other free licences for bundled parts; each is listed in <code>THIRD-PARTY.txt</code> in the image's <code>LICENSES</code> folder.</td>
+								<td><a href="https://github.com/reactos/reactos/tree/0.4.16-release">github.com/reactos/reactos</a>, tag <code>0.4.16-release</code></td>
+							</tr>
+							<tr>
+								<th scope="row">Afterglow for ReactOS 0.1.0 alpha 1, the build of ReactOS the image is made from: <code>afterglow-0.1.0-alpha.1-i386.iso</code>, fork commit <code data-fork-commit>7525c2f428d2d0e009a1f59771522c667f47695f</code>, tag <code data-fork-tag>v0.1.0-alpha.1</code></th>
+								<td>GNU General Public Licence, version 2 or later, for ReactOS and the fork's changes to it; Apache-2.0 OR MIT for the fork's own additions.</td>
+								<td><a href="https://github.com/liminal-hq-labs/afterglow-for-reactos/tree/v0.1.0-alpha.1">github.com/liminal-hq-labs/afterglow-for-reactos</a> at that tag: the complete source of the disc, its build scripts and its pinned toolchain. <a href="https://github.com/liminal-hq-labs/afterglow-for-reactos/releases/tag/v0.1.0-alpha.1">The release</a> holds the disc.</td>
+							</tr>
+							<tr>
+								<th scope="row">WineVDM (<code>otvdm</code>), which runs the Windows 3.x build of Quill, exactly as the disc ships it</th>
+								<td>GNU General Public Licence, version 2.</td>
+								<td><a href="https://github.com/otya128/winevdm">github.com/otya128/winevdm</a></td>
+							</tr>
+							<tr>
+								<th scope="row">The Afterglow look: the theme and its art, the screen savers, the welcome tour (Porchlight) and Afterfetch</th>
+								<td>Apache-2.0 OR MIT, at your option. They contain no ReactOS code.</td>
+								<td><a href="https://github.com/liminal-hq/afterglow-themes">afterglow-themes</a>, <a href="https://github.com/liminal-hq-labs/afterglow-savers">afterglow-savers</a>, <a href="https://github.com/liminal-hq-labs/afterglow-porchlight">afterglow-porchlight</a>, <a href="https://github.com/liminal-hq-labs/afterfetch">afterfetch</a>; the commit of each is in <code>SOURCE.txt</code> in the data release</td>
+							</tr>
+							<tr>
+								<th scope="row">Quill Ghostwriter, the sixth screen saver (<code>AGQUILL.SCR</code>)</th>
+								<td>Apache-2.0 OR MIT, at your option.</td>
+								<td><a href="https://github.com/liminal-hq-labs/afterglow-savers/tree/d99859406032da2dc36dc0b24d5e9fa29986e01f">afterglow-savers</a> at commit <code>d998594</code>; <a href="https://github.com/liminal-hq-labs/quill/blob/main/site/try-reactos/vendor/afterglow-savers/PROVENANCE.md">where Quill's copy came from</a></td>
+							</tr>
+							<tr>
+								<th scope="row">Quill, its Windows 3.x and Windows 95 builds, the demo letter and this page</th>
+								<td>Apache-2.0 OR MIT, at your option.</td>
+								<td><a href="https://github.com/liminal-hq-labs/quill">github.com/liminal-hq-labs/quill</a></td>
+							</tr>
+							<tr>
+								<th scope="row">The host link: the helper in the image and its page module</th>
+								<td>Apache-2.0 OR MIT, at your option.</td>
+								<td><a href="https://github.com/liminal-hq-labs/v86-host-link">github.com/liminal-hq-labs/v86-host-link</a></td>
+							</tr>
+							<tr>
+								<th scope="row">v86 0.5.473, the emulator (<code>libv86.mjs</code>, <code>v86.wasm</code>), with the zstd and SoftFloat code inside its WebAssembly</th>
+								<td>BSD-2-Clause for v86; zstd is BSD-3-Clause or GPL-2.0 at its users' option, and SoftFloat is BSD-3-Clause. Served unmodified from this site.</td>
+								<td><a href="https://github.com/copy/v86">github.com/copy/v86</a>, commit <code>315b2b0</code>; <a href="https://github.com/liminal-hq-labs/quill/blob/main/site/try-reactos/v86/PROVENANCE.md">where Quill's copy came from</a></td>
+							</tr>
+							<tr>
+								<th scope="row">SeaBIOS and SeaVGABIOS 1.16.2, the emulated PC's BIOS (<code>seabios.bin</code>, <code>vgabios.bin</code>)</th>
+								<td>GNU Lesser General Public Licence, version 3. Served unmodified from this site.</td>
+								<td><a href="https://git.seabios.org/seabios.git">git.seabios.org/seabios.git</a>, tag <code>rel-1.16.2</code>, built as the v86 repository's <code>bios/fetch-and-build-seabios.sh</code> says</td>
+							</tr>
+							<tr>
+								<th scope="row">The remix's own changes: what was trimmed, set and added to the disc to make the image</th>
+								<td>Apache-2.0 OR MIT, at your option. <code>REMIX-CHANGES.txt</code> in the image and in the data release lists every change.</td>
+								<td><a href="https://github.com/liminal-hq-labs/quill/tree/main/site/try-reactos/remix">site/try-reactos/remix</a>, the recipe, and <a href="https://github.com/liminal-hq-labs/remix-builder">remix-builder</a>, the tool that applies it</td>
+							</tr>
+						</tbody>
+					</table>
+					<p>The image is not a download of the fork's disc: it is that disc installed in an emulator, with a smaller set of files, Quill added, and a saved desktop to start from. The page reads it as 8 MiB parts over the network and restores the saved desktop. Nothing is fetched from anywhere but this site.</p>
+				</div>
+			</section>
+
+			<section class="section" aria-labelledby="build-title">
+				<div class="wrap">
+					<h2 id="build-title">This build</h2>
+					<p data-build-none>The details of the build the page is serving appear here once the page has its data. Until then the fixed facts above, the fork's tag and commit, are all that is stated.</p>
+					<ul data-build-list hidden></ul>
+				</div>
+			</section>
+
+			<section class="section section--band" aria-labelledby="offer-title">
+				<div class="wrap">
+					<h2 id="offer-title">Corresponding source and the written offer</h2>
+					<p>The complete corresponding source for the ReactOS parts of the image is the fork repository above, at tag <code>v0.1.0-alpha.1</code>, which is ReactOS 0.4.16 (tag <code>0.4.16-release</code>) plus Liminal HQ's changes. The data release this page is built from carries <code>SOURCE.txt</code>, which names every source and its commit, <code>CREDITS.txt</code> and <code>LICENSES</code>.</p>
+					<p>If you cannot get the source from the addresses above, Liminal HQ Labs will give you a copy of the corresponding source for each program in the image that is under the GNU General Public Licence or the GNU Lesser General Public Licence. <a href="https://github.com/liminal-hq-labs/quill/issues">Ask in Quill's issue tracker</a> and say which build you were served (the section above). The offer is valid for at least three years from the date you were served the image, and any charge will be no more than the cost of physically providing the copy.</p>
+				</div>
+			</section>
+
+			<section class="section" aria-labelledby="marks-title">
+				<div class="wrap">
+					<h2 id="marks-title">Trademarks and who makes this</h2>
+					<p>ReactOS&trade; is a trademark of the ReactOS Project. This is an unofficial build by Liminal HQ Labs, based on ReactOS 0.4.16 through Afterglow for ReactOS 0.1.0 alpha 1. It is not made, endorsed or supported by the ReactOS Project, and a problem with it is Liminal HQ Labs' to hear about, not theirs. Windows is a trademark of Microsoft; Quill is not affiliated with Microsoft. v86, SeaBIOS and WineVDM belong to their authors.</p>
+					<p><a class="button button--alt" href="./">Back to Quill on ReactOS</a></p>
+				</div>
+			</section>
+		</main>
+
+		<footer class="site-footer">
+			<div class="wrap">
+				<a class="brand" href="../">
+					<img src="../img/quill-small.svg" alt="" width="28" height="28">
+					<span>Quill</span>
+				</a>
+				<div>
+					<ul aria-label="Project links">
+						<li><a href="https://github.com/liminal-hq-labs/quill">Repository</a></li>
+						<li><a href="https://github.com/liminal-hq-labs">Liminal HQ Labs</a></li>
+						<li>Licence: <a href="https://github.com/liminal-hq-labs/quill/blob/main/LICENSE-APACHE">Apache-2.0</a> or <a href="https://github.com/liminal-hq-labs/quill/blob/main/LICENSE-MIT">MIT</a></li>
+					</ul>
+					<p>Quill is a Liminal HQ Labs experiment, licensed under Apache-2.0 OR MIT, at your option.</p>
+					<p>This page runs <a href="https://reactos.org/">ReactOS</a> (through <a href="https://github.com/liminal-hq-labs/afterglow-for-reactos">Afterglow for ReactOS</a>) in <a href="https://github.com/copy/v86">v86</a>, an x86 emulator in WebAssembly, each under its own licence, listed above.</p>
+					<p>© 2026 Liminal HQ, Scott Morris. ReactOS is a trademark of the ReactOS Project and Windows of Microsoft; Quill is not affiliated with either.</p>
+				</div>
+			</div>
+		</footer>
+	</body>
+</html>
