@@ -11,6 +11,14 @@
 	padding-bottom: 2rem;
 }
 
+/* What this is and is not, under the lede: the unofficial, pre-release statement. */
+.try-intro .lede-note {
+	max-width: var(--measure);
+	margin: 0.5rem 0 0;
+	color: var(--text-muted);
+	font-size: 0.9rem;
+}
+
 /* The screen. v86 draws into .screen; the stage sizes it and the cover sits over it. */
 .stage--reactos .screen {
 	position: absolute;
