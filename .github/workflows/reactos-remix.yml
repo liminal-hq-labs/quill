@@ -63,15 +63,17 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: bash site/try-reactos/remix/publish-release.sh --check-only --dir "$RUNNER_TEMP/none" --tag "$TAG" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA"
 
-      # The Windows 95 programs link with lld-link (the llvm and lld packages), which a hosted runner does not have.
-      - name: Install the linker
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends llvm lld
-          command -v lld-link
-
       - name: Install the pinned Rust toolchain
         run: rustup toolchain install --profile minimal
+
+      # The Windows 95 programs link with lld-link. The runner has none, and the packaged lld 18 cannot read the `EXPORTAS` entries rustc writes for a 32-bit module's
+      # exports (W9X-130), so the toolchain's own rust-lld, which takes the `lld-link` flavour from its name, stands in (disks.yml does the same).
+      - name: Provide lld-link
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends llvm
+          sudo ln -sf "$(rustc --print sysroot)/lib/rustlib/x86_64-unknown-linux-gnu/bin/rust-lld" /usr/local/bin/lld-link
+          lld-link --version
 
       - name: Build QUILL32.EXE, QUILLPIC.DLL, QUILLPDF.DLL, QUILL.EXE and HOSTLINK.EXE
         env:
