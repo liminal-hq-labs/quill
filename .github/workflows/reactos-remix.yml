@@ -16,7 +16,7 @@
 #
 # The image job installs ReactOS in QEMU and then boots the saved state in a browser. A hosted runner offers /dev/kvm only when the host allows nested
 # virtualisation; without it QEMU emulates in software, which the 300-minute limit allows but is far slower. The job summary says which it was. A hosted runner has
-# about 14 GB free on / and far more on /mnt, so every large file goes to /mnt.
+# about 14 GB free on / and far more on /mnt, so every large file goes to /mnt, on short paths.
 name: ReactOS remix
 
 on:
@@ -39,9 +39,10 @@ defaults:
     shell: bash
 
 env:
-  WORK: /mnt/reactos-remix/work
-  DIST: /mnt/reactos-remix/dist
-  RELEASE: /mnt/reactos-remix/release
+  # Short paths: QEMU's control socket lives under the work folder, and a long path fails with "UNIX socket path too long".
+  WORK: /mnt/qrx/w
+  DIST: /mnt/qrx/d
+  RELEASE: /mnt/qrx/r
   TAG: try-reactos-data-0.1.0-alpha.1
 
 jobs:
@@ -104,8 +105,8 @@ jobs:
 
       - name: Make room and show the disks
         run: |
-          sudo mkdir -p /mnt/reactos-remix
-          sudo chown "$USER" /mnt/reactos-remix
+          sudo mkdir -p /mnt/qrx
+          sudo chown "$USER" /mnt/qrx
           mkdir -p "$WORK/base" "$DIST" "$RELEASE"
           df -h / /mnt
 
@@ -178,11 +179,11 @@ jobs:
         id: win16
         continue-on-error: true
         env:
-          SCRATCH: /mnt/reactos-remix/win16-scratch
+          SCRATCH: /mnt/qrx/s
         run: |
-          images=("$WORK"/engine/images/*.img)
+          images=("$WORK"/e/images/*.img)
           if [ "${#images[@]}" -ne 1 ] || [ ! -f "${images[0]}" ]; then
-            echo "expected one kept disk under $WORK/engine/images, found: ${images[*]}" >&2
+            echo "expected one kept disk under $WORK/e/images, found: ${images[*]}" >&2
             exit 1
           fi
           bash site/try-reactos/qagrr/check-win16.sh "${images[0]}" "$DIST/win16-check"

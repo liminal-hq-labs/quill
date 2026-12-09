@@ -113,7 +113,8 @@ class Workflow(unittest.TestCase):
 			self.assertGreater(found, at, needle)
 			at = found
 		self.assertIn("timeout-minutes: 300", image)
-		self.assertIn("/mnt/reactos-remix", self.text)
+		self.assertIn("WORK: /mnt/qrx/w", self.text)
+		self.assertLess(len("/mnt/qrx/w/e/images"), 40)
 		self.assertIn("compression-level: 0", image)
 		self.assertIn("retention-days: 7", image)
 		self.assertIn("key: reactos-remix-base-${{ steps.disc.outputs.sum }}", image)
