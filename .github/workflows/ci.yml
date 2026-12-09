@@ -273,8 +273,13 @@ jobs:
       - name: Test the data pack
         run: python3 -I -m unittest discover -s site/try-reactos/guest -p 'test_pack_web.py'
 
+      # The base disc is held to its size and SHA-256 and kept by its sum; the build's dry run lists every step; a full run with a stand-in Remix Builder fills the folder and passes
+      # the fork commit, the notices folder and both commits.
+      - name: Test the remix build
+        run: python3 -I -m unittest discover -s site/try-reactos/guest -p 'test_remix_build.py'
+
       - name: Check the guest scripts
-        run: shellcheck -S warning site/try-reactos/guest/fetch-afterglow.sh site/try-reactos/guest/prepare-afterglow.sh site/try-reactos/guest/prepare-pointers.sh scripts/fetch-web-data.sh tools/check-vendored-saver.sh site/try-reactos/remix/pack-web.sh scripts/preview-try.sh
+        run: shellcheck -S warning site/try-reactos/guest/fetch-afterglow.sh site/try-reactos/guest/prepare-afterglow.sh site/try-reactos/guest/prepare-pointers.sh scripts/fetch-web-data.sh tools/check-vendored-saver.sh site/try-reactos/remix/pack-web.sh site/try-reactos/remix/fetch-base.sh site/try-reactos/remix/build-with-remix.sh scripts/preview-try.sh
 
   host-link:
     name: Host link tests

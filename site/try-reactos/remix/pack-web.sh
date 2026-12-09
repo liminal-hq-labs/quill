@@ -9,7 +9,7 @@
 #   --site DIR     the page's folder after tools/stage-web.py: web-manifest.json and data/ (default site/try-reactos)
 #   --notices DIR  the image's licence package, which the Remix Builder's build-v86.sh --notices copies out of its stage (quill-contract/2):
 #                  SOURCE.txt, CREDITS.txt, REMIX-CHANGES.txt, REMIX-README.txt, inventory.json and LICENSES/. Needs the Remix Builder change that adds
-#                  --notices; until it is pinned in remix-builder.pin, make the folder with `remix-engine remix-iso` as the launch plan's fallback says
+#                  --notices; build-with-remix.sh passes it as OUT/notices
 #   --out DIR      where the release's files go: a folder that does not exist or is empty
 #   --tag TAG      the release's tag (default try-reactos-data-0.1.0-alpha.1), used for the address in the pin line
 #   --repo OWNER/NAME  the release's repository (default liminal-hq-labs/quill)
