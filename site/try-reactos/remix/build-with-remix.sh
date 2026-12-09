@@ -13,9 +13,10 @@
 #   --allow-stale-quill  accept a --quill-dir whose programs are older than the last commit that touched the Win16, Win32, core or asset sources
 #   --out DIR        the outputs: parts/, build-manifest.json, image.json and notices/ (default WORK/dist); outside every git repository
 #   --iso FILE       use this disc instead of fetching the one base.pin names; it is held to the same SHA-256
-#   --keep-image     keep the installed raw disk as WORK/engine/images/<lock SHA-256>.img, for qagrr/check-win16.sh
+#   --keep-image     keep the installed raw disk as WORK/e/images/<lock SHA-256>.img, for qagrr/check-win16.sh
 #   --dry-run        check the pins and print every step with what it would run; fetch, build and write nothing
-# Hidden, for the tests: --remix DIR (the folder to fill; default this one), --remix-builder DIR (use this checkout and do not fetch), --base-pin FILE, --rb-pin FILE,
+# The folder is never written: the build copies it to WORK/remix (without files/, wallpapers/ and any lock), names the disc in the copy's [base] iso_path as `remix init`
+# does, makes its .remix/owned marker and fills it. Hidden, for the tests: --remix DIR (the folder to copy; default this one), --remix-builder DIR (use this checkout and do not fetch), --base-pin FILE, --rb-pin FILE,
 #   --afterglow-svg FILE (the wallpaper's SVG master instead of the pinned Afterglow source).
 # Environment:
 #   RB_REPO        where to fetch the Remix Builder from (default https://github.com/liminal-hq-labs/remix-builder.git)
@@ -86,7 +87,8 @@ while [ "$#" -gt 0 ]; do
 	*) die "unknown argument: $1" ;;
 	esac
 done
-out="${out:-$work/dist}"
+work="$(realpath -m "$work")"
+out="$(realpath -m "${out:-$work/dist}")"
 case "$work" in "$repo"/*) die "--work must be outside the repository: $work" ;; esac
 case "$out" in "$repo"/*) die "--out must be outside the repository: $out" ;; esac
 [ "$build_quill" = 0 ] || [ -z "$quill_dir" ] || die "--build-quill and --quill-dir exclude each other"
@@ -133,16 +135,17 @@ if [ "$dry_run" = 1 ]; then
 	if [ -n "$rb_dir" ]; then step "would use the Remix Builder checkout $rb_dir"; else step "would fetch $rb_repo at $rb_commit into $rb_cache/$rb_commit"; fi
 	if [ "$build_quill" = 1 ]; then step "would build QUILL.EXE (win16/build.sh) and QUILL32.EXE, QUILLPIC.DLL and QUILLPDF.DLL (win9x/build.sh) into $work/quill-dir"; else step "would use the programs in ${quill_dir:-the --quill-dir folder}"; fi
 	step "would check the host-link helpers (tools/check-v86-host-link.sh) and AGQUILL.SCR (tools/check-vendored-saver.sh)"
-	step "would fill $remix/files/ (the programs, the helpers, the demo files, the icons, AGQUILL.SCR) and $remix/wallpapers/"
+	step "would copy $remix to $work/remix, name the disc in its [base] iso_path and fill its files/ (the programs, the helpers, the demo files, the icons, AGQUILL.SCR) and wallpapers/"
 	if [ -n "$svg" ]; then step "would make the wallpaper from $svg with quillify.py --dither 1"; else step "would fetch the pinned Afterglow source (fetch-afterglow.sh into $afterglow_cache) and make the wallpaper with quillify.py --dither 1"; fi
-	step "would make $remix/.remix/owned (the engine's marker; git-ignored)"
-	step "would run build-v86.sh --remix $remix --iso DISC --out $out --work $work/engine --fork-commit $fork_commit --notices $out/notices${keep[*]:+ ${keep[*]}} --extra quill_commit=$quill_commit --extra remix_builder_commit=$rb_commit"
+	step "would make $work/remix/.remix/owned (the engine's marker)"
+	step "would run build-v86.sh --remix $work/remix --iso DISC --out $out --work $work/e --fork-commit $fork_commit --notices $out/notices${keep[*]:+ ${keep[*]}} --extra quill_commit=$quill_commit --extra remix_builder_commit=$rb_commit"
 	exit 0
 fi
 
 # The base disc.
 if [ -n "$iso" ]; then
 	[ -f "$iso" ] || die "$iso is not a file"
+	iso="$(realpath "$iso")"
 	[ "$(sha256sum "$iso" | cut -d' ' -f1)" = "$base_sha" ] || die "$iso is not the pinned disc ($base_sha)" 1
 else
 	step "the base disc"
@@ -192,8 +195,22 @@ bash "$repo/tools/check-v86-host-link.sh"
 bash "$repo/tools/check-vendored-saver.sh"
 [ "$(sha256sum "$saver_dir/AGQUILL.SCR" | cut -d' ' -f1)" = "$saver_sum" ] || die "AGQUILL.SCR is not the one SHA256SUMS names" 1
 
+step "copy $remix to $work/remix and name the disc"
+case "$iso" in *[\"\\]*) die "the disc's path has a quote or a backslash: $iso" ;; esac
+src="$remix"
+remix="$work/remix"
+rm -rf "$remix"
+mkdir -p "$remix"
+cp -R "$src/remix.toml" "$remix/"
+for sub in reg licences; do [ ! -d "$src/$sub" ] || cp -R "$src/$sub" "$remix/$sub"; done
+# `remix init` writes the disc's path under [base], and the engine stops with base.missing without it.
+grep -q '^\[base\]$' "$remix/remix.toml" || die "$src/remix.toml has no [base] table" 1
+sed -i "/^\[base\]\$/a iso_path = \"$iso\"" "$remix/remix.toml"
+# The engine writes remix.lock.json only into a folder that holds .remix/owned.
+mkdir -p "$remix/.remix"
+: >"$remix/.remix/owned"
+
 step "fill $remix"
-rm -rf "$remix/files" "$remix/wallpapers"
 files="$remix/files/Quill"
 mkdir -p "$files" "$remix/files/system32" "$remix/wallpapers"
 cp "$quill_dir/QUILL.EXE" "$quill_dir/QUILL32.EXE" "$quill_dir/QUILLPIC.DLL" "$quill_dir/QUILLPDF.DLL" "$files/"
@@ -219,14 +236,10 @@ fi
 step "the wallpaper from $svg"
 python3 -I "$try/guest/quillify.py" "$svg" "$remix/wallpapers/quill-afterglow.bmp" --dither 1
 
-# The engine writes remix.lock.json only into a folder that holds .remix/owned; the marker is git-ignored.
-mkdir -p "$remix/.remix"
-: >"$remix/.remix/owned"
-
 step "build-v86.sh at the Remix Builder $rb_commit"
-mkdir -p "$work/engine"
+mkdir -p "$work/e"
 bash "$rb_dir/scripts/build-v86.sh" \
-	--remix "$remix" --iso "$iso" --out "$out" --work "$work/engine" \
+	--remix "$remix" --iso "$iso" --out "$out" --work "$work/e" \
 	--fork-commit "$fork_commit" --notices "$out/notices" \
 	--extra "quill_commit=$quill_commit" --extra "remix_builder_commit=$rb_commit" "${keep[@]}"
 echo "== done: $out" >&2

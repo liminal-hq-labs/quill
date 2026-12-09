@@ -38,6 +38,11 @@ def read_pin(path):
 	return values
 
 
+def text(path):
+	with open(path, encoding="utf-8") as f:
+		return f.read()
+
+
 def blob(path):
 	with open(path, "rb") as f:
 		return f.read()
@@ -248,7 +253,13 @@ class Build(unittest.TestCase):
 		self.assertIn("--notices " + self.out + "/notices", args)
 		self.assertIn("--extra quill_commit=" + COMMIT_Q, args)
 		self.assertIn("--extra remix_builder_commit=" + COMMIT_B, args)
-		self.assertIn("--remix " + remix, args)
+		filled = os.path.join(self.work, "remix")
+		self.assertIn("--remix " + filled, args)
+		self.assertIn("--work " + self.work + "/e ", args)
+		self.assertIn('iso_path = "%s"' % disc, text(os.path.join(filled, "remix.toml")))
+		self.assertEqual(text(os.path.join(filled, "remix.toml")).replace('iso_path = "%s"\n' % disc, ""), text(os.path.join(remix, "remix.toml")))
+		self.assertEqual(os.listdir(remix), ["remix.toml"], "the folder the build copies is not written")
+		remix = filled
 		self.assertNotIn("--keep-image", args)
 		self.assertTrue(os.path.isfile(os.path.join(remix, ".remix", "owned")))
 		names = sorted(os.listdir(os.path.join(remix, "files", "Quill")))
@@ -259,7 +270,7 @@ class Build(unittest.TestCase):
 		self.assertEqual(blob(scr), blob(os.path.join(TRY, "vendor", "afterglow-savers", "AGQUILL.SCR")))
 		self.assertTrue(os.path.getsize(os.path.join(remix, "wallpapers", "quill-afterglow.bmp")) > 1000000)
 		# Every file remix.toml names under files/ and wallpapers/ is there.
-		toml = open(os.path.join(remix, "remix.toml"), encoding="utf-8").read()
+		toml = text(os.path.join(remix, "remix.toml"))
 		for source in re.findall(r'source = "((?:files|wallpapers)/[^"]+)"', toml):
 			self.assertTrue(os.path.isfile(os.path.join(remix, source)), source)
 
