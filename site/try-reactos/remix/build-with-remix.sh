@@ -5,7 +5,7 @@
 # (c) Copyright 2026 Liminal HQ, Scott Morris
 # SPDX-License-Identifier: Apache-2.0 OR MIT
 #
-# Usage: build-with-remix.sh [--work DIR] [--quill-dir DIR | --build-quill] [--allow-stale-quill] [--out DIR] [--iso FILE] [--dry-run]
+# Usage: build-with-remix.sh [--work DIR] [--quill-dir DIR | --build-quill] [--allow-stale-quill] [--out DIR] [--iso FILE] [--keep-image] [--dry-run]
 #   --work DIR       where the base disc, the Remix Builder's checkout, the Afterglow source and the engine's scratch go (default ~/.cache/quill-remix); never inside the repository
 #   --quill-dir DIR  folder with QUILL.EXE, QUILL32.EXE, QUILLPIC.DLL and QUILLPDF.DLL (the Quill builds); needed unless --dry-run or --build-quill. The link helper, its modules and
 #                    the tray icon are not built here: they come from site/try-reactos/vendor/v86-host-link/guest/, after tools/check-v86-host-link.sh has checked their hashes
@@ -13,6 +13,7 @@
 #   --allow-stale-quill  accept a --quill-dir whose programs are older than the last commit that touched the Win16, Win32, core or asset sources
 #   --out DIR        the outputs: parts/, build-manifest.json, image.json and notices/ (default WORK/dist); outside every git repository
 #   --iso FILE       use this disc instead of fetching the one base.pin names; it is held to the same SHA-256
+#   --keep-image     keep the installed raw disk as WORK/engine/images/<lock SHA-256>.img, for qagrr/check-win16.sh
 #   --dry-run        check the pins and print every step with what it would run; fetch, build and write nothing
 # Hidden, for the tests: --remix DIR (the folder to fill; default this one), --remix-builder DIR (use this checkout and do not fetch), --base-pin FILE, --rb-pin FILE,
 #   --afterglow-svg FILE (the wallpaper's SVG master instead of the pinned Afterglow source).
@@ -46,6 +47,7 @@ base_pin="$here/base.pin"
 rb_pin="$here/remix-builder.pin"
 svg=
 dry_run=0
+keep=()
 build_quill=0
 allow_stale=0
 while [ "$#" -gt 0 ]; do
@@ -56,6 +58,10 @@ while [ "$#" -gt 0 ]; do
 		;;
 	--build-quill)
 		build_quill=1
+		shift
+		;;
+	--keep-image)
+		keep=(--keep-image)
 		shift
 		;;
 	--allow-stale-quill)
@@ -130,7 +136,7 @@ if [ "$dry_run" = 1 ]; then
 	step "would fill $remix/files/ (the programs, the helpers, the demo files, the icons, AGQUILL.SCR) and $remix/wallpapers/"
 	if [ -n "$svg" ]; then step "would make the wallpaper from $svg with quillify.py --dither 1"; else step "would fetch the pinned Afterglow source (fetch-afterglow.sh into $afterglow_cache) and make the wallpaper with quillify.py --dither 1"; fi
 	step "would make $remix/.remix/owned (the engine's marker; git-ignored)"
-	step "would run build-v86.sh --remix $remix --iso DISC --out $out --work $work/engine --fork-commit $fork_commit --notices $out/notices --extra quill_commit=$quill_commit --extra remix_builder_commit=$rb_commit"
+	step "would run build-v86.sh --remix $remix --iso DISC --out $out --work $work/engine --fork-commit $fork_commit --notices $out/notices${keep[*]:+ ${keep[*]}} --extra quill_commit=$quill_commit --extra remix_builder_commit=$rb_commit"
 	exit 0
 fi
 
@@ -222,5 +228,5 @@ mkdir -p "$work/engine"
 bash "$rb_dir/scripts/build-v86.sh" \
 	--remix "$remix" --iso "$iso" --out "$out" --work "$work/engine" \
 	--fork-commit "$fork_commit" --notices "$out/notices" \
-	--extra "quill_commit=$quill_commit" --extra "remix_builder_commit=$rb_commit"
+	--extra "quill_commit=$quill_commit" --extra "remix_builder_commit=$rb_commit" "${keep[@]}"
 echo "== done: $out" >&2

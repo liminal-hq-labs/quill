@@ -180,6 +180,11 @@ class Build(unittest.TestCase):
 		self.assertFalse(os.path.exists(self.work))
 		self.assertFalse(os.path.exists(self.out))
 
+	def test_keep_image_is_passed_on(self):
+		r = self.build("--dry-run", "--keep-image")
+		self.assertEqual(r.returncode, 0, r.stderr)
+		self.assertIn("--keep-image --extra quill_commit=", r.stderr)
+
 	def test_a_remix_builder_pin_without_a_commit_is_refused(self):
 		pin = os.path.join(self.tmp, "rb.pin")
 		with open(pin, "w", encoding="utf-8") as f:
@@ -244,6 +249,7 @@ class Build(unittest.TestCase):
 		self.assertIn("--extra quill_commit=" + COMMIT_Q, args)
 		self.assertIn("--extra remix_builder_commit=" + COMMIT_B, args)
 		self.assertIn("--remix " + remix, args)
+		self.assertNotIn("--keep-image", args)
 		self.assertTrue(os.path.isfile(os.path.join(remix, ".remix", "owned")))
 		names = sorted(os.listdir(os.path.join(remix, "files", "Quill")))
 		self.assertEqual(names, sorted([
