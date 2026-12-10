@@ -112,10 +112,18 @@ try {
 	const before: number[] = await page.evaluate(sample);
 	await press([F7]);
 	const f7At = Date.now();
+	// WineVDM inside the emulator is slow to open the dialog (the first check reads the dictionary again), so the Windows 3.x build is polled for up to two minutes.
+	const f7Deadline = Date.now() + (build === "16" ? 120000 : 6000);
 	await sleep(build === "16" ? 15000 : 6000);
+	let share: number = await changedShare(page, before);
+	while (share < DIALOG_SHARE && Date.now() < f7Deadline) {
+		await sleep(2000);
+		share = await changedShare(page, before);
+	}
+	await sleep(1000);
 	const f7 = await grab(page);
 	if (f7) save(outDir, `quill${build}-f7.png`, f7.png);
-	const share: number = await changedShare(page, before);
+	share = await changedShare(page, before);
 	timings.f7ChangedShare = Math.round(share * 10000) / 10000;
 	if (share < DIALOG_SHARE) failures.push(`Quill ${build}: F7 changed only ${(share * 100).toFixed(2)}% of the screen, less than the Spelling dialog's ${(DIALOG_SHARE * 100).toFixed(1)}%: the dictionary was not found`);
 	void typedAt;
