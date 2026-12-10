@@ -1,0 +1,158 @@
+<!--
+	Quill's Windows 95 Setup side picture, master: the gilt Q with its nib over ink blue, the name in parchment pixels, a dark foot.
+
+	(c) Copyright 2026 Liminal HQ, Scott Morris
+	SPDX-License-Identifier: Apache-2.0 OR MIT
+
+	164 x 328, the size Setup's left panel is laid out for (installer/themes/quill-classic/theme.toml, [win32] side_image). The foot (below
+	y 270) stays dark and empty: Setup draws "Step N of M" over it in white. Palette is D70's (ink, parchment, amber). The emblem is the
+	app icon's ring and nib (assets/icon/quill.svg) without its tile. The name is drawn as pixel blocks, not text, so the master needs no font.
+	Render with installer/tools/render-side-art.sh.
+-->
+<svg xmlns="http://www.w3.org/2000/svg" width="164" height="328" viewBox="0 0 164 328" role="img" aria-label="Quill">
+	<title>Quill</title>
+	<defs>
+		<linearGradient id="ground" x1="0" y1="0" x2="0" y2="1">
+			<stop offset="0" stop-color="#1b3170"/>
+			<stop offset=".55" stop-color="#0f1c46"/>
+			<stop offset="1" stop-color="#070d24"/>
+		</linearGradient>
+		<linearGradient id="brand" x1="200" y1="860" x2="840" y2="170" gradientUnits="userSpaceOnUse">
+			<stop offset="0" stop-color="#b8893a"/>
+			<stop offset=".55" stop-color="#f0a830"/>
+			<stop offset="1" stop-color="#e9dcb0"/>
+		</linearGradient>
+		<linearGradient id="nib" x1="0" y1="1" x2="1" y2="0">
+			<stop offset="0" stop-color="#f0a830"/>
+			<stop offset=".6" stop-color="#f6dca0"/>
+			<stop offset="1" stop-color="#fff4d6"/>
+		</linearGradient>
+		<mask id="slit" maskUnits="userSpaceOnUse" x="-200" y="-520" width="400" height="540">
+			<path d="M0 0C-40 -110 -170 -250 -170 -360L-170 -460Q-170 -500 -130 -500L130 -500Q170 -500 170 -460L170 -360C170 -250 40 -110 0 0Z" fill="#ffffff"/>
+			<path d="M0 -10V-270" stroke="#000000" stroke-width="22" stroke-linecap="round"/>
+			<circle cx="0" cy="-310" r="44" fill="#000000"/>
+		</mask>
+		<path id="nib-shape" d="M0 0C-40 -110 -170 -250 -170 -360L-170 -460Q-170 -500 -130 -500L130 -500Q170 -500 170 -460L170 -360C170 -250 40 -110 0 0Z"/>
+	</defs>
+	<rect width="164" height="328" fill="url(#ground)"/>
+	<g transform="translate(80 92) scale(0.15) translate(-540 -540)">
+		<circle cx="470" cy="466" r="268" fill="none" stroke="url(#brand)" stroke-width="64"/>
+		<g transform="translate(850 846) rotate(-45) scale(0.78)">
+			<use href="#nib-shape" fill="none" stroke="#0a1230" stroke-width="64" stroke-linejoin="round"/>
+			<use href="#nib-shape" fill="url(#nib)" mask="url(#slit)"/>
+		</g>
+	</g>
+	<g fill="#050a1c" transform="translate(4 4)">
+		<rect x="22" y="170" width="8" height="8"/>
+		<rect x="30" y="170" width="8" height="8"/>
+		<rect x="38" y="170" width="8" height="8"/>
+		<rect x="14" y="178" width="8" height="8"/>
+		<rect x="46" y="178" width="8" height="8"/>
+		<rect x="14" y="186" width="8" height="8"/>
+		<rect x="46" y="186" width="8" height="8"/>
+		<rect x="14" y="194" width="8" height="8"/>
+		<rect x="46" y="194" width="8" height="8"/>
+		<rect x="14" y="202" width="8" height="8"/>
+		<rect x="30" y="202" width="8" height="8"/>
+		<rect x="46" y="202" width="8" height="8"/>
+		<rect x="14" y="210" width="8" height="8"/>
+		<rect x="38" y="210" width="8" height="8"/>
+		<rect x="46" y="210" width="8" height="8"/>
+		<rect x="22" y="218" width="8" height="8"/>
+		<rect x="30" y="218" width="8" height="8"/>
+		<rect x="38" y="218" width="8" height="8"/>
+		<rect x="46" y="218" width="8" height="8"/>
+		<rect x="62" y="186" width="8" height="8"/>
+		<rect x="94" y="186" width="8" height="8"/>
+		<rect x="62" y="194" width="8" height="8"/>
+		<rect x="94" y="194" width="8" height="8"/>
+		<rect x="62" y="202" width="8" height="8"/>
+		<rect x="94" y="202" width="8" height="8"/>
+		<rect x="62" y="210" width="8" height="8"/>
+		<rect x="86" y="210" width="8" height="8"/>
+		<rect x="94" y="210" width="8" height="8"/>
+		<rect x="70" y="218" width="8" height="8"/>
+		<rect x="78" y="218" width="8" height="8"/>
+		<rect x="94" y="218" width="8" height="8"/>
+		<rect x="110" y="170" width="8" height="8"/>
+		<rect x="110" y="186" width="8" height="8"/>
+		<rect x="110" y="194" width="8" height="8"/>
+		<rect x="110" y="202" width="8" height="8"/>
+		<rect x="110" y="210" width="8" height="8"/>
+		<rect x="110" y="218" width="8" height="8"/>
+		<rect x="126" y="170" width="8" height="8"/>
+		<rect x="126" y="178" width="8" height="8"/>
+		<rect x="126" y="186" width="8" height="8"/>
+		<rect x="126" y="194" width="8" height="8"/>
+		<rect x="126" y="202" width="8" height="8"/>
+		<rect x="126" y="210" width="8" height="8"/>
+		<rect x="126" y="218" width="8" height="8"/>
+		<rect x="142" y="170" width="8" height="8"/>
+		<rect x="142" y="178" width="8" height="8"/>
+		<rect x="142" y="186" width="8" height="8"/>
+		<rect x="142" y="194" width="8" height="8"/>
+		<rect x="142" y="202" width="8" height="8"/>
+		<rect x="142" y="210" width="8" height="8"/>
+		<rect x="142" y="218" width="8" height="8"/>
+	</g>
+	<g fill="#fff4d6">
+		<rect x="22" y="170" width="8" height="8"/>
+		<rect x="30" y="170" width="8" height="8"/>
+		<rect x="38" y="170" width="8" height="8"/>
+		<rect x="14" y="178" width="8" height="8"/>
+		<rect x="46" y="178" width="8" height="8"/>
+		<rect x="14" y="186" width="8" height="8"/>
+		<rect x="46" y="186" width="8" height="8"/>
+		<rect x="14" y="194" width="8" height="8"/>
+		<rect x="46" y="194" width="8" height="8"/>
+		<rect x="14" y="202" width="8" height="8"/>
+		<rect x="30" y="202" width="8" height="8"/>
+		<rect x="46" y="202" width="8" height="8"/>
+		<rect x="14" y="210" width="8" height="8"/>
+		<rect x="38" y="210" width="8" height="8"/>
+		<rect x="46" y="210" width="8" height="8"/>
+		<rect x="22" y="218" width="8" height="8"/>
+		<rect x="30" y="218" width="8" height="8"/>
+		<rect x="38" y="218" width="8" height="8"/>
+		<rect x="46" y="218" width="8" height="8"/>
+		<rect x="62" y="186" width="8" height="8"/>
+		<rect x="94" y="186" width="8" height="8"/>
+		<rect x="62" y="194" width="8" height="8"/>
+		<rect x="94" y="194" width="8" height="8"/>
+		<rect x="62" y="202" width="8" height="8"/>
+		<rect x="94" y="202" width="8" height="8"/>
+		<rect x="62" y="210" width="8" height="8"/>
+		<rect x="86" y="210" width="8" height="8"/>
+		<rect x="94" y="210" width="8" height="8"/>
+		<rect x="70" y="218" width="8" height="8"/>
+		<rect x="78" y="218" width="8" height="8"/>
+		<rect x="94" y="218" width="8" height="8"/>
+		<rect x="110" y="170" width="8" height="8"/>
+		<rect x="110" y="186" width="8" height="8"/>
+		<rect x="110" y="194" width="8" height="8"/>
+		<rect x="110" y="202" width="8" height="8"/>
+		<rect x="110" y="210" width="8" height="8"/>
+		<rect x="110" y="218" width="8" height="8"/>
+		<rect x="126" y="170" width="8" height="8"/>
+		<rect x="126" y="178" width="8" height="8"/>
+		<rect x="126" y="186" width="8" height="8"/>
+		<rect x="126" y="194" width="8" height="8"/>
+		<rect x="126" y="202" width="8" height="8"/>
+		<rect x="126" y="210" width="8" height="8"/>
+		<rect x="126" y="218" width="8" height="8"/>
+		<rect x="142" y="170" width="8" height="8"/>
+		<rect x="142" y="178" width="8" height="8"/>
+		<rect x="142" y="186" width="8" height="8"/>
+		<rect x="142" y="194" width="8" height="8"/>
+		<rect x="142" y="202" width="8" height="8"/>
+		<rect x="142" y="210" width="8" height="8"/>
+		<rect x="142" y="218" width="8" height="8"/>
+	</g>
+	<g fill="#f0a830">
+		<rect x="14" y="238" width="136" height="4"/>
+	</g>
+	<g fill="#4a5f9c">
+		<rect x="14" y="250" width="96" height="2"/>
+		<rect x="14" y="258" width="64" height="2"/>
+	</g>
+</svg>

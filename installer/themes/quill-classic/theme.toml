@@ -8,3 +8,6 @@ id        = "quill-classic"
 name      = "Quill classic"
 renderers = ["win16", "win32-classic"]
 fallback  = "plain"
+
+[win32]
+side_image = "side.bmp"
