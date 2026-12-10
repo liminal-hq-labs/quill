@@ -81,6 +81,7 @@ Status: **reserved** (no rows in `decisions.md` yet), **in use** (some rows are 
 | W16-121 | Zoom keys (WP-BAR-1K) | in use | [decisions.md](decisions.md) |
 | W16-122 | WP-REL-3 | in use | [id-ranges.toml](id-ranges.toml) |
 | W16-123 | WP-ED-8 page break | in use | [id-ranges.toml](id-ranges.toml) |
+| W16-124 | dictionary-beside-program | in use | [id-ranges.toml](id-ranges.toml) |
 
 ## W9X
 
