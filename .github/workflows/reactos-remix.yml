@@ -127,6 +127,7 @@ jobs:
           # quillify.py calls `magick`; the packaged ImageMagick 6 may only have `convert`, which takes the same arguments.
           command -v magick >/dev/null || sudo ln -s "$(command -v convert)" /usr/local/bin/magick
           magick -version | head -n 1
+          qemu-system-i386 --version | head -n 1
 
       # Hosted runners expose /dev/kvm to root only; this is the usual udev rule that opens it to everyone.
       - name: Enable KVM
@@ -240,8 +241,10 @@ jobs:
             ${{ env.DIST }}/state-serve.log
             ${{ env.DIST }}/check-serve.log
             ${{ env.WORK }}/e/vm/*/shots
-            ${{ env.WORK }}/e/vm/*/*/*.log
-            ${{ env.WORK }}/e/vm/*/*/*.txt
+            ${{ env.WORK }}/e/vm/*/machines/*/vm.*
+            ${{ env.WORK }}/e/vm/*/machines/*/serial.txt
+            ${{ env.WORK }}/e/vm/*/coldboot/vm.*
+            ${{ env.WORK }}/e/vm/*/coldboot/serial.txt
           retention-days: 7
           if-no-files-found: ignore
 
