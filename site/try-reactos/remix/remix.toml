@@ -73,6 +73,11 @@ icon_size = 32
 hide_icons = true
 remove_links = ["Afterglow Read Me", "Command Prompt", "Install ReactOS"]
 
+# The stock Start menu and Quick Launch entries a visitor has no use for: Gecko is trimmed, so Wine Internet Explorer opens a blank window, and the Applications Manager
+# downloads from the internet. Welcome to Afterglow and WineVDM stay. Quick Launch spells the Applications Manager's name shorter.
+[startmenu]
+remove_links = ["ReactOS Applications Manager", "Applications Manager", "Wine Internet Explorer"]
+
 [mouse]
 linear = true
 
