@@ -1,12 +1,11 @@
 # The Remix Builder commit that builds the remix (liminal-hq-labs/remix-builder). The first line that is not a comment is the tag, `none` until the
 # repository has one; the second is the full 40-digit commit. build-with-remix.sh fetches that commit and runs its scripts/build-v86.sh.
 #
-# This is the head of remix-builder pull request 41, which adds `startmenu.remove_links` (RMX-382) on top of main at the merge of pull request 39 (the test boot's AC'97 card
-# on QEMU's `none` audio backend, RMX-381). The remix uses it to take the Applications Manager and Wine Internet Explorer out of the Start menu. Once it is merged
-# the pin moves to its merge commit on main.
+# This is the merge of pull request 41 on main (b2de4bf), which adds `startmenu.remove_links` (RMX-382) on top of the merge of pull request 39 (the test boot's AC'97 card
+# on QEMU's `none` audio backend, RMX-381). The remix uses it to take the Applications Manager and Wine Internet Explorer out of the Start menu.
 #
 # (c) Copyright 2026 Liminal HQ, Scott Morris
 # SPDX-License-Identifier: Apache-2.0 OR MIT
 
 none
-e1665a327135ca50fc8024d7db83ddfd8cea1d24
+b2de4bf13c17d2bda54d764248122c5c564bd69e
