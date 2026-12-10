@@ -40,41 +40,71 @@ const quiet = async (secs: number) => {
 		}
 	}
 };
-try {
-	await s.page.goto(pageUrl(run, params));
-	await s.page.click("[data-start]");
+// The desktop, then Quill with the demo letter: opened by the image itself, or with --manual from the Run box.
+async function showQuill() {
 	while (!(await ev<boolean>("window.__m.taskbarScore() > 0.3"))) await sleep(500);
 	await quiet(8);
 	await sleep(15000); // let the shell's start-up work finish
-	const exe = opt("exe", "D:\\QUILL32.EXE D:\\DEMO.QLD");
 	if (!args.includes("--manual")) {
 		const whiteExpr = "(() => { const c = window.tryReactos.canvas(); if (!c || !c.width) return false; const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let n = 0; for (let i = 0; i < d.length; i += 16) if (d[i] > 250 && d[i+1] > 250 && d[i+2] > 250) n++; return n / (d.length / 16) > 0.3; })()";
 		while (!(await ev<boolean>(whiteExpr))) await sleep(500);
 		await sleep(5000);
 		await quiet(10);
 	} else {
+		await runBox(opt("exe", "D:\\QUILL32.EXE D:\\DEMO.QLD"));
+		await sleep(15000);
+		await quiet(10);
+	}
+}
+
+// The disk was installed on QEMU's hardware, and v86's is different (other PCI ids and subsystems), so this cold boot is the first that sees
+// v86's AC'97 card: plug and play installs its driver 30 to 60 s after the desktop, when every program in the session (the host link helper, the
+// shell, Quill) has already asked winmm for its devices and been told there are none. They never ask again, so a desktop saved now restores
+// with "No sound card" in the PC however long it runs. Wait for the guest's own driver to start the card (it turns variable rate audio on,
+// register 0x2A bit 0), let the install write its settings, then restart the guest: the second boot finds the card installed and every program
+// starts with it. The restart's registry and driver writes stay in the emulator's disk, which the saved state carries.
+async function restartForTheCard() {
+	const driverStarted = "(() => { const h = window.tryReactos.soundHandle; return Boolean(h) && (h.getAc97State().nam[0x2a >> 1] & 1) === 1; })()";
+	const since = Date.now();
+	while (!(await ev<boolean>(driverStarted))) {
+		if (Date.now() - since > 300000) throw new Error("the guest's driver did not start the sound card within 5 minutes of the desktop");
+		await sleep(1000);
+	}
+	console.log("the guest's driver started the card", Math.round((Date.now() - since) / 1000), "s after Quill showed");
+	await sleep(20000); // the rest of the install: the class settings, winmm's driver entry
+	await quiet(10);
+	await runBox("shutdown -r -t 0");
+	const down = Date.now();
+	while (await ev<boolean>("window.__m.taskbarScore() > 0.3")) {
+		if (Date.now() - down > 180000) throw new Error("the guest did not restart within 3 minutes");
+		await sleep(500);
+	}
+	console.log("the guest is restarting");
+}
+
+async function runBox(text: string) {
 	await s.page.evaluate((c) => { const i = window.tryReactos.input; i.key(c[0]); i.key(c[1]); i.key(c[1].map((v: number) => v | 0x80)); i.key(c[0].map((v: number) => v | 0x80)); }, [KEY.win, KEY.r]);
 	await sleep(2500);
-	for (const ch of exe) {
+	for (const ch of text) {
 		await s.page.evaluate((x) => window.tryReactos.input.text(x), ch);
 		await sleep(120);
 	}
 	await sleep(800);
 	await sendKey(KEY.enter);
-	await sleep(15000);
-	await quiet(10);
-	}
+}
+
+try {
+	await s.page.goto(pageUrl(run, params));
+	await s.page.click("[data-start]");
+	await showQuill();
+	await restartForTheCard();
+	await showQuill();
+	const guest = await ev<{ out: number; outname?: string } | null>("window.tryReactos.kitLink?.state()?.pc?.devices ?? null");
+	if (!guest || !(guest.out > 0)) throw new Error("the guest has no sound card after the restart (" + JSON.stringify(guest) + "): a state saved now would say No sound card");
+	console.log("the guest's sound card:", JSON.stringify(guest));
 	if (args.includes("--zero")) {
 		// Touch and release every free page (C:\ReactOS\MEMFILL.EXE), so stale data in free RAM becomes zeros and the state compresses.
-		const kc = [KEY.win, KEY.r];
-		await s.page.evaluate((c) => { const i = window.tryReactos.input; i.key(c[0]); i.key(c[1]); i.key(c[1].map((v: number) => v | 0x80)); i.key(c[0].map((v: number) => v | 0x80)); }, kc);
-		await sleep(2500);
-		for (const ch of "C:\\ReactOS\\MEMFILL.EXE") {
-			await s.page.evaluate((x) => window.tryReactos.input.text(x), ch);
-			await sleep(120);
-		}
-		await sleep(800);
-		await sendKey(KEY.enter);
+		await runBox("C:\\ReactOS\\MEMFILL.EXE");
 		await sleep(20000);
 		await quiet(10);
 	}
