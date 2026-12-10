@@ -2,6 +2,7 @@
 #
 # This folder is the definition; the Remix Builder (pinned in remix-builder.pin) turns it into the image. The disc is the Afterglow for ReactOS 0.1.0
 # alpha 1 release (base.pin). build-with-remix.sh fills files/ and wallpapers/ from Quill's own build before each build; both are git-ignored.
+# Quill's dictionary, EN_CA.DIC, goes in the Quill folder beside the programs (both look for it there), and QUILL.INI turns Check Spelling as You Type on in both.
 # It began as the quill-tryme pattern at the pinned Remix Builder commit, with only [base] and the contact added.
 #
 # (c) Copyright 2026 Liminal HQ, Scott Morris
@@ -20,6 +21,8 @@ files = [
 	{ source = "files/Quill/DEMO16.QLD", destination = "C:\\Quill\\DEMO16.QLD", component = "quill" },
 	{ source = "files/Quill/DEMO16.RTF", destination = "C:\\Quill\\DEMO16.RTF", component = "quill" },
 	{ source = "files/Quill/QUILL.HLP", destination = "C:\\Quill\\QUILL.HLP", component = "quill" },
+	{ source = "files/Quill/EN_CA.DIC", destination = "C:\\Quill\\EN_CA.DIC", component = "scowl" },
+	{ source = "files/Quill/QUILL.INI", destination = "C:\\Quill\\QUILL.INI", component = "quill" },
 	{ source = "files/Quill/HOSTLINK.EXE", destination = "C:\\Quill\\HOSTLINK.EXE", component = "v86-host-link" },
 	{ source = "files/Quill/HLAUDIO.DLL", destination = "C:\\Quill\\HLAUDIO.DLL", component = "v86-host-link" },
 	{ source = "files/Quill/HLSYS.DLL", destination = "C:\\Quill\\HLSYS.DLL", component = "v86-host-link" },
@@ -101,6 +104,15 @@ licence = "Apache-2.0 OR MIT"
 copyright = "Liminal HQ"
 licence_files = ["licences/quill/LICENSE-APACHE", "licences/quill/LICENSE-MIT"]
 source = "https://github.com/liminal-hq-labs/quill"
+
+[[components]]
+id = "scowl"
+name = "SCOWL word lists, as Quill's Canadian English dictionary (EN_CA.DIC)"
+licence = "SCOWL's own permissive licence: any use, copying, modification and distribution, provided its copyright and permission notices appear in all copies"
+copyright = "2000 to 2018 Kevin Atkinson and others"
+licence_files = ["licences/scowl/COPYRIGHT"]
+source = "https://github.com/liminal-hq-labs/quill/tree/main/dict"
+source_note = "SCOWL 2020.12.07 (wordlist.aspell.net), the final lists at size 50; EN_CA.DIC is built from them by Quill's quill-dict and carries the notice inside itself"
 
 [[components]]
 id = "v86-host-link"

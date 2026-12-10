@@ -75,13 +75,16 @@ jobs:
           sudo ln -sf "$(rustc --print sysroot)/lib/rustlib/x86_64-unknown-linux-gnu/bin/rust-lld" /usr/local/bin/lld-link
           lld-link --version
 
-      - name: Build QUILL32.EXE, QUILLPIC.DLL, QUILLPDF.DLL, QUILL.EXE and HOSTLINK.EXE
+      - name: Build QUILL32.EXE, QUILLPIC.DLL, QUILLPDF.DLL, QUILL.EXE, HOSTLINK.EXE and the dictionary EN_CA.DIC
         env:
           CARGO_TARGET_DIR: ${{ runner.temp }}/target
         run: |
           bash win9x/build.sh
           bash win16/build.sh
           mkdir -p "$RUNNER_TEMP/quill"
+          # The Canadian English dictionary, from the SCOWL lists in dict/scowl at size 50, as scripts/build-try.sh makes it for the DOS page.
+          cargo run -q --release --locked -p quill-dict -- "$RUNNER_TEMP/dic"
+          cp "$RUNNER_TEMP/dic/EN_CA.DIC" "$RUNNER_TEMP/quill/"
           cp win9x/dist/QUILL32.EXE win9x/dist/QUILLPIC.DLL win9x/dist/QUILLPDF.DLL win9x/dist/HOSTLINK.EXE win16/out/QUILL.EXE "$RUNNER_TEMP/quill/"
 
       - name: Upload the programs

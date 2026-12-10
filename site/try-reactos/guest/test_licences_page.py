@@ -62,8 +62,18 @@ class LicencesPage(unittest.TestCase):
 			self.assertIn(words, text, words)
 
 	def test_every_part_the_image_holds_is_listed(self):
-		for part in ("ReactOS 0.4.16", "Afterglow for ReactOS", "WineVDM", "Ghostwriter", "v86 0.5.473", "SeaBIOS", "host link", "remix"):
+		for part in ("ReactOS 0.4.16", "Afterglow for ReactOS", "WineVDM", "Ghostwriter", "SCOWL", "EN_CA.DIC", "v86 0.5.473", "SeaBIOS", "host link", "remix"):
 			self.assertIn(part, self.page, part)
+
+	def test_the_dictionary_and_its_notice_are_in_the_definition(self):
+		toml = read("remix", "remix.toml")
+		self.assertIn('{ source = "files/Quill/EN_CA.DIC", destination = "C:\\\\Quill\\\\EN_CA.DIC", component = "scowl" }', toml)
+		self.assertIn('id = "scowl"', toml)
+		self.assertIn('licence_files = ["licences/scowl/COPYRIGHT"]', toml)
+		notice = read("remix", "licences", "scowl", "COPYRIGHT")
+		self.assertEqual(notice, open(os.path.join(TRY, "..", "..", "dict", "scowl", "COPYRIGHT"), encoding="utf-8").read(), "the notice is SCOWL's own")
+		self.assertIn("Kevin Atkinson", notice)
+		self.assertIn("Kevin Atkinson", self.page)
 
 
 if __name__ == "__main__":
