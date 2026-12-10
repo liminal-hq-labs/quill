@@ -6,7 +6,7 @@
 
 use core::arch::global_asm;
 
-pub const COUNT_IMPORTS: usize = 150;
+pub const COUNT_IMPORTS: usize = 151;
 pub const IDX_GetVersion: usize = 0;
 pub const IDX_GlobalAlloc: usize = 1;
 pub const IDX_GlobalFree: usize = 2;
@@ -127,36 +127,37 @@ pub const IDX_WindowFromPoint: usize = 116;
 pub const IDX_IsIconic: usize = 117;
 pub const IDX_GetWindowRect: usize = 118;
 pub const IDX_SetScrollPos: usize = 119;
-pub const IDX_SetScrollRange: usize = 120;
-pub const IDX_CheckRadioButton: usize = 121;
-pub const IDX_CheckDlgButton: usize = 122;
-pub const IDX_IsDlgButtonChecked: usize = 123;
-pub const IDX_SendDlgItemMessage: usize = 124;
-pub const IDX_EnableMenuItem: usize = 125;
-pub const IDX_LoadBitmap: usize = 126;
-pub const IDX_SetWindowPos: usize = 127;
-pub const IDX_ShowScrollBar: usize = 128;
-pub const IDX_PatBlt: usize = 129;
-pub const IDX_BitBlt: usize = 130;
-pub const IDX_Polygon: usize = 131;
-pub const IDX_CreateCompatibleBitmap: usize = 132;
-pub const IDX_SetViewportOrg: usize = 133;
-pub const IDX_CreateCompatibleDC: usize = 134;
-pub const IDX_CreateFontIndirect: usize = 135;
-pub const IDX_DeleteDC: usize = 136;
-pub const IDX_GetTextExtent: usize = 137;
-pub const IDX_StartDoc: usize = 138;
-pub const IDX_EndDoc: usize = 139;
-pub const IDX_StartPage: usize = 140;
-pub const IDX_EndPage: usize = 141;
-pub const IDX_GetFreeSpace: usize = 142;
-pub const IDX_GetOpenFileName: usize = 143;
-pub const IDX_GetSaveFileName: usize = 144;
-pub const IDX_ChooseFont: usize = 145;
-pub const IDX_PrintDlg: usize = 146;
-pub const IDX_CommDlgExtendedError: usize = 147;
-pub const IDX_CreatePopupMenu: usize = 148;
-pub const IDX_GetProfileString: usize = 149;
+pub const IDX_SetCursor: usize = 120;
+pub const IDX_SetScrollRange: usize = 121;
+pub const IDX_CheckRadioButton: usize = 122;
+pub const IDX_CheckDlgButton: usize = 123;
+pub const IDX_IsDlgButtonChecked: usize = 124;
+pub const IDX_SendDlgItemMessage: usize = 125;
+pub const IDX_EnableMenuItem: usize = 126;
+pub const IDX_LoadBitmap: usize = 127;
+pub const IDX_SetWindowPos: usize = 128;
+pub const IDX_ShowScrollBar: usize = 129;
+pub const IDX_PatBlt: usize = 130;
+pub const IDX_BitBlt: usize = 131;
+pub const IDX_Polygon: usize = 132;
+pub const IDX_CreateCompatibleBitmap: usize = 133;
+pub const IDX_SetViewportOrg: usize = 134;
+pub const IDX_CreateCompatibleDC: usize = 135;
+pub const IDX_CreateFontIndirect: usize = 136;
+pub const IDX_DeleteDC: usize = 137;
+pub const IDX_GetTextExtent: usize = 138;
+pub const IDX_StartDoc: usize = 139;
+pub const IDX_EndDoc: usize = 140;
+pub const IDX_StartPage: usize = 141;
+pub const IDX_EndPage: usize = 142;
+pub const IDX_GetFreeSpace: usize = 143;
+pub const IDX_GetOpenFileName: usize = 144;
+pub const IDX_GetSaveFileName: usize = 145;
+pub const IDX_ChooseFont: usize = 146;
+pub const IDX_PrintDlg: usize = 147;
+pub const IDX_CommDlgExtendedError: usize = 148;
+pub const IDX_CreatePopupMenu: usize = 149;
+pub const IDX_GetProfileString: usize = 150;
 
 // KERNEL.3 GetVersion
 global_asm!(
@@ -5247,6 +5248,46 @@ global_asm!(
 	".byte 0x66, 0xc3",
 );
 
+// USER.69 SetCursor
+global_asm!(
+	".code16",
+	".section .text.imp_SetCursor,\"ax\"",
+	".globl SetCursor",
+	"SetCursor:",
+	"push ebp",
+	"mov bp, sp",
+	"push ebx",
+	"push esi",
+	"push edi",
+	"push es",
+	"mov ax, word ptr [__w16_cnt_sel]",
+	"test ax, ax",
+	"je 2f",
+	"mov es, ax",
+	"inc dword ptr es:[480]",
+	"2:",
+	"pop es",
+	"push word ptr [bp+8]",
+	"mov ss, word ptr [__w16_ss16]",
+	"movzx esp, sp",
+	".byte 0x9a",
+	".globl __w16imp_USER_69_SetCursor",
+	"__w16imp_USER_69_SetCursor:",
+	".word 0, 0",
+	".byte 0x66, 0xe8",
+	".long w16_sync_alias - . - 4",
+	"mov ss, word ptr [__w16_ss32]",
+	"movzx esp, sp",
+	"push ds",
+	"pop es",
+	"movzx eax, ax",
+	"pop edi",
+	"pop esi",
+	"pop ebx",
+	"pop ebp",
+	".byte 0x66, 0xc3",
+);
+
 // USER.64 SetScrollRange
 global_asm!(
 	".code16",
@@ -5263,7 +5304,7 @@ global_asm!(
 	"test ax, ax",
 	"je 2f",
 	"mov es, ax",
-	"inc dword ptr es:[480]",
+	"inc dword ptr es:[484]",
 	"2:",
 	"pop es",
 	"push word ptr [bp+8]",
@@ -5306,7 +5347,7 @@ global_asm!(
 	"test ax, ax",
 	"je 2f",
 	"mov es, ax",
-	"inc dword ptr es:[484]",
+	"inc dword ptr es:[488]",
 	"2:",
 	"pop es",
 	"push word ptr [bp+8]",
@@ -5348,7 +5389,7 @@ global_asm!(
 	"test ax, ax",
 	"je 2f",
 	"mov es, ax",
-	"inc dword ptr es:[488]",
+	"inc dword ptr es:[492]",
 	"2:",
 	"pop es",
 	"push word ptr [bp+8]",
@@ -5389,7 +5430,7 @@ global_asm!(
 	"test ax, ax",
 	"je 2f",
 	"mov es, ax",
-	"inc dword ptr es:[492]",
+	"inc dword ptr es:[496]",
 	"2:",
 	"pop es",
 	"push word ptr [bp+8]",
@@ -5430,7 +5471,7 @@ global_asm!(
 	"test ax, ax",
 	"je 2f",
 	"mov es, ax",
-	"inc dword ptr es:[496]",
+	"inc dword ptr es:[500]",
 	"2:",
 	"pop es",
 	"push word ptr [bp+8]",
@@ -5477,7 +5518,7 @@ global_asm!(
 	"test ax, ax",
 	"je 2f",
 	"mov es, ax",
-	"inc dword ptr es:[500]",
+	"inc dword ptr es:[504]",
 	"2:",
 	"pop es",
 	"push word ptr [bp+8]",
@@ -5519,7 +5560,7 @@ global_asm!(
 	"test ax, ax",
 	"je 2f",
 	"mov es, ax",
-	"inc dword ptr es:[504]",
+	"inc dword ptr es:[508]",
 	"2:",
 	"pop es",
 	"push word ptr [bp+8]",
@@ -5561,7 +5602,7 @@ global_asm!(
 	"test ax, ax",
 	"je 2f",
 	"mov es, ax",
-	"inc dword ptr es:[508]",
+	"inc dword ptr es:[512]",
 	"2:",
 	"pop es",
 	"push word ptr [bp+8]",
@@ -5606,7 +5647,7 @@ global_asm!(
 	"test ax, ax",
 	"je 2f",
 	"mov es, ax",
-	"inc dword ptr es:[512]",
+	"inc dword ptr es:[516]",
 	"2:",
 	"pop es",
 	"push word ptr [bp+8]",
@@ -5647,7 +5688,7 @@ global_asm!(
 	"test ax, ax",
 	"je 2f",
 	"mov es, ax",
-	"inc dword ptr es:[516]",
+	"inc dword ptr es:[520]",
 	"2:",
 	"pop es",
 	"push word ptr [bp+8]",
@@ -5693,7 +5734,7 @@ global_asm!(
 	"test ax, ax",
 	"je 2f",
 	"mov es, ax",
-	"inc dword ptr es:[520]",
+	"inc dword ptr es:[524]",
 	"2:",
 	"pop es",
 	"push word ptr [bp+8]",
@@ -5742,7 +5783,7 @@ global_asm!(
 	"test ax, ax",
 	"je 2f",
 	"mov es, ax",
-	"inc dword ptr es:[524]",
+	"inc dword ptr es:[528]",
 	"2:",
 	"pop es",
 	"push word ptr [bp+8]",
@@ -5785,7 +5826,7 @@ global_asm!(
 	"test ax, ax",
 	"je 2f",
 	"mov es, ax",
-	"inc dword ptr es:[528]",
+	"inc dword ptr es:[532]",
 	"2:",
 	"pop es",
 	"push word ptr [bp+8]",
@@ -5827,7 +5868,7 @@ global_asm!(
 	"test ax, ax",
 	"je 2f",
 	"mov es, ax",
-	"inc dword ptr es:[532]",
+	"inc dword ptr es:[536]",
 	"2:",
 	"pop es",
 	"push word ptr [bp+8]",
@@ -5871,7 +5912,7 @@ global_asm!(
 	"test ax, ax",
 	"je 2f",
 	"mov es, ax",
-	"inc dword ptr es:[536]",
+	"inc dword ptr es:[540]",
 	"2:",
 	"pop es",
 	"push word ptr [bp+8]",
@@ -5911,7 +5952,7 @@ global_asm!(
 	"test ax, ax",
 	"je 2f",
 	"mov es, ax",
-	"inc dword ptr es:[540]",
+	"inc dword ptr es:[544]",
 	"2:",
 	"pop es",
 	"push ds",
@@ -5952,7 +5993,7 @@ global_asm!(
 	"test ax, ax",
 	"je 2f",
 	"mov es, ax",
-	"inc dword ptr es:[544]",
+	"inc dword ptr es:[548]",
 	"2:",
 	"pop es",
 	"push word ptr [bp+8]",
@@ -5992,7 +6033,7 @@ global_asm!(
 	"test ax, ax",
 	"je 2f",
 	"mov es, ax",
-	"inc dword ptr es:[548]",
+	"inc dword ptr es:[552]",
 	"2:",
 	"pop es",
 	"push word ptr [bp+8]",
@@ -6037,7 +6078,7 @@ global_asm!(
 	"test ax, ax",
 	"je 2f",
 	"mov es, ax",
-	"inc dword ptr es:[552]",
+	"inc dword ptr es:[556]",
 	"2:",
 	"pop es",
 	"push word ptr [bp+8]",
@@ -6079,7 +6120,7 @@ global_asm!(
 	"test ax, ax",
 	"je 2f",
 	"mov es, ax",
-	"inc dword ptr es:[556]",
+	"inc dword ptr es:[560]",
 	"2:",
 	"pop es",
 	"push word ptr [bp+8]",
@@ -6119,7 +6160,7 @@ global_asm!(
 	"test ax, ax",
 	"je 2f",
 	"mov es, ax",
-	"inc dword ptr es:[560]",
+	"inc dword ptr es:[564]",
 	"2:",
 	"pop es",
 	"push word ptr [bp+8]",
@@ -6159,7 +6200,7 @@ global_asm!(
 	"test ax, ax",
 	"je 2f",
 	"mov es, ax",
-	"inc dword ptr es:[564]",
+	"inc dword ptr es:[568]",
 	"2:",
 	"pop es",
 	"push word ptr [bp+8]",
@@ -6199,7 +6240,7 @@ global_asm!(
 	"test ax, ax",
 	"je 2f",
 	"mov es, ax",
-	"inc dword ptr es:[568]",
+	"inc dword ptr es:[572]",
 	"2:",
 	"pop es",
 	"push word ptr [bp+8]",
@@ -6241,7 +6282,7 @@ global_asm!(
 	"test ax, ax",
 	"je 2f",
 	"mov es, ax",
-	"inc dword ptr es:[572]",
+	"inc dword ptr es:[576]",
 	"2:",
 	"pop es",
 	"push ds",
@@ -6282,7 +6323,7 @@ global_asm!(
 	"test ax, ax",
 	"je 2f",
 	"mov es, ax",
-	"inc dword ptr es:[576]",
+	"inc dword ptr es:[580]",
 	"2:",
 	"pop es",
 	"push ds",
@@ -6323,7 +6364,7 @@ global_asm!(
 	"test ax, ax",
 	"je 2f",
 	"mov es, ax",
-	"inc dword ptr es:[580]",
+	"inc dword ptr es:[584]",
 	"2:",
 	"pop es",
 	"push ds",
@@ -6364,7 +6405,7 @@ global_asm!(
 	"test ax, ax",
 	"je 2f",
 	"mov es, ax",
-	"inc dword ptr es:[584]",
+	"inc dword ptr es:[588]",
 	"2:",
 	"pop es",
 	"push ds",
@@ -6405,7 +6446,7 @@ global_asm!(
 	"test ax, ax",
 	"je 2f",
 	"mov es, ax",
-	"inc dword ptr es:[588]",
+	"inc dword ptr es:[592]",
 	"2:",
 	"pop es",
 	"mov ss, word ptr [__w16_ss16]",
@@ -6446,7 +6487,7 @@ global_asm!(
 	"test ax, ax",
 	"je 2f",
 	"mov es, ax",
-	"inc dword ptr es:[592]",
+	"inc dword ptr es:[596]",
 	"2:",
 	"pop es",
 	"mov ss, word ptr [__w16_ss16]",
@@ -6485,7 +6526,7 @@ global_asm!(
 	"test ax, ax",
 	"je 2f",
 	"mov es, ax",
-	"inc dword ptr es:[596]",
+	"inc dword ptr es:[600]",
 	"2:",
 	"pop es",
 	"push ds",
@@ -6638,6 +6679,7 @@ unsafe extern "C" {
 	pub fn IsIconic(a0: u32) -> u32;
 	pub fn GetWindowRect(a0: u32, a1: u32) -> u32;
 	pub fn SetScrollPos(a0: u32, a1: u32, a2: u32, a3: u32) -> u32;
+	pub fn SetCursor(a0: u32) -> u32;
 	pub fn SetScrollRange(a0: u32, a1: u32, a2: u32, a3: u32, a4: u32) -> u32;
 	pub fn CheckRadioButton(a0: u32, a1: u32, a2: u32, a3: u32) -> u32;
 	pub fn CheckDlgButton(a0: u32, a1: u32, a2: u32) -> u32;

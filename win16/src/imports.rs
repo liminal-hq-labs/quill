@@ -4135,6 +4135,38 @@ global_asm!(
 	".byte 0x66, 0xc3",
 );
 
+// USER.69 SetCursor
+global_asm!(
+	".code16",
+	".section .text.imp_SetCursor,\"ax\"",
+	".globl SetCursor",
+	"SetCursor:",
+	"push ebp",
+	"mov bp, sp",
+	"push ebx",
+	"push esi",
+	"push edi",
+	"push word ptr [bp+8]",
+	"mov ss, word ptr [__w16_ss16]",
+	"movzx esp, sp",
+	".byte 0x9a",
+	".globl __w16imp_USER_69_SetCursor",
+	"__w16imp_USER_69_SetCursor:",
+	".word 0, 0",
+	".byte 0x66, 0xe8",
+	".long w16_sync_alias - . - 4",
+	"mov ss, word ptr [__w16_ss32]",
+	"movzx esp, sp",
+	"push ds",
+	"pop es",
+	"movzx eax, ax",
+	"pop edi",
+	"pop esi",
+	"pop ebx",
+	"pop ebp",
+	".byte 0x66, 0xc3",
+);
+
 // USER.64 SetScrollRange
 global_asm!(
 	".code16",
@@ -5286,6 +5318,7 @@ unsafe extern "C" {
 	pub fn IsIconic(a0: u32) -> u32;
 	pub fn GetWindowRect(a0: u32, a1: u32) -> u32;
 	pub fn SetScrollPos(a0: u32, a1: u32, a2: u32, a3: u32) -> u32;
+	pub fn SetCursor(a0: u32) -> u32;
 	pub fn SetScrollRange(a0: u32, a1: u32, a2: u32, a3: u32, a4: u32) -> u32;
 	pub fn CheckRadioButton(a0: u32, a1: u32, a2: u32, a3: u32) -> u32;
 	pub fn CheckDlgButton(a0: u32, a1: u32, a2: u32) -> u32;

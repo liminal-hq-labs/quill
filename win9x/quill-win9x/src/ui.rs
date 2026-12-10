@@ -532,6 +532,30 @@ pub unsafe fn to_page(hwnd: Handle, sh: &Shell, x: i32, y: i32) -> (i32, i32) {
 	(log(x - x0, p), log(y - area.top, p) + sh.vpos - DESK_PAD)
 }
 
+/// The stock pointer to show over the page at the pixel (`x`, `y`) of the window: a sizing arrow while a handle is held, or over a
+/// handle of the selected picture; the I-beam over the rest of the page; none outside it.
+pub unsafe fn page_cursor(hwnd: Handle, sh: &Shell, x: i32, y: i32) -> Option<usize> {
+	use quill_app::picture_geom::{SizeAxis, HANDLE, SLOP};
+	let axis = if let Some(d) = sh.pic_drag {
+		Some(d.handle().axis())
+	} else if in_page(hwnd, sh, x, y) {
+		let area = page_area(hwnd, sh);
+		let p = pct(sh, area.right - area.left);
+		let (px, py) = to_page(hwnd, sh, x, y);
+		let size = (log(HANDLE, p).max(1), log(SLOP, p));
+		sh.app.picture_handle_axis(&sh.store, (px, py, view::stride(&sh.app)), size)
+	} else {
+		return None;
+	};
+	Some(match axis {
+		Some(SizeAxis::Horizontal) => IDC_SIZEWE,
+		Some(SizeAxis::Vertical) => IDC_SIZENS,
+		Some(SizeAxis::DiagonalDown) => IDC_SIZENWSE,
+		Some(SizeAxis::DiagonalUp) => IDC_SIZENESW,
+		None => IDC_IBEAM,
+	})
+}
+
 /// True when the pixel is over the page area.
 pub unsafe fn in_page(hwnd: Handle, sh: &Shell, x: i32, y: i32) -> bool {
 	let a = page_area(hwnd, sh);

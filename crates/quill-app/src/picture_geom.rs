@@ -105,6 +105,31 @@ impl Handle {
 	}
 }
 
+/// The line a handle sizes along, which is the arrow its pointer shows: a corner is a diagonal, a side is one of the two straight lines.
+#[derive(Copy, Clone, Debug, PartialEq, Eq)]
+pub enum SizeAxis {
+	/// Left and right: the side handles on the west and east.
+	Horizontal,
+	/// Up and down: the side handles on the north and south.
+	Vertical,
+	/// From the top left to the bottom right: the north-west and south-east corners.
+	DiagonalDown,
+	/// From the bottom left to the top right: the north-east and south-west corners.
+	DiagonalUp,
+}
+
+impl Handle {
+	/// The line this handle sizes along, for the pointer over it or holding it.
+	pub fn axis(self) -> SizeAxis {
+		match self.direction() {
+			(0, _) => SizeAxis::Vertical,
+			(_, 0) => SizeAxis::Horizontal,
+			(x, y) if x == y => SizeAxis::DiagonalDown,
+			_ => SizeAxis::DiagonalUp,
+		}
+	}
+}
+
 /// The one-pixel frame around a picture's rectangle: the rectangle grown by one, drawn as four lines outside the picture's pixels.
 pub fn outline(rect: &Frame) -> Frame {
 	rect.grow(1)
@@ -229,6 +254,11 @@ pub enum PicPress {
 }
 
 impl HandleDrag {
+	/// The handle held.
+	pub fn handle(&self) -> Handle {
+		self.handle
+	}
+
 	/// The pointer is now at (`x`, `y`) in the page's units, with Shift held or not: the picture takes the size the handle's new place
 	/// gives. The first change starts the drag's one undo step.
 	pub fn moved<M: Measure + Clone, S: Store + ?Sized>(
@@ -385,6 +415,18 @@ impl<M: Measure + Clone> App<M> {
 	) -> Option<(Handle, PicHit)> {
 		let hit = self.selected_picture_hit(s, stride)?;
 		handle_at(&hit.rect, x, y, size, slop).map(|h| (h, hit))
+	}
+
+	/// The line the pointer at (`x`, `y`) would size along: that of the selected picture's handle under it, or none. Measured as
+	/// [`App::picture_handle_at`] measures.
+	pub fn picture_handle_axis<S: ReadStore + ?Sized>(
+		&self,
+		s: &S,
+		(x, y, stride): (i32, i32, i32),
+		(size, slop): (i32, i32),
+	) -> Option<SizeAxis> {
+		self.picture_handle_at(s, x, y, stride, size, slop)
+			.map(|(h, _)| h.axis())
 	}
 
 	/// A press at (`x`, `y`) in the page's units, with the pages `stride` apart and handles `size` wide with `slop` around them: a handle
