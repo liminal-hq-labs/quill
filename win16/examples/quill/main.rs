@@ -297,7 +297,15 @@ impl Files for Win16Files {
 	fn open(&mut self, name: &[u8]) -> Option<FileSource> {
 		let mut buf = [0u8; 128];
 		c_name(name, &mut buf);
-		let h = unsafe { _lopen(buf.as_ptr() as u32, 0) };
+		let mut h = unsafe { _lopen(buf.as_ptr() as u32, 0) };
+		// A data file named without a folder (the dictionaries, the user dictionary) is also looked for beside the program, as on Win32:
+		// the Open and Save As dialogs move the current folder, and the dictionary stays where the program is.
+		if h == HFILE_ERROR && unsafe { !USE_HERE && HERE_LEN > 0 } {
+			unsafe { USE_HERE = true };
+			c_name(name, &mut buf);
+			h = unsafe { _lopen(buf.as_ptr() as u32, 0) };
+			unsafe { USE_HERE = false };
+		}
 		(h != HFILE_ERROR).then_some(FileSource(h))
 	}
 

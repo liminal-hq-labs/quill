@@ -81,6 +81,46 @@ kbd {
 	border-bottom: 1px solid var(--rule);
 }
 
+/* In a narrow window each row of a licence table stacks (the part, then its licence, then its source) and long words wrap, so the page never scrolls sideways. */
+.licence-table code,
+.licence-table a {
+	overflow-wrap: anywhere;
+}
+
+@media (max-width: 40rem) {
+	.licence-table,
+	.licence-table tbody,
+	.licence-table tr,
+	.licence-table th,
+	.licence-table td {
+		display: block;
+	}
+
+	/* The site's tables keep a minimum width and scroll in a wrapper; these stack instead. */
+	.licence-table {
+		min-width: 0;
+	}
+
+	.licence-table thead {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		overflow: hidden;
+		clip-path: inset(50%);
+	}
+
+	.licence-table tr {
+		border-bottom: 1px solid var(--rule);
+		padding: 0.5rem 0;
+	}
+
+	.licence-table th,
+	.licence-table td {
+		border-bottom: 0;
+		padding: 0.25rem 0;
+	}
+}
+
 .displays {
 	display: grid;
 	gap: 1.25rem;

@@ -125,6 +125,7 @@
 						</tbody>
 					</table>
 					<p>The disk is a repeatable build, not a download: <code>scripts/build-try.sh</code> in the repository fetches the FreeDOS 1.3 floppy edition from a pinned address, checks it against a pinned SHA-256 sum, takes the kernel, the shell and the boot sector from its boot floppy without changing them, and fetches CuteMouse the same way (changing two bytes of it, with <code>scripts/patch-ctmouse.py</code>, so that the pointer moves the same distance for the same movement at any speed), and adds Quill's files and a short <code>FDCONFIG.SYS</code> and one batch file for each display, then packs the floppy with two empty hard disk images that the page and FreeDOS share (the page puts today's date on one, so Quill's date is not 1998). The GitHub Pages workflow runs it on every publish, so the disk on this site is always built from the source in the repository. Inside the PC, <code>FREEDOS.TXT</code> says the same.</p>
+					<p>The <a href="../try-reactos/">Quill on ReactOS</a> page runs different software and has <a href="../try-reactos/licences.html">its own licences and sources</a>.</p>
 					<p>FreeDOS is a trademark or project name of its community; this page is not affiliated with the FreeDOS Project. js-dos and DOSBox belong to their authors.</p>
 					<p><a class="button button--alt" href="./">Back to Try Quill</a></p>
 				</div>

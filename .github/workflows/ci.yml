@@ -83,6 +83,10 @@ jobs:
       - name: Check the vendored host link
         run: bash tools/check-v86-host-link.sh
 
+      # The vendored Ghostwriter screen saver (the remix's AGQUILL.SCR) is what SHA256SUMS and its provenance say.
+      - name: Check the vendored saver
+        run: bash tools/check-vendored-saver.sh
+
   ids:
     name: Decision ids
     runs-on: ubuntu-24.04
@@ -231,6 +235,20 @@ jobs:
       - name: Check the bundle name, the manifest and the page's versions
         run: bash scripts/check-try.sh
 
+  workflows:
+    name: Workflows
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      # actionlint runs shellcheck on every `run:` block; the image is pinned by digest.
+      - name: Run actionlint
+        run: docker run --rm -v "${GITHUB_WORKSPACE}:/repo" -w /repo rhysd/actionlint:1.7.7@sha256:887a259a5a534f3c4f36cb02dca341673c6089431057242cdc931e9f133147e9 -color
+
   reactos-guest:
     name: ReactOS demo scripts
     runs-on: ubuntu-24.04
@@ -256,8 +274,30 @@ jobs:
       - name: Test the web staging and stamps
         run: python3 -I -m unittest discover -s site/try-reactos/guest -p 'test_stage_web.py'
 
+      # The licences page names the fork's tag and commit that remix/base.pin names, and the offer's contact the definition names.
+      - name: Test the licences page
+        run: python3 -I -m unittest discover -s site/try-reactos/guest -p 'test_licences_page.py'
+
+      # The data fetch: `none` writes nothing, a pinned tar is held to its size and SHA-256, a tar with a stray path or a link is refused, and a good one is
+      # unpacked and passes stage-web.py --check (on a small local tar, no network).
+      - name: Test the data fetch
+        run: python3 -I -m unittest discover -s site/try-reactos/guest -p 'test_fetch_web_data.py'
+
+      # The release's files: the tar holds the manifest and what it names, the same input gives the same tar, the sums verify, and the pin line is one the fetch accepts.
+      - name: Test the data pack
+        run: python3 -I -m unittest discover -s site/try-reactos/guest -p 'test_pack_web.py'
+
+      # The base disc is held to its size and SHA-256 and kept by its sum; the build's dry run lists every step; a full run with a stand-in Remix Builder fills the folder and passes
+      # the fork commit, the notices folder and both commits.
+      - name: Test the remix build
+        run: python3 -I -m unittest discover -s site/try-reactos/guest -p 'test_remix_build.py'
+
+      # The data workflow's rules (dispatch only, pinned actions, one writing job), the release script run against a stand-in `gh`, and the report and notes.
+      - name: Test the data workflow, the release script and the report
+        run: python3 -I -m unittest discover -s site/try-reactos/guest -p 'test_reactos_remix_ci.py'
+
       - name: Check the guest scripts
-        run: shellcheck -S warning site/try-reactos/guest/fetch-afterglow.sh site/try-reactos/guest/prepare-afterglow.sh site/try-reactos/guest/prepare-pointers.sh
+        run: shellcheck -S warning site/try-reactos/guest/fetch-afterglow.sh site/try-reactos/guest/prepare-afterglow.sh site/try-reactos/guest/prepare-pointers.sh scripts/fetch-web-data.sh tools/check-vendored-saver.sh site/try-reactos/remix/pack-web.sh site/try-reactos/remix/fetch-base.sh site/try-reactos/remix/build-with-remix.sh site/try-reactos/remix/publish-release.sh scripts/preview-try.sh
 
   host-link:
     name: Host link tests

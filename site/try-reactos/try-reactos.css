@@ -11,6 +11,14 @@
 	padding-bottom: 2rem;
 }
 
+/* What this is and is not, under the lede: the unofficial, pre-release statement. */
+.try-intro .lede-note {
+	max-width: var(--measure);
+	margin: 0.5rem 0 0;
+	color: var(--text-muted);
+	font-size: 0.9rem;
+}
+
 /* The screen. v86 draws into .screen; the stage sizes it and the cover sits over it. */
 .stage--reactos .screen {
 	position: absolute;
@@ -72,6 +80,43 @@
 /* The guest has shut down (see showPower in try-reactos.js): the last frame stays, dimmed like a switched-off screen. */
 .stage--reactos[data-power="shutdown"] .screen-canvas {
 	filter: brightness(0.35) saturate(0.5);
+}
+
+/* Phones (SITE-160): the failed-start card is taller than the 4:3 screen, so while the cover is up it is in the flow and the screen is 4:3 at least, never clipped. */
+@media (max-width: 40rem) {
+	.stage--reactos:not([data-live]) {
+		display: grid;
+		aspect-ratio: auto;
+	}
+
+	.stage--reactos:not([data-live])::before {
+		content: "";
+		grid-area: 1 / 1;
+		padding-top: 75%;
+	}
+
+	.stage--reactos:not([data-live]) .qp-still {
+		position: absolute;
+		inset: 0;
+	}
+
+	.stage--reactos:not([data-live]) .qp-cover {
+		position: relative;
+		grid-area: 1 / 1;
+		min-width: 0;
+		padding: 0.75rem;
+	}
+
+	.stage--reactos .qp-card {
+		min-width: 0;
+		max-width: 100%;
+		box-sizing: border-box;
+		overflow-wrap: anywhere;
+	}
+
+	.stage--reactos .qp-card button {
+		max-width: 100%;
+	}
 }
 
 /* The pointer the page draws itself, ahead of the guest's own (?cursor=local); moved by transform from try-reactos.js. */
