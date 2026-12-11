@@ -58,7 +58,7 @@ class LicencesPage(unittest.TestCase):
 
 	def test_the_wording_the_owner_asked_for(self):
 		text = self.page.lower()
-		for words in ("unofficial build", "based on reactos", "0.4.16", "afterglow for reactos 0.1.0 alpha 1", "pre-release and experimental", "virtual machines", "reactos&trade; is a trademark of the reactos project", "not made, endorsed or supported by the reactos project"):
+		for words in ("unofficial build", "based on reactos", "0.4.16", "afterglow for reactos 0.1.0 alpha 2", "pre-release and experimental", "virtual machines", "reactos&trade; is a trademark of the reactos project", "not made, endorsed or supported by the reactos project"):
 			self.assertIn(words, text, words)
 
 	def test_every_part_the_image_holds_is_listed(self):

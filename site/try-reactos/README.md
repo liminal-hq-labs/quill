@@ -39,7 +39,7 @@ ReactOS 0.4.16 with Quill, running in [v86](https://copy.sh/v86/) (an x86 emulat
 | `.github/workflows/reactos-remix.yml`, `remix/publish-release.sh`, `remix/report.py`, `guest/test_reactos_remix_ci.py` | Builds the data in CI and, when asked, creates the data pre-release (SITE-161 to SITE-163); see [Data release from CI](#data-release-from-ci) |
 | `remix/pack-web.sh`, `guest/test_pack_web.py` | Packs a staged build into the data release's files (SITE-156): `try-reactos-data-<12 hex>.tar` (what `scripts/fetch-web-data.sh` unpacks), `SOURCE.txt`, `CREDITS.txt`, `REMIX-CHANGES.txt`, `LICENSES.tar`, `licences.md` and `SHA256SUMS`, and prints the `web-data.pin` line; it uploads nothing |
 | `../../scripts/preview-try.sh`, `harness/preview-shots.ts` | The local preview of the try-me pages (SITE-157): serves `site/` under `/quill/` on 127.0.0.1, optionally unpacks a data tar first, and with `--shots DIR` takes headless pictures of every page |
-| `remix/` | The definition of Quill's remix of Afterglow for ReactOS for the Remix Builder (SITE-146): `remix.toml`, `reg/`, `licences/`, `base.pin` (the alpha 1 disc: address, size, SHA-256, fork commit) and `remix-builder.pin`. `files/`, `wallpapers/` and `remix.lock.json` are filled by the build and git-ignored |
+| `remix/` | The definition of Quill's remix of Afterglow for ReactOS for the Remix Builder (SITE-146): `remix.toml`, `reg/`, `licences/`, `base.pin` (the alpha 2 disc: address, size, SHA-256, fork commit) and `remix-builder.pin`. `files/`, `wallpapers/` and `remix.lock.json` are filled by the build and git-ignored |
 | `vendor/afterglow-savers/` | `AGQUILL.SCR`, Quill Ghostwriter, as built from `afterglow-savers` (SITE-150): `SHA256SUMS` and `PROVENANCE.md` say which commit; `tools/check-vendored-saver.sh` holds the file to them |
 | `qagrr/` | The Quill Afterglow Remaster Remix (QAGRR), the recipe that replaces `guest/` and `tools/` one piece at a time: `qagrr.toml` (extends the compact Afterglow recipe in reactos-liminal, with Quill's names, programs, documents and shortcuts), `trim-extra.txt` (the six network card drivers), `quill-run.reg` (the cold-boot `Run` key and the error-report switches), `reactos-liminal.pin` (the pinned reactos-liminal commit) `build-with-rl.sh` (fetches that commit and runs `rl`), `build-state.sh` (the saved v86 state for those parts) and `check-state.sh` (restores it and looks); see [Build with rl](#build-with-rl) |
 
@@ -119,7 +119,8 @@ A published release is never edited: a fix is a new release and a new pin. The p
 site/try-reactos/remix/pack-web.sh --site site/try-reactos --notices DIST/notices --out /tmp/try-reactos-data   # after stage-web.py has staged DIST
 ```
 
-The script checks the staged data with `stage-web.py --check`, tars `web-manifest.json` and `data/` in sorted order with the build's own time and root as owner (the same input gives the same bytes and the same name), copies the image's `SOURCE.txt`, `CREDITS.txt` and `REMIX-CHANGES.txt` and tars its `LICENSES/`, writes `licences.md` (the build's commits and hashes read from the manifest, the written offer, the trademark line) and `SHA256SUMS`, and prints the line for `web-data.pin`. The owner makes the release (a pre-release, not the latest, tagged `try-reactos-data-0.1.0-alpha.1` by default) from these files; nothing here uploads. `--notices` is the folder the Remix Builder's `build-v86.sh --notices` writes (`quill-contract/2`), which `remix/build-with-remix.sh` passes to the Remix Builder (`quill-contract/2`, in the commit `remix-builder.pin` names).
+The script checks the staged data with `stage-web.py --check`, tars `web-manifest.json` and `data/` in sorted order with the build's own time and root as owner (the same input gives the same bytes and the same name), copies the image's `SOURCE.txt`, `CREDITS.txt` and `REMIX-CHANGES.txt` and tars its `LICENSES/`, writes `licences.md` (the build's commits and hashes read from the manifest, the written offer, the trademark line) and `SHA256SUMS`, and prints the line for `web-data.pin`. The owner makes the release (a pre-release, not the latest, tagged `try-reactos-data-0.1.0-alpha.2` by default) from these files; nothing here uploads. `--notices` is the folder the Remix Builder's `build-v86.sh --notices` writes (`quill-contract/2`), which `remix/build-with-remix.sh` passes to the Remix Builder (`quill-contract/2`, in the commit `remix-builder.pin` names).
+The script checks the staged data with `stage-web.py --check`, tars `web-manifest.json` and `data/` in sorted order with the build's own time and root as owner (the same input gives the same bytes and the same name), copies the image's `SOURCE.txt`, `CREDITS.txt` and `REMIX-CHANGES.txt` and tars its `LICENSES/`, writes `licences.md` (the build's commits and hashes read from the manifest, the written offer, the trademark line) and `SHA256SUMS`, and prints the line for `web-data.pin`. The owner makes the release (a pre-release, not the latest, tagged `try-reactos-data-0.1.0-alpha.2` by default) from these files; nothing here uploads. `--notices` is the folder the Remix Builder's `build-v86.sh --notices` writes (`quill-contract/2`), which is the one part of this that needs a Remix Builder change that is not in the pinned commit yet.
 
 ## Preview the try-me pages locally
 
@@ -233,7 +234,7 @@ The remix that replaces `qagrr/` is the folder `remix/`, which the [Remix Builde
 
 | File | What it pins |
 |---|---|
-| `remix/base.pin` | The base disc: Afterglow for ReactOS 0.1.0 alpha 1, a pre-release of `liminal-hq-labs/afterglow-for-reactos` (tag `v0.1.0-alpha.1`, fork commit `7525c2f428d2d0e009a1f59771522c667f47695f`), its release address, size (434,110,464 bytes) and SHA-256 (`78aade69353188dd371e1472ee33145fe6466c98adc73395ccdea63e29c98c37`); `remix.toml` repeats the sum in `[base] iso_sha256`, and the engine refuses any other disc (SITE-147, SITE-148) |
+| `remix/base.pin` | The base disc: Afterglow for ReactOS 0.1.0 alpha 2, a pre-release of `liminal-hq-labs/afterglow-for-reactos` (tag `v0.1.0-alpha.2`, fork commit `dcc463e07b417d1a75d60676a3ade9f49f5c541e`), its release address, size (434,110,464 bytes) and SHA-256 (`ad9d17309c46265d6938e7c246e2d7caae893e32baa27a7af21e0bd3401d1b0f`); `remix.toml` repeats the sum in `[base] iso_sha256`, and the engine refuses any other disc (SITE-147, SITE-148) |
 | `remix/remix-builder.pin` | The Remix Builder commit that runs the build, as `qagrr/reactos-liminal.pin` does for `rl` (SITE-147) |
 | `guest/afterglow.pin` | The Afterglow commit the wallpaper comes from, unchanged |
 | `vendor/afterglow-savers/` | Ghostwriter (`AGQUILL.SCR`), vendored by hash because Quill's CI cannot build `afterglow-savers` (SITE-150) |
@@ -244,7 +245,7 @@ To look at what the definition does without building anything, fill a copy of th
 
 ```sh
 # from a remix-builder checkout at the commit in remix/remix-builder.pin
-PYTHONPATH=engine/src python3 -P -m remix_engine kit --iso afterglow-0.1.0-alpha.1-i386.iso --fork-commit 7525c2f428d2d0e009a1f59771522c667f47695f --out kit.tar
+PYTHONPATH=engine/src python3 -P -m remix_engine kit --iso afterglow-0.1.0-alpha.2-i386.iso --fork-commit dcc463e07b417d1a75d60676a3ade9f49f5c541e --out kit.tar
 PYTHONPATH=engine/src python3 -P -m remix_engine explain --dir COPY --kit kit.tar    # COPY has files/ and wallpapers/ from patterns/quill-tryme/ and an empty .remix/owned
 ```
 
@@ -257,7 +258,7 @@ The data the page is served with is built and released by `.github/workflows/rea
 ```sh
 # 1. a rehearsal: build, check, pack and upload the artefact; nothing is released
 gh workflow run reactos-remix.yml --repo liminal-hq-labs/quill --ref main -f publish=false
-# 2. the release: the same build again, then the pre-release try-reactos-data-0.1.0-alpha.1 from its own files
+# 2. the release: the same build again, then the pre-release try-reactos-data-0.1.0-alpha.2 from its own files
 gh workflow run reactos-remix.yml --repo liminal-hq-labs/quill --ref main -f publish=true
 ```
 

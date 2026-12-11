@@ -46,7 +46,7 @@ while [ "$#" -gt 0 ]; do
 	*) die "usage: bash site/try-reactos/remix/publish-release.sh --dir DIR --tag TAG --repo OWNER/NAME --target SHA [--check-only]" 2 ;;
 	esac
 done
-[[ "$tag" =~ ^try-reactos-data-[0-9][A-Za-z0-9._-]*$ ]] || die "the tag must look like try-reactos-data-0.1.0-alpha.1" 2
+[[ "$tag" =~ ^try-reactos-data-[0-9][A-Za-z0-9._-]*$ ]] || die "the tag must look like try-reactos-data-0.1.0-alpha.2" 2
 [[ "$repo" =~ ^[A-Za-z0-9._-]+/[A-Za-z0-9._-]+$ ]] || die "--repo is not OWNER/NAME" 2
 [[ "$target" =~ ^[0-9a-f]{40}$ ]] || die "--target is not a 40-digit commit" 2
 command -v gh >/dev/null || die "the GitHub command line is needed" 2
@@ -85,7 +85,7 @@ done < <(cd "$dir/files" && find . -maxdepth 1 -type f ! -name pin-line.txt -pri
 
 gh release create "$tag" "${assets[@]}" \
 	--repo "$repo" --target "$target" \
-	--title "Quill on ReactOS data 0.1.0 alpha 1 (unofficial pre-release)" \
+	--title "Quill on ReactOS data 0.1.0 alpha 2 (unofficial pre-release)" \
 	--notes-file "$dir/release-notes.md" \
 	--prerelease --latest=false
 

@@ -11,7 +11,7 @@
 #                  SOURCE.txt, CREDITS.txt, REMIX-CHANGES.txt, REMIX-README.txt, inventory.json and LICENSES/. Needs the Remix Builder change that adds
 #                  --notices; build-with-remix.sh passes it as OUT/notices
 #   --out DIR      where the release's files go: a folder that does not exist or is empty
-#   --tag TAG      the release's tag (default try-reactos-data-0.1.0-alpha.1), used for the address in the pin line
+#   --tag TAG      the release's tag (default try-reactos-data-0.1.0-alpha.2), used for the address in the pin line
 #   --repo OWNER/NAME  the release's repository (default liminal-hq-labs/quill)
 #
 # Writes, into OUT: try-reactos-data-<first 12 hex of its SHA-256>.tar (web-manifest.json and data/, in sorted order, with the build's own time, root as
@@ -24,7 +24,7 @@ root="$(cd "$here/../../.." && pwd)"
 site="$root/site/try-reactos"
 notices=""
 out=""
-tag="try-reactos-data-0.1.0-alpha.1"
+tag="try-reactos-data-0.1.0-alpha.2"
 repo="liminal-hq-labs/quill"
 
 die() {
@@ -102,7 +102,7 @@ cp "$notices/SOURCE.txt" "$notices/CREDITS.txt" "$notices/REMIX-CHANGES.txt" "$o
 {
 	echo "# Quill on ReactOS: the data release $tag"
 	echo
-	echo "The saved desktop and the disk parts the Quill on ReactOS page is served with, for an **unofficial** build of ReactOS 0.4.16 made by Liminal HQ Labs through Afterglow for ReactOS 0.1.0 alpha 1. **Pre-release and experimental:** tried only in virtual machines and in the v86 emulator. It is not made, endorsed or supported by the ReactOS Project, and it is not for installing on a real computer."
+	echo "The saved desktop and the disk parts the Quill on ReactOS page is served with, for an **unofficial** build of ReactOS 0.4.16 made by Liminal HQ Labs through Afterglow for ReactOS 0.1.0 alpha 2. **Pre-release and experimental:** tried only in virtual machines and in the v86 emulator. It is not made, endorsed or supported by the ReactOS Project, and it is not for installing on a real computer."
 	echo
 	echo "## This build"
 	echo
@@ -110,7 +110,7 @@ cp "$notices/SOURCE.txt" "$notices/CREDITS.txt" "$notices/REMIX-CHANGES.txt" "$o
 	echo "- **Built:** $(fact built)"
 	[ -z "$(fact quill)" ] || echo "- **Quill commit:** \`$(fact quill)\`"
 	[ -z "$(fact builder)" ] || echo "- **Remix Builder commit:** \`$(fact builder)\`"
-	[ -z "$(fact fork)" ] || echo "- **Afterglow for ReactOS fork commit:** \`$(fact fork)\`, tag \`v0.1.0-alpha.1\`: <https://github.com/liminal-hq-labs/afterglow-for-reactos/tree/$(fact fork)>"
+	[ -z "$(fact fork)" ] || echo "- **Afterglow for ReactOS fork commit:** \`$(fact fork)\`, tag \`v0.1.0-alpha.2\`: <https://github.com/liminal-hq-labs/afterglow-for-reactos/tree/$(fact fork)>"
 	[ -z "$(fact iso)" ] || echo "- **Disc SHA-256:** \`$(fact iso)\`"
 	echo "- **Disk parts SHA-256:** \`$(fact parts)\`"
 	echo "- **Saved desktop SHA-256:** \`$(fact state)\` ($(fact stateBytes) bytes)"
