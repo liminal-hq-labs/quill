@@ -171,6 +171,7 @@ Status: **reserved** (no rows in `decisions.md` yet), **in use** (some rows are 
 | SITE-161 to SITE-163 | WP-QL-2 and WP-QL-3 (remix build and data release) | in use | [id-ranges.toml](id-ranges.toml) |
 | SITE-164 | WP-QL-3 runner fix (remix audio) | in use | [id-ranges.toml](id-ranges.toml) |
 | SITE-165 to SITE-167 | reactos-spelling | in use | [id-ranges.toml](id-ranges.toml) |
+| SITE-168 | reactos-state-sound | in use | [id-ranges.toml](id-ranges.toml) |
 | SITE-170 | WP-QL-2 remix build script | in use | [id-ranges.toml](id-ranges.toml) |
 
 ## CI

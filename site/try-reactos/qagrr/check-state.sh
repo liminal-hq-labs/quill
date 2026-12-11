@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Check a saved state against the disk parts it was built with: serve DIST on 127.0.0.1, restore the state in headless Chromium and verify
-# the Afterglow desktop, Quill's window, a File > Open dialog and spelling in both builds (the dictionary found: the red wave and F7) from the guest's own pixels (the emulator canvas; no host desktop capture).
+# the Afterglow desktop, Quill's window, a sound card the guest itself reports and its test sound (SITE-168), a File > Open dialog and spelling in both builds (the dictionary found: the red wave and F7) from the guest's own pixels (the emulator canvas; no host desktop capture).
 #
 # (c) Copyright 2026 Liminal HQ, Scott Morris
 # SPDX-License-Identifier: Apache-2.0 OR MIT

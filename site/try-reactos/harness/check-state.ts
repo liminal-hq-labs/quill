@@ -49,6 +49,34 @@ try {
 	});
 	if (params.audio && (!card || !card.registered || card.stateError)) failures.push("the sound card did not come back with the state: " + JSON.stringify(card));
 	if (!params.audio && card) failures.push("a state without the card's registers got a card");
+	// The guest's own programs see the card: the host link helper's winmm reports a wave output (the PC's Host Link Status says the card's name, not
+	// "No sound card"), and its test sound reaches the card. A desktop saved before the card was installed passes the card checks above and fails here.
+	let guestCard: unknown = null;
+	let testSound: unknown = null;
+	if (params.audio) {
+		const devices = "window.tryReactos.kitLink?.state()?.pc?.devices ?? null";
+		const seenMs = await waitFor(session.page, `(${devices})?.out > 0`, 60000);
+		guestCard = await session.page.evaluate(devices);
+		if (seenMs === null) failures.push("the guest reports no sound card (Host Link Status would say No sound card): " + JSON.stringify(guestCard));
+		else {
+			testSound = await session.page.evaluate(async () => {
+				const link = await import(new URL("vendor/v86-host-link/host-link.js", location.href).href);
+				const host = window.tryReactos.hostLink;
+				const handle = window.tryReactos.soundHandle;
+				const before = handle.stats().counters.dmaFrames;
+				let played: string | null = null;
+				const off = host.on("message", (m: { channel: string; op: string }) => {
+					if (m.channel === "audio" && m.op === "played") played = JSON.stringify(link.parsePlayed(m));
+				});
+				host.send("audio", "play", link.playFields("test"));
+				for (let i = 0; i < 80 && (played === null || handle.stats().counters.dmaFrames === before); i++) await new Promise((r) => setTimeout(r, 250));
+				off();
+				return { played, frames: handle.stats().counters.dmaFrames - before };
+			});
+			const t = testSound as { played: string | null; frames: number };
+			if (!t.played || !t.played.includes('"ok":true') || t.frames <= 0) failures.push("the guest's test sound did not reach the card: " + JSON.stringify(t));
+		}
+	}
 	const restored = await grab(session.page);
 	if (restored) save(outDir, "restored.png", restored.png);
 	const quillShare = await session.page.evaluate(whiteFraction);
@@ -73,7 +101,7 @@ try {
 	}, before);
 	if (changedShare < 0.02) failures.push(`File > Open changed only ${(changedShare * 100).toFixed(2)}% of the screen`);
 	await press([[0x01]]);
-	console.log(JSON.stringify({ desktopMs, quillMs, card, quillWhiteShare: quillShare, openDialogChangedShare: changedShare, failures }));
+	console.log(JSON.stringify({ desktopMs, quillMs, card, guestCard, testSound, quillWhiteShare: quillShare, openDialogChangedShare: changedShare, failures }));
 } finally {
 	await session.close();
 }
