@@ -1,0 +1,11 @@
+# The Remix Builder commit that builds the remix (liminal-hq-labs/remix-builder). The first line that is not a comment is the tag, `none` until the
+# repository has one; the second is the full 40-digit commit. build-with-remix.sh fetches that commit and runs its scripts/build-v86.sh.
+#
+# This is remix-builder main at the merge of pull request 37. The build needs `build-v86.sh --fork-commit` and `--notices` (quill-contract/2); until that
+# change is merged here, move this pin to its merge commit, or use the fallback in the launch plan (make the kit with the engine, then pass --kit).
+#
+# (c) Copyright 2026 Liminal HQ, Scott Morris
+# SPDX-License-Identifier: Apache-2.0 OR MIT
+
+none
+c82f74fddbdf610bf32c4f69f7acb58d8620d1ba

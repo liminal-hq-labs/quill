@@ -1,0 +1,15 @@
+# The base disc of Quill's remix: Afterglow for ReactOS 0.1.0 alpha 2, a pre-release of the fork liminal-hq-labs/afterglow-for-reactos (plain KEY=VALUE).
+# Moving to another disc is one pull request: set these values, set [base] iso_sha256 in remix.toml to the same sum, and rebuild everything (a new disc
+# means a new saved state). The disc is fetched by its address and held to the size and the SHA-256 below; nothing else is trusted.
+#
+# (c) Copyright 2026 Liminal HQ, Scott Morris
+# SPDX-License-Identifier: Apache-2.0 OR MIT
+
+BASE_REPO=liminal-hq-labs/afterglow-for-reactos
+BASE_TAG=v0.1.0-alpha.2
+# The fork commit the tag points at: the corresponding source of the disc, and what the kit and SOURCE.txt name.
+BASE_COMMIT=dcc463e07b417d1a75d60676a3ade9f49f5c541e
+BASE_ASSET=afterglow-0.1.0-alpha.2-i386.iso
+BASE_URL=https://github.com/liminal-hq-labs/afterglow-for-reactos/releases/download/v0.1.0-alpha.2/afterglow-0.1.0-alpha.2-i386.iso
+BASE_SIZE=434110464
+BASE_SHA256=ad9d17309c46265d6938e7c246e2d7caae893e32baa27a7af21e0bd3401d1b0f

@@ -32,6 +32,8 @@ ReactOS 0.4.16 with Quill, running in [v86](https://copy.sh/v86/) (an x86 emulat
 | `tools/fetch-v86.sh`, `make-parts.mjs`, `build-manifest.py`, `job-summary.py` | Downloads and checks the pinned v86; splits a raw disk image into zstd parts for v86's chunked disk; writes the build manifest; prints it as a CI job summary |
 | `demo/` | The pitch document Quill opens: `demo.rtf` and `demo.qld`, and `demo16.*` for the Windows 3.x icon; `make-demo.sh` rebuilds them |
 | `guest/` | Builds the guest disk and the artifacts from the official ReactOS install CD: `build-all.sh` (the whole chain), `install-golden.sh` with `unattend.inf` (the unattended install), `build-image.sh` with the trim lists, registry settings, wallpaper, desktop icon (`make_desk_icon.py`), shortcut writer and the build VM scripts (see [Build everything with one command](#build-everything-with-one-command) and [Rebuild the trimmed guest](#rebuild-the-trimmed-guest)) |
+| `remix/` | The definition of Quill's remix of Afterglow for ReactOS for the Remix Builder (SITE-146): `remix.toml`, `reg/`, `licences/`, `base.pin` (the alpha 2 disc: address, size, SHA-256, fork commit) and `remix-builder.pin`. `files/`, `wallpapers/` and `remix.lock.json` are filled by the build and git-ignored |
+| `vendor/afterglow-savers/` | `AGQUILL.SCR`, Quill Ghostwriter, as built from `afterglow-savers` (SITE-150): `SHA256SUMS` and `PROVENANCE.md` say which commit; `tools/check-vendored-saver.sh` holds the file to them |
 | `qagrr/` | The Quill Afterglow Remaster Remix (QAGRR), the recipe that replaces `guest/` and `tools/` one piece at a time: `qagrr.toml` (extends the compact Afterglow recipe in reactos-liminal, with Quill's names, programs, documents and shortcuts), `trim-extra.txt` (the six network card drivers), `quill-run.reg` (the cold-boot `Run` key and the error-report switches), `reactos-liminal.pin` (the pinned reactos-liminal commit) `build-with-rl.sh` (fetches that commit and runs `rl`), `build-state.sh` (the saved v86 state for those parts) and `check-state.sh` (restores it and looks); see [Build with rl](#build-with-rl) |
 
 The disk images, CDs, states and parts live outside git, in `~/.cache/reactos/web/` (the server maps it to `/images/`; override with `IMAGES_DIR`). Never copy them into the repository.
@@ -188,6 +190,27 @@ Prerequisites for the Afterglow step: network (once; the source is then cached),
 To move to a newer Afterglow, change `AFTERGLOW_COMMIT` in `afterglow.pin`, run `AFTERGLOW_PRINT_SUMS=1 guest/fetch-afterglow.sh` to see the tar's sum, then `guest/prepare-afterglow.sh` to see the style's (it stops on a mismatch and prints the new one), and put both in the pin. When Afterglow publishes a release the pin can name its tag instead; there is none yet, and this repository tags nothing.
 
 The pointer set is part of the pinned source: the pointers are generated, `user32.dll` is patched on the demo disk only, and neither the patched file nor the generated pointers are committed or published outside the private workflow artifact.
+
+## Build with the Remix Builder
+
+The remix that replaces `qagrr/` is the folder `remix/`, which the [Remix Builder](https://github.com/liminal-hq-labs/remix-builder) turns into the same kind of v86 image (the contract is its `docs/quill.md`). It began as the builder's `quill-tryme` pattern, so `remix.toml` differs from the pattern's only by `[base] iso_sha256`, `[remix] contact` and the paths; Quill's copy is the canonical one and the pattern stays in the builder as a snapshot (SITE-146).
+
+| File | What it pins |
+|---|---|
+| `remix/base.pin` | The base disc: Afterglow for ReactOS 0.1.0 alpha 2, a pre-release of `liminal-hq-labs/afterglow-for-reactos` (tag `v0.1.0-alpha.2`, fork commit `dcc463e07b417d1a75d60676a3ade9f49f5c541e`), its release address, size (434,110,464 bytes) and SHA-256 (`ad9d17309c46265d6938e7c246e2d7caae893e32baa27a7af21e0bd3401d1b0f`); `remix.toml` repeats the sum in `[base] iso_sha256`, and the engine refuses any other disc (SITE-147, SITE-148) |
+| `remix/remix-builder.pin` | The Remix Builder commit that runs the build, as `qagrr/reactos-liminal.pin` does for `rl` (SITE-147) |
+| `guest/afterglow.pin` | The Afterglow commit the wallpaper comes from, unchanged |
+| `vendor/afterglow-savers/` | Ghostwriter (`AGQUILL.SCR`), vendored by hash because Quill's CI cannot build `afterglow-savers` (SITE-150) |
+
+To look at what the definition does without building anything, fill a copy of the folder with the pattern's placeholder files, make the base's kit and ask the engine:
+
+```sh
+# from a remix-builder checkout at the commit in remix/remix-builder.pin
+PYTHONPATH=engine/src python3 -P -m remix_engine kit --iso afterglow-0.1.0-alpha.2-i386.iso --fork-commit dcc463e07b417d1a75d60676a3ade9f49f5c541e --out kit.tar
+PYTHONPATH=engine/src python3 -P -m remix_engine explain --dir COPY --kit kit.tar    # COPY has files/ and wallpapers/ from patterns/quill-tryme/ and an empty .remix/owned
+```
+
+`.remix/owned` is the engine's marker that a folder is its own to write a lock into; the build script makes it, and it is git-ignored. The kept gaps are recorded in SITE-149: the guest's computer name stays `MYCOMPUTERNAME` for now (the builder's `v86` target cannot yet set `QUILLDEMO`), and the AC'97 values, the Sound test, the regional values and the network drivers are as the fork's defaults leave them.
 
 ## Build with rl
 

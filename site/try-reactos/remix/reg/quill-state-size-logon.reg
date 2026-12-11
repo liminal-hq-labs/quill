@@ -1,0 +1,32 @@
+Windows Registry Editor Version 5.00
+
+; Less in the saved machine state, for the values Setup writes after the install, so the first logon sets them again. The measured effect of
+; each is in docs/quill.md, "State size".
+;
+; (c) Copyright 2026 Liminal HQ, Scott Morris
+; SPDX-License-Identifier: Apache-2.0 OR MIT
+
+; the DHCP client
+[HKEY_LOCAL_MACHINE\SYSTEM\CurrentControlSet\Services\DHCP]
+"Start"=dword:00000004
+
+; the DNS client
+[HKEY_LOCAL_MACHINE\SYSTEM\CurrentControlSet\Services\Dnscache]
+"Start"=dword:00000004
+
+; the time service (the host link sets the clock)
+[HKEY_LOCAL_MACHINE\SYSTEM\CurrentControlSet\Services\W32Time]
+"Start"=dword:00000004
+
+; Source Sans Pro: four fonts nothing names, so they are not registered
+[HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Fonts]
+"Source Sans Pro (TrueType)"=-
+"Source Sans Pro Bold (TrueType)"=-
+"Source Sans Pro Bold Italic (TrueType)"=-
+"Source Sans Pro Italic (TrueType)"=-
+
+; the language indicator and Porchlight's autostart helper: the first user's `Run` values, which Setup writes after the install. The tray loses the
+; indicator, and Porchlight stays a Start menu entry
+[HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Run]
+"kbswitch.exe"=-
+"AfterglowPorchlight"=-
