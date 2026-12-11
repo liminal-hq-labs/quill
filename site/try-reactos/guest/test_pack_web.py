@@ -106,7 +106,7 @@ class PackWeb(unittest.TestCase):
 		self.pack()
 		with open(os.path.join(self.out, "licences.md")) as f:
 			notes = f.read()
-		for words in ("unofficial", "Pre-release and experimental", "virtual machines", "ReactOS 0.4.16", "Afterglow for ReactOS 0.1.0 alpha 1", "not made, endorsed or supported by the ReactOS Project", "three years", "https://github.com/liminal-hq-labs/quill/issues", "q" * 40, "b" * 40, "f" * 40, "i" * 64, "ab" * 32):
+		for words in ("unofficial", "Pre-release and experimental", "virtual machines", "ReactOS 0.4.16", "Afterglow for ReactOS 0.1.0 alpha 2", "not made, endorsed or supported by the ReactOS Project", "three years", "https://github.com/liminal-hq-labs/quill/issues", "q" * 40, "b" * 40, "f" * 40, "i" * 64, "ab" * 32):
 			self.assertIn(words, notes, words)
 		with open(os.path.join(self.out, "SOURCE.txt"), "rb") as f:
 			self.assertEqual(f.read(), b"ReactOS: https://example.invalid/reactos\n")
@@ -116,7 +116,7 @@ class PackWeb(unittest.TestCase):
 		with open(os.path.join(self.out, "pin-line.txt")) as f:
 			line = f.read().strip()
 		url, sha, size = line.split()
-		self.assertEqual(url, "https://github.com/liminal-hq-labs/quill/releases/download/try-reactos-data-0.1.0-alpha.1/" + os.path.basename(self.tarball()))
+		self.assertEqual(url, "https://github.com/liminal-hq-labs/quill/releases/download/try-reactos-data-0.1.0-alpha.2/" + os.path.basename(self.tarball()))
 		pin = os.path.join(self.tmp, "web-data.pin")
 		with open(pin, "w") as f:
 			f.write(line + "\n")
