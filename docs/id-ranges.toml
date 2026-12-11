@@ -1008,8 +1008,8 @@ source = "docs/id-ranges.toml"
 
 [[block]]
 prefix = "W16"
-first = 124
-last = 124
+first = 125
+last = 125
 owner = "resize-cursor"
 status = "in use"
 source = "docs/id-ranges.toml"
