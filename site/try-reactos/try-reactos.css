@@ -82,6 +82,43 @@
 	filter: brightness(0.35) saturate(0.5);
 }
 
+/* Phones (SITE-160): the failed-start card is taller than the 4:3 screen, so while the cover is up it is in the flow and the screen is 4:3 at least, never clipped. */
+@media (max-width: 40rem) {
+	.stage--reactos:not([data-live]) {
+		display: grid;
+		aspect-ratio: auto;
+	}
+
+	.stage--reactos:not([data-live])::before {
+		content: "";
+		grid-area: 1 / 1;
+		padding-top: 75%;
+	}
+
+	.stage--reactos:not([data-live]) .qp-still {
+		position: absolute;
+		inset: 0;
+	}
+
+	.stage--reactos:not([data-live]) .qp-cover {
+		position: relative;
+		grid-area: 1 / 1;
+		min-width: 0;
+		padding: 0.75rem;
+	}
+
+	.stage--reactos .qp-card {
+		min-width: 0;
+		max-width: 100%;
+		box-sizing: border-box;
+		overflow-wrap: anywhere;
+	}
+
+	.stage--reactos .qp-card button {
+		max-width: 100%;
+	}
+}
+
 /* The pointer the page draws itself, ahead of the guest's own (?cursor=local); moved by transform from try-reactos.js. */
 .local-cursor {
 	position: absolute;
