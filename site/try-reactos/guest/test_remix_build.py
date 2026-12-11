@@ -233,7 +233,7 @@ class Build(unittest.TestCase):
 		shutil.copy(os.path.join(REMIX, "remix.toml"), remix)
 		programs = os.path.join(self.tmp, "programs")
 		os.makedirs(programs)
-		for name in ("QUILL.EXE", "QUILL32.EXE", "QUILLPIC.DLL", "QUILLPDF.DLL"):
+		for name in ("QUILL.EXE", "QUILL32.EXE", "QUILLPIC.DLL", "QUILLPDF.DLL", "EN_CA.DIC"):
 			with open(os.path.join(programs, name), "wb") as f:
 				f.write(name.encode())
 		svg = os.path.join(self.tmp, "wall.svg")
@@ -265,7 +265,11 @@ class Build(unittest.TestCase):
 		names = sorted(os.listdir(os.path.join(remix, "files", "Quill")))
 		self.assertEqual(names, sorted([
 			"QUILL.EXE", "QUILL32.EXE", "QUILLPIC.DLL", "QUILLPDF.DLL", "HOSTLINK.EXE", "HLAUDIO.DLL", "HLSYS.DLL", "HLPOWER.DLL", "HLLOG.DLL", "HLTIME.DLL",
-			"HLTRAY.EXE", "DEMO.QLD", "DEMO.RTF", "DEMO16.QLD", "DEMO16.RTF", "QUILL.HLP", "QUILLDESK.ICO", "QUILL31DESK.ICO"]))
+			"HLTRAY.EXE", "DEMO.QLD", "DEMO.RTF", "DEMO16.QLD", "DEMO16.RTF", "QUILL.HLP", "QUILLDESK.ICO", "QUILL31DESK.ICO", "EN_CA.DIC", "QUILL.INI"]))
+		# The dictionary is the one the programs folder holds, and QUILL.INI turns as-you-type spelling on, with the CR LF line ends Windows reads.
+		self.assertEqual(blob(os.path.join(remix, "files", "Quill", "EN_CA.DIC")), b"EN_CA.DIC")
+		self.assertEqual(blob(os.path.join(remix, "files", "Quill", "QUILL.INI")), b"[Quill]\r\nAsYouType=1\r\n")
+
 		scr = os.path.join(remix, "files", "system32", "AGQUILL.SCR")
 		self.assertEqual(blob(scr), blob(os.path.join(TRY, "vendor", "afterglow-savers", "AGQUILL.SCR")))
 		self.assertTrue(os.path.getsize(os.path.join(remix, "wallpapers", "quill-afterglow.bmp")) > 1000000)
@@ -273,6 +277,26 @@ class Build(unittest.TestCase):
 		toml = text(os.path.join(remix, "remix.toml"))
 		for source in re.findall(r'source = "((?:files|wallpapers)/[^"]+)"', toml):
 			self.assertTrue(os.path.isfile(os.path.join(remix, source)), source)
+
+	def test_a_programs_folder_without_the_dictionary_is_refused(self):
+		programs = os.path.join(self.tmp, "programs")
+		os.makedirs(programs)
+		for name in ("QUILL.EXE", "QUILL32.EXE", "QUILLPIC.DLL", "QUILLPDF.DLL"):
+			with open(os.path.join(programs, name), "wb") as f:
+				f.write(name.encode())
+		disc = os.path.join(self.tmp, "disc.iso")
+		with open(disc, "wb") as f:
+			f.write(b"disc")
+		pin = os.path.join(self.tmp, "base.pin")
+		with open(pin, "w", encoding="utf-8") as f:
+			f.write("BASE_COMMIT=%s\nBASE_SHA256=%s\n" % (COMMIT_F, hashlib.sha256(b"disc").hexdigest()))
+		rb = os.path.join(self.tmp, "rb")
+		os.makedirs(os.path.join(rb, "scripts"))
+		with open(os.path.join(rb, "scripts", "build-v86.sh"), "w", encoding="utf-8") as f:
+			f.write("#!/usr/bin/env bash\n")
+		r = self.build("--iso", disc, "--remix-builder", rb, "--base-pin", pin, "--quill-dir", programs, "--allow-stale-quill")
+		self.assertEqual(r.returncode, 1)
+		self.assertIn("EN_CA.DIC is missing", r.stderr)
 
 	def test_a_disc_that_is_not_the_pinned_one_is_refused(self):
 		disc = os.path.join(self.tmp, "other.iso")

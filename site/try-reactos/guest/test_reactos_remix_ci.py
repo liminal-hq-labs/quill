@@ -284,8 +284,10 @@ class Report(unittest.TestCase):
 	def test_a_failure_or_no_result_fails(self):
 		self.assertEqual(self.report("state-result", self.log('{"failures": ["no Quill window"]}\n')).returncode, 1)
 		self.assertEqual(self.report("state-result", self.log("nothing useful\n")).returncode, 1)
-		# the last result counts
+		# every result counts: the later one, and the earlier one (check-state.ts, then check-spelling.ts)
 		self.assertEqual(self.report("state-result", self.log('{"failures": []}\n{"failures": ["late"]}\n')).returncode, 1)
+		self.assertEqual(self.report("state-result", self.log('{"failures": ["early"]}\n{"build": "32", "failures": []}\n')).returncode, 1)
+		self.assertEqual(self.report("state-result", self.log('{"failures": []}\n{"build": "32", "failures": []}\n{"build": "16", "failures": []}\n')).returncode, 0)
 
 	def test_the_summary_prints_the_pin_line_and_the_facts(self):
 		r = self.report("summary", "--site", self.site, "--dist", self.dist, "--pack", self.pack, "--kvm", "yes", "--elapsed", "3725", "--ref", "refs/heads/main", "--win16", "failure")

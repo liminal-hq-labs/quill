@@ -7,9 +7,10 @@
 #
 # Usage: build-with-remix.sh [--work DIR] [--quill-dir DIR | --build-quill] [--allow-stale-quill] [--out DIR] [--iso FILE] [--keep-image] [--dry-run]
 #   --work DIR       where the base disc, the Remix Builder's checkout, the Afterglow source and the engine's scratch go (default ~/.cache/quill-remix); never inside the repository
-#   --quill-dir DIR  folder with QUILL.EXE, QUILL32.EXE, QUILLPIC.DLL and QUILLPDF.DLL (the Quill builds); needed unless --dry-run or --build-quill. The link helper, its modules and
+#   --quill-dir DIR  folder with QUILL.EXE, QUILL32.EXE, QUILLPIC.DLL, QUILLPDF.DLL and EN_CA.DIC (the Quill builds and the dictionary); needed unless --dry-run or --build-quill. The link helper, its modules and
 #                    the tray icon are not built here: they come from site/try-reactos/vendor/v86-host-link/guest/, after tools/check-v86-host-link.sh has checked their hashes
-#   --build-quill    build those four programs (win16/build.sh, win9x/build.sh) from this checkout into WORK/quill-dir and use them
+#   --build-quill    build those four programs (win16/build.sh, win9x/build.sh) and the dictionary (quill-dict, SCOWL size 50, as scripts/build-try.sh makes it) from this checkout into
+#                    WORK/quill-dir and use them
 #   --allow-stale-quill  accept a --quill-dir whose programs are older than the last commit that touched the Win16, Win32, core or asset sources
 #   --out DIR        the outputs: parts/, build-manifest.json, image.json and notices/ (default WORK/dist); outside every git repository
 #   --iso FILE       use this disc instead of fetching the one base.pin names; it is held to the same SHA-256
@@ -22,7 +23,7 @@
 #   RB_REPO        where to fetch the Remix Builder from (default https://github.com/liminal-hq-labs/remix-builder.git)
 #   QUILL_COMMIT   the Quill commit recorded in the build manifest (default this checkout's HEAD)
 # The build runs, in order: the pins, the base disc (fetch-base.sh), the Remix Builder at its pinned commit, the Quill programs, the vendored helpers and Ghostwriter
-# (both held to their hashes), the demo files and icons, the wallpaper (the pinned Afterglow SVG, `quillify.py --dither 1`), then
+# (both held to their hashes), the demo files, the dictionary, QUILL.INI (demo/QUILL.INI) and the icons, the wallpaper (the pinned Afterglow SVG, `quillify.py --dither 1`), then
 #   build-v86.sh --remix --iso --out --fork-commit BASE_COMMIT --notices OUT/notices --extra quill_commit=... --extra remix_builder_commit=...
 # which is quill-contract/2 of the Remix Builder. The saved state, its check and the staging are the next steps (qagrr/build-state.sh and check-state.sh, tools/stage-web.py).
 # Needs git, curl, python3 with numpy and Pillow, rsvg-convert, ImageMagick 7 and what the Remix Builder's build-v86.sh needs (QEMU, mtools, xorriso, zstd).
@@ -133,9 +134,9 @@ step "pins: the disc $base_sha (fork commit $fork_commit), the Remix Builder $rb
 if [ "$dry_run" = 1 ]; then
 	if [ -n "$iso" ]; then step "would use the disc $iso, held to the pinned SHA-256"; else step "would run fetch-base.sh --work $work (download, size and SHA-256 check, kept as $work/base/$base_sha.iso)"; fi
 	if [ -n "$rb_dir" ]; then step "would use the Remix Builder checkout $rb_dir"; else step "would fetch $rb_repo at $rb_commit into $rb_cache/$rb_commit"; fi
-	if [ "$build_quill" = 1 ]; then step "would build QUILL.EXE (win16/build.sh) and QUILL32.EXE, QUILLPIC.DLL and QUILLPDF.DLL (win9x/build.sh) into $work/quill-dir"; else step "would use the programs in ${quill_dir:-the --quill-dir folder}"; fi
+	if [ "$build_quill" = 1 ]; then step "would build QUILL.EXE (win16/build.sh), QUILL32.EXE, QUILLPIC.DLL and QUILLPDF.DLL (win9x/build.sh) and EN_CA.DIC (quill-dict, SCOWL size 50) into $work/quill-dir"; else step "would use the programs in ${quill_dir:-the --quill-dir folder}"; fi
 	step "would check the host-link helpers (tools/check-v86-host-link.sh) and AGQUILL.SCR (tools/check-vendored-saver.sh)"
-	step "would copy $remix to $work/remix, name the disc in its [base] iso_path and fill its files/ (the programs, the helpers, the demo files, the icons, AGQUILL.SCR) and wallpapers/"
+	step "would copy $remix to $work/remix, name the disc in its [base] iso_path and fill its files/ (the programs, the dictionary, QUILL.INI, the helpers, the demo files, the icons, AGQUILL.SCR) and wallpapers/"
 	if [ -n "$svg" ]; then step "would make the wallpaper from $svg with quillify.py --dither 1"; else step "would fetch the pinned Afterglow source (fetch-afterglow.sh into $afterglow_cache) and make the wallpaper with quillify.py --dither 1"; fi
 	step "would make $work/remix/.remix/owned (the engine's marker)"
 	step "would run build-v86.sh --remix $work/remix --iso DISC --out $out --work $work/e --fork-commit $fork_commit --notices $out/notices${keep[*]:+ ${keep[*]}} --extra quill_commit=$quill_commit --extra remix_builder_commit=$rb_commit"
@@ -174,10 +175,14 @@ if [ "$build_quill" = 1 ]; then
 	OUT_DIR="$quill_dir" bash "$repo/win16/build.sh"
 	bash "$repo/win9x/build.sh"
 	cp "$repo/win9x/dist/QUILL32.EXE" "$repo/win9x/dist/QUILLPIC.DLL" "$repo/win9x/dist/QUILLPDF.DLL" "$quill_dir/"
+	# The Canadian English dictionary, from the SCOWL lists in dict/scowl at size 50 (quill-dict's default), as scripts/build-try.sh makes it for the DOS page.
+	rm -rf "$work/dic"
+	(cd "$repo" && CARGO_TARGET_DIR="${CARGO_TARGET_DIR:-$work/target-host}" cargo run -q --release --locked -p quill-dict -- "$work/dic")
+	cp "$work/dic/EN_CA.DIC" "$quill_dir/"
 fi
 [ -n "$quill_dir" ] || die "--quill-dir or --build-quill is needed"
-for name in QUILL.EXE QUILL32.EXE QUILLPIC.DLL QUILLPDF.DLL; do
-	[ -f "$quill_dir/$name" ] || die "$quill_dir/$name is missing (win16/build.sh and win9x/build.sh make it)" 1
+for name in QUILL.EXE QUILL32.EXE QUILLPIC.DLL QUILLPDF.DLL EN_CA.DIC; do
+	[ -f "$quill_dir/$name" ] || die "$quill_dir/$name is missing (win16/build.sh, win9x/build.sh and quill-dict make it)" 1
 done
 
 # A program older than its sources is the mistake this guards against: a cached folder once made a disk whose Windows 3.x Quill crashed on a bug that main had fixed.
@@ -214,6 +219,9 @@ step "fill $remix"
 files="$remix/files/Quill"
 mkdir -p "$files" "$remix/files/system32" "$remix/wallpapers"
 cp "$quill_dir/QUILL.EXE" "$quill_dir/QUILL32.EXE" "$quill_dir/QUILLPIC.DLL" "$quill_dir/QUILLPDF.DLL" "$files/"
+# The dictionary beside the programs (both look for it there) and the settings that turn Check Spelling as You Type on in both. Windows reads text with CR LF line ends.
+cp "$quill_dir/EN_CA.DIC" "$files/"
+sed 's/$/\r/' "$try/demo/QUILL.INI" >"$files/QUILL.INI"
 cp "$try"/vendor/v86-host-link/guest/*.EXE "$try"/vendor/v86-host-link/guest/*.DLL "$files/"
 cp "$try/demo/demo.qld" "$files/DEMO.QLD"
 cp "$try/demo/demo.rtf" "$files/DEMO.RTF"

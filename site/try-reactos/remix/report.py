@@ -8,7 +8,7 @@
 # usage: python3 -I site/try-reactos/remix/report.py state-result LOG
 #        python3 -I site/try-reactos/remix/report.py summary --site DIR --dist DIST --pack DIR [--kvm yes|no] [--win16 OUTCOME] [--elapsed SECONDS] [--ref REF] [--publish true|false] [--tag TAG]
 #        python3 -I site/try-reactos/remix/report.py notes --site DIR --pack DIR --repo OWNER/NAME
-#   state-result  LOG is check-state.sh's output; its last JSON line that has a "failures" list must have it empty, or the exit status is 1
+#   state-result  LOG is check-state.sh's output; every JSON line that has a "failures" list must have it empty (and there must be one), or the exit status is 1
 #   summary       Markdown for $GITHUB_STEP_SUMMARY: sizes, hashes, pins, timings, KVM, the line for web-data.pin
 #   notes         Markdown for the release: what it is, what it is based on, the pins and hashes, the source and the written offer
 
@@ -29,7 +29,8 @@ def read(path):
 
 
 def state_result(log):
-	last = None
+	# Every result line that has a "failures" list counts (check-state.ts and check-spelling.ts each print one), and each must be empty.
+	found = []
 	for line in read(log).splitlines():
 		line = line.strip()
 		if not line.startswith("{"):
@@ -39,13 +40,14 @@ def state_result(log):
 		except ValueError:
 			continue
 		if isinstance(item, dict) and isinstance(item.get("failures"), list):
-			last = item
-	if last is None:
+			found.append(item)
+	if not found:
 		print("report: the state check printed no result line with a failures list", file=sys.stderr)
 		return 1
-	if last["failures"] != []:
-		print("report: the state check failed: " + json.dumps(last["failures"]), file=sys.stderr)
-		return 1
+	for item in found:
+		if item["failures"] != []:
+			print("report: the state check failed: " + json.dumps(item["failures"]), file=sys.stderr)
+			return 1
 	print("report: the state check passed (failures: [])")
 	return 0
 

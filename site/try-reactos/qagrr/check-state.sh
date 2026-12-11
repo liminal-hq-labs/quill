@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Check a saved state against the disk parts it was built with: serve DIST on 127.0.0.1, restore the state in headless Chromium and verify
-# the Afterglow desktop, Quill's window and a File > Open dialog from the guest's own pixels (the emulator canvas; no host desktop capture).
+# the Afterglow desktop, Quill's window, a File > Open dialog and spelling in both builds (the dictionary found: the red wave and F7) from the guest's own pixels (the emulator canvas; no host desktop capture).
 #
 # (c) Copyright 2026 Liminal HQ, Scott Morris
 # SPDX-License-Identifier: Apache-2.0 OR MIT
@@ -31,5 +31,10 @@ for _ in $(seq 1 60); do curl -fs "http://127.0.0.1:$port/__stats" >/dev/null 2>
 
 echo "== restore and look"
 (cd "$try/harness" && BASE=http://127.0.0.1:$port "$runtime" check-state.ts "$shots")
+# Spelling in each build (SITE-167): the dictionary is in the image and the build finds it (the red wave and F7's Spelling dialog); each run restores the state again.
+echo "== spelling, Windows 95 build"
+(cd "$try/harness" && BASE=http://127.0.0.1:$port "$runtime" check-spelling.ts "$shots" --build 32)
+echo "== spelling, Windows 3.x build"
+(cd "$try/harness" && BASE=http://127.0.0.1:$port "$runtime" check-spelling.ts "$shots" --build 16)
 echo "== disk-touching session"
 (cd "$try/harness" && BASE=http://127.0.0.1:$port "$runtime" chunk-session.ts --name check --param disk=/images/parts/.img.zst)

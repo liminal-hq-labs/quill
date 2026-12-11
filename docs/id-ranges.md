@@ -81,6 +81,7 @@ Status: **reserved** (no rows in `decisions.md` yet), **in use** (some rows are 
 | W16-121 | Zoom keys (WP-BAR-1K) | in use | [decisions.md](decisions.md) |
 | W16-122 | WP-REL-3 | in use | [id-ranges.toml](id-ranges.toml) |
 | W16-123 | WP-ED-8 page break | in use | [id-ranges.toml](id-ranges.toml) |
+| W16-124 | dictionary-beside-program | in use | [id-ranges.toml](id-ranges.toml) |
 
 ## W9X
 
@@ -169,6 +170,7 @@ Status: **reserved** (no rows in `decisions.md` yet), **in use** (some rows are 
 | SITE-160 | Try-me page narrow layout | in use | [id-ranges.toml](id-ranges.toml) |
 | SITE-161 to SITE-163 | WP-QL-2 and WP-QL-3 (remix build and data release) | in use | [id-ranges.toml](id-ranges.toml) |
 | SITE-164 | WP-QL-3 runner fix (remix audio) | in use | [id-ranges.toml](id-ranges.toml) |
+| SITE-165 to SITE-167 | reactos-spelling | in use | [id-ranges.toml](id-ranges.toml) |
 | SITE-170 | WP-QL-2 remix build script | in use | [id-ranges.toml](id-ranges.toml) |
 
 ## CI
