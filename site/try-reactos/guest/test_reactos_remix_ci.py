@@ -26,7 +26,7 @@ REMIX = os.path.join(TRY, "remix")
 PUBLISH = os.path.join(REMIX, "publish-release.sh")
 REPORT = os.path.join(REMIX, "report.py")
 WORKFLOW = os.path.join(ROOT, ".github", "workflows", "reactos-remix.yml")
-TAG = "try-reactos-data-0.1.0-alpha.1"
+TAG = "try-reactos-data-0.1.0-alpha.2"
 REPO = "liminal-hq-labs/quill"
 SHA = "1234567890abcdef1234567890abcdef12345678"
 
@@ -100,8 +100,8 @@ class Workflow(unittest.TestCase):
 		self.assertIn("--prerelease --latest=false", script)
 		for banned in ("--clobber", "release edit", "release delete", "release upload", "--force", "git push", "git tag"):
 			self.assertNotIn(banned, script)
-		self.assertIn("TAG: try-reactos-data-0.1.0-alpha.1", self.text)
-		self.assertIn('tag="try-reactos-data-0.1.0-alpha.1"', text(os.path.join(REMIX, "pack-web.sh")))
+		self.assertIn("TAG: try-reactos-data-0.1.0-alpha.2", self.text)
+		self.assertIn('tag="try-reactos-data-0.1.0-alpha.2"', text(os.path.join(REMIX, "pack-web.sh")))
 
 	def test_the_build_has_the_steps_the_plan_names_in_order(self):
 		image = self.jobs["image"]
@@ -259,7 +259,7 @@ class Report(unittest.TestCase):
 		self.dist = os.path.join(self.tmp, "dist")
 		for d in (self.site, self.pack, self.dist):
 			os.makedirs(d)
-		manifest = {"built": "2026-12-09T14:50:29Z", "quill": "q" * 40, "remixBuilder": "b" * 40, "base": {"fork": "7525c2f428d2d0e009a1f59771522c667f47695f", "iso": "i" * 64},
+		manifest = {"built": "2026-12-09T14:50:29Z", "quill": "q" * 40, "remixBuilder": "b" * 40, "base": {"fork": "dcc463e07b417d1a75d60676a3ade9f49f5c541e", "iso": "i" * 64},
 					"partsSha256": "p" * 64, "stateSha256": "s" * 64, "stateBytes": 12345678}
 		with open(os.path.join(self.site, "web-manifest.json"), "w", encoding="utf-8") as f:
 			json.dump(manifest, f)
@@ -297,7 +297,7 @@ class Report(unittest.TestCase):
 	def test_the_notes_say_what_the_plan_requires(self):
 		r = self.report("notes", "--site", self.site, "--pack", self.pack, "--repo", REPO)
 		self.assertEqual(r.returncode, 0, r.stderr)
-		for needle in ("**unofficial**", "ReactOS 0.4.16", "Afterglow for ReactOS 0.1.0 alpha 1", "7525c2f", "Pre-release and experimental", "virtual machines",
+		for needle in ("**unofficial**", "ReactOS 0.4.16", "Afterglow for ReactOS 0.1.0 alpha 2", "dcc463e", "Pre-release and experimental", "virtual machines",
 					"v86 emulator", "three years", "https://github.com/%s/issues" % REPO, "q" * 40, "b" * 40, "i" * 64, "p" * 64, "s" * 64):
 			self.assertIn(needle, r.stdout)
 

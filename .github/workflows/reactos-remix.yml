@@ -6,7 +6,7 @@
 # SPDX-License-Identifier: Apache-2.0 OR MIT
 
 # Dispatch it twice: first with `publish` false (the default), which builds, checks and uploads the artefact `reactos-remix-data`, and then, once the artefact and
-# the job summary look right, with `publish` true, which builds again and, in a separate job, creates the pre-release `try-reactos-data-0.1.0-alpha.1`
+# the job summary look right, with `publish` true, which builds again and, in a separate job, creates the pre-release `try-reactos-data-0.1.0-alpha.2`
 # (pre-release, not the latest) from that build's own files. Nothing is shared between the two runs; the second one is the release.
 #
 # The release holds ReactOS (GPL-2.0-or-later and other free licences) and WineVDM (GPL-2.0), so its notes carry the source pointers and the written offer
@@ -23,7 +23,7 @@ on:
   workflow_dispatch:
     inputs:
       publish:
-        description: Also create the pre-release try-reactos-data-0.1.0-alpha.1 from this build (it refuses to replace an existing release or tag)
+        description: Also create the pre-release try-reactos-data-0.1.0-alpha.2 from this build (it refuses to replace an existing release or tag)
         type: boolean
         default: false
 
@@ -43,7 +43,7 @@ env:
   WORK: /mnt/qrx/w
   DIST: /mnt/qrx/d
   RELEASE: /mnt/qrx/r
-  TAG: try-reactos-data-0.1.0-alpha.1
+  TAG: try-reactos-data-0.1.0-alpha.2
 
 jobs:
   quill:

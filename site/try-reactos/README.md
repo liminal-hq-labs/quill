@@ -257,7 +257,7 @@ The data the page is served with is built and released by `.github/workflows/rea
 ```sh
 # 1. a rehearsal: build, check, pack and upload the artefact; nothing is released
 gh workflow run reactos-remix.yml --repo liminal-hq-labs/quill --ref main -f publish=false
-# 2. the release: the same build again, then the pre-release try-reactos-data-0.1.0-alpha.1 from its own files
+# 2. the release: the same build again, then the pre-release try-reactos-data-0.1.0-alpha.2 from its own files
 gh workflow run reactos-remix.yml --repo liminal-hq-labs/quill --ref main -f publish=true
 ```
 
