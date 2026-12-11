@@ -10,13 +10,15 @@
 # page. Paths starting with /quill/ are read as the Pages project path (only 404.html uses them). Each reference is also resolved the
 # way a browser does for the three places the site is opened: under /quill/ (how Pages serves it, at http://labs.liminalhq.ca/quill/),
 # at the root of a server, and as a local file; it has to reach the same file in all three. Every image needs an alt attribute,
-# every page a lang, a title and a meta description, and headings may not skip a level. Files under site/img that nothing references
-# are reported. With --external, http(s) links are fetched too (a HEAD request, then GET if HEAD is refused); without it they are
-# listed only. Style sheets under VENDORED are third-party and not scanned, and so is any node_modules folder. Exits 1 on any problem.
+# every page a lang, a title and a meta description, and headings may not skip a level. Files under site/img and site/social that nothing references
+# are reported. Every public page (one without noindex) needs the Open Graph and Twitter card tags in SOCIAL, with an og:image that is an
+# https URL under PUBLISHED, names a 1200 by 630 PNG in site/ and matches og:image:width and height.
+# With --external, http(s) links are fetched too (a HEAD request, then GET if HEAD is refused); without it they are listed only. Style sheets under VENDORED are third-party and not scanned, and so is any node_modules folder. Exits 1 on any problem.
 
 import html.parser
 import os
 import re
+import struct
 import sys
 import urllib.error
 import urllib.parse
@@ -25,7 +27,7 @@ import urllib.request
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "site")
 ROOT = os.path.normpath(ROOT)
 PROJECT = "/quill/"
-PUBLISHED = "http://labs.liminalhq.ca/quill/"
+PUBLISHED = "https://labs.liminalhq.ca/quill/"
 # Third-party files served as they came (the js-dos player, see its PROVENANCE.md): their style sheets are not scanned for url() references.
 VENDORED = ("try/js-dos/",)
 
@@ -49,6 +51,8 @@ class Page(html.parser.HTMLParser):
 		self.lang = None
 		self.title = False
 		self.description = False
+		self.noindex = False
+		self.meta = {}  # og:* and twitter:* by property or name
 		self._in_title = False
 
 	def handle_starttag(self, tag, attrs):
@@ -62,6 +66,12 @@ class Page(html.parser.HTMLParser):
 			self._in_title = True
 		if tag == "meta" and a.get("name") == "description" and a.get("content"):
 			self.description = True
+		if tag == "meta" and a.get("name") == "robots" and "noindex" in a.get("content", ""):
+			self.noindex = True
+		if tag == "meta" and "content" in a:
+			key = a.get("property") or a.get("name") or ""
+			if key.startswith(("og:", "twitter:")):
+				self.meta[key] = a["content"]
 		if tag == "img" and "alt" not in a:
 			self.imgs_without_alt.append(line)
 		if re.fullmatch(r"h[1-6]", tag):
@@ -90,6 +100,45 @@ class Page(html.parser.HTMLParser):
 	def handle_endtag(self, tag):
 		if tag == "title":
 			self._in_title = False
+
+
+SOCIAL = ("og:type", "og:title", "og:description", "og:url", "og:image", "og:image:width", "og:image:height", "og:image:alt", "og:site_name",
+	"twitter:card", "twitter:image", "twitter:image:alt")
+
+
+def png_size(path):
+	"""The (width, height) of a PNG file, read from its header, or None if it is not one."""
+	with open(path, "rb") as f:
+		head = f.read(24)
+	if head[:8] != b"\x89PNG\r\n\x1a\n" or head[12:16] != b"IHDR":
+		return None
+	return struct.unpack(">II", head[16:24])
+
+
+def social_problems(meta):
+	"""What a public page's link preview lacks: every tag in SOCIAL, an https card, a file that exists and is the size the tags say."""
+	out = [f"no <meta> for {key}" for key in SOCIAL if not meta.get(key)]
+	if meta.get("twitter:card") not in (None, "summary_large_image"):
+		out.append("twitter:card is not summary_large_image")
+	for key in ("og:image", "twitter:image"):
+		url = meta.get(key)
+		if not url:
+			continue
+		if not url.startswith(PUBLISHED):
+			out.append(f"{key} {url} is not an absolute https URL under {PUBLISHED}")
+			continue
+		path = os.path.join(ROOT, url[len(PUBLISHED):])
+		if not os.path.isfile(path):
+			out.append(f"{key} {url} names no file in site/")
+		elif key == "og:image":
+			size = png_size(path)
+			if size != (1200, 630):
+				out.append(f"{url} is {size}, not a 1200 by 630 PNG")
+			elif (str(size[0]), str(size[1])) != (meta.get("og:image:width"), meta.get("og:image:height")):
+				out.append("og:image:width and og:image:height do not match the file")
+	if meta.get("og:image") != meta.get("twitter:image"):
+		out.append("og:image and twitter:image differ")
+	return out
 
 
 def local_path(page, url):
@@ -166,6 +215,8 @@ def main():
 			problems.append(f"{where}: no <title>")
 		if not p.description:
 			problems.append(f"{where}: no meta description")
+		if not p.noindex:
+			problems.extend(f"{where}: {m}" for m in social_problems(p.meta))
 		for line in p.imgs_without_alt:
 			problems.append(f"{where}:{line}: <img> without alt")
 		levels = [lvl for lvl, _ in p.headings]
@@ -231,7 +282,7 @@ def main():
 			else:
 				used.add(target)
 
-	for base, _, files in os.walk(os.path.join(ROOT, "img")):
+	for base, _, files in (w for folder in ("img", "social") for w in os.walk(os.path.join(ROOT, folder))):
 		for name in files:
 			full = os.path.normpath(os.path.join(base, name))
 			if full not in used:

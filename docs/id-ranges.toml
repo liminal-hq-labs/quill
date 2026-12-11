@@ -1093,3 +1093,11 @@ last = 172
 owner = "try-reactos-go-live"
 status = "in use"
 source = "docs/id-ranges.toml"
+
+[[block]]
+prefix = "SITE"
+first = 173
+last = 173
+owner = "social images"
+status = "reserved"
+source = "docs/id-ranges.toml"
