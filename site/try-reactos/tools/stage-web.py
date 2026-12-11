@@ -102,6 +102,17 @@ def copy_if_different(source, dest):
 	shutil.copyfile(source, dest)
 
 
+def base_fields(extra, base):
+	"""What a Remix Builder build names about its own making: the builder's commit, and the base disc as {"fork": commit, "iso": SHA-256}. Left out when the build does not say (an older build, or one made by rl), so the manifest never carries an empty name."""
+	fields = {}
+	if extra.get("remix_builder_commit"):
+		fields["remixBuilder"] = extra["remix_builder_commit"]
+	disc = {key: base[source] for key, source in (("fork", "fork_commit"), ("iso", "iso_sha256")) if base.get(source)}
+	if disc:
+		fields["base"] = disc
+	return fields
+
+
 def stage(dist, out, v86_dir):
 	parts_src = os.path.join(dist, "parts")
 	state_src = os.path.join(dist, "state" + STATE_SUFFIX)
@@ -113,7 +124,9 @@ def stage(dist, out, v86_dir):
 	state_sha = sha256_file(state_src)
 	build_path = os.path.join(dist, "build-manifest.json")
 	build = read_json(build_path) if os.path.isfile(build_path) else None
-	extra = (build or {}).get("pinned", {}).get("extra", {})
+	pinned = (build or {}).get("pinned", {})
+	extra = pinned.get("extra", {})
+	base = pinned.get("base", {})
 
 	parts_name = f"data/parts-{image_sha[:12]}/"
 	state_name = f"data/state-{state_sha[:12]}{STATE_SUFFIX}"
@@ -151,6 +164,7 @@ def stage(dist, out, v86_dir):
 		**({"audio": audio} if audio is not None else {}),
 		"quill": extra.get("quill_commit", ""),
 		"reactosLiminal": extra.get("reactos_liminal_commit", ""),
+		**base_fields(extra, base),
 	}
 	with open(os.path.join(out, MANIFEST_FILE), "w", encoding="utf-8") as f:
 		json.dump(manifest, f, indent="\t")

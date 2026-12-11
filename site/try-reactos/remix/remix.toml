@@ -1,0 +1,137 @@
+# Quill's remix of Afterglow for ReactOS: the disc and the programs the Try Quill on ReactOS page runs, as a v86 image.
+#
+# This folder is the definition; the Remix Builder (pinned in remix-builder.pin) turns it into the image. The disc is the Afterglow for ReactOS 0.1.0
+# alpha 2 release (base.pin). build-with-remix.sh fills files/ and wallpapers/ from Quill's own build before each build; both are git-ignored.
+# Quill's dictionary, EN_CA.DIC, goes in the Quill folder beside the programs (both look for it there), and QUILL.INI turns Check Spelling as You Type on in both.
+# It began as the quill-tryme pattern at the pinned Remix Builder commit, with only [base] and the contact added.
+#
+# (c) Copyright 2026 Liminal HQ, Scott Morris
+# SPDX-License-Identifier: Apache-2.0 OR MIT
+
+# The arrays come first because a top-level key must precede the first table.
+files = [
+	{ source = "files/Quill/QUILL32.EXE", destination = "C:\\Quill\\QUILL32.EXE", component = "quill" },
+	{ source = "files/Quill/QUILLPIC.DLL", destination = "C:\\Quill\\QUILLPIC.DLL", component = "quill" },
+	{ source = "files/Quill/QUILLPDF.DLL", destination = "C:\\Quill\\QUILLPDF.DLL", component = "quill" },
+	{ source = "files/Quill/QUILL.EXE", destination = "C:\\Quill\\QUILL.EXE", component = "quill" },
+	{ source = "files/Quill/QUILLDESK.ICO", destination = "C:\\Quill\\QUILLDESK.ICO", component = "quill" },
+	{ source = "files/Quill/QUILL31DESK.ICO", destination = "C:\\Quill\\QUILL31DESK.ICO", component = "quill" },
+	{ source = "files/Quill/DEMO.QLD", destination = "C:\\Quill\\DEMO.QLD", component = "quill" },
+	{ source = "files/Quill/DEMO.RTF", destination = "C:\\Quill\\DEMO.RTF", component = "quill" },
+	{ source = "files/Quill/DEMO16.QLD", destination = "C:\\Quill\\DEMO16.QLD", component = "quill" },
+	{ source = "files/Quill/DEMO16.RTF", destination = "C:\\Quill\\DEMO16.RTF", component = "quill" },
+	{ source = "files/Quill/QUILL.HLP", destination = "C:\\Quill\\QUILL.HLP", component = "quill" },
+	{ source = "files/Quill/EN_CA.DIC", destination = "C:\\Quill\\EN_CA.DIC", component = "scowl" },
+	{ source = "files/Quill/QUILL.INI", destination = "C:\\Quill\\QUILL.INI", component = "quill" },
+	{ source = "files/Quill/HOSTLINK.EXE", destination = "C:\\Quill\\HOSTLINK.EXE", component = "v86-host-link" },
+	{ source = "files/Quill/HLAUDIO.DLL", destination = "C:\\Quill\\HLAUDIO.DLL", component = "v86-host-link" },
+	{ source = "files/Quill/HLSYS.DLL", destination = "C:\\Quill\\HLSYS.DLL", component = "v86-host-link" },
+	{ source = "files/Quill/HLPOWER.DLL", destination = "C:\\Quill\\HLPOWER.DLL", component = "v86-host-link" },
+	{ source = "files/Quill/HLLOG.DLL", destination = "C:\\Quill\\HLLOG.DLL", component = "v86-host-link" },
+	{ source = "files/Quill/HLTIME.DLL", destination = "C:\\Quill\\HLTIME.DLL", component = "v86-host-link" },
+	{ source = "files/Quill/HLTRAY.EXE", destination = "C:\\Quill\\HLTRAY.EXE", component = "v86-host-link" },
+	{ source = "files/system32/AGQUILL.SCR", destination = "C:\\ReactOS\\system32\\AGQUILL.SCR", component = "ghostwriter" },
+]
+startup = [
+	{ name = "Quill", command = "\"C:\\Quill\\QUILL32.EXE\" \"C:\\Quill\\DEMO.QLD\"" },
+	{ name = "HostLink", command = "C:\\Quill\\HOSTLINK.EXE" },
+	{ name = "HostLinkTray", command = "C:\\Quill\\HLTRAY.EXE" },
+]
+# The Windows 3.x shortcut needs the kit's optional-winevdm: QUILL.EXE reaches WineVDM only through otvdmw.exe, which keeps the command line.
+shortcuts = [
+	{ name = "Quill", target = "C:\\Quill\\QUILL32.EXE", arguments = "C:\\Quill\\DEMO.QLD", working_dir = "C:\\Quill", description = "Quill, opening the demo letter", icon = "C:\\Quill\\QUILLDESK.ICO", place = "desktop" },
+	{ name = "Quill (Windows 3.x, slow)", target = "C:\\Program Files\\otvdm\\otvdmw.exe", arguments = "C:\\Quill\\QUILL.EXE C:\\Quill\\DEMO16.QLD", working_dir = "C:\\Quill", description = "Quill, Windows 3.x build, opening the demo letter; slow, WineVDM inside the emulator", icon = "C:\\Quill\\QUILL31DESK.ICO", place = "desktop" },
+]
+
+[recipe]
+extends = "base:afterglow"
+
+[base]
+kind = "afterglow-fork"
+# The alpha 2 disc, by hash: the engine refuses any other (base.pin has the address, the size and the fork commit).
+iso_sha256 = "ad9d17309c46265d6938e7c246e2d7caae893e32baa27a7af21e0bd3401d1b0f"
+
+[remix]
+title = "Quill try-me"
+# Where a visitor asks for the corresponding source or reports a problem.
+contact = "https://github.com/liminal-hq-labs/quill/issues"
+pattern = "quill-tryme"
+distribution = "public"
+target = "v86"
+
+# [install] computer_name = "QUILLDEMO" and owner_name = "Quill demo" wait until the engine lets a public remix set them on the v86 target.
+
+[image]
+size_mib = 4096
+chunk = 8388608
+level = 19
+audio = "ac97"
+memory_mb = 256
+
+[desktop]
+icon_size = 32
+hide_icons = true
+remove_links = ["Afterglow Read Me", "Command Prompt", "Install ReactOS"]
+
+# The stock Start menu and Quick Launch entries a visitor has no use for: Gecko is trimmed, so Wine Internet Explorer opens a blank window, and the Applications Manager
+# downloads from the internet. Welcome to Afterglow and WineVDM stay. Quick Launch spells the Applications Manager's name shorter.
+[startmenu]
+remove_links = ["ReactOS Applications Manager", "Applications Manager", "Wine Internet Explorer"]
+
+[mouse]
+linear = true
+
+[welcome]
+tour = "menu"
+
+# The compact trim leaves Gecko, Droid Sans Fallback, the games, the DirectX helpers, the extra fonts, the stepped wallpapers and the unused styles off the
+# installed system. WineVDM stays: the Windows 3.x shortcut runs QUILL.EXE through otvdmw.exe, and the build refuses a trim that removes it.
+[trim]
+profile = "compact"
+
+[registry]
+files = ["reg/quill-errors.reg", "reg/quill-state-size.reg"]
+# Setup writes these after the registry INF, so the first logon applies them again.
+logon_files = ["reg/quill-state-size-logon.reg"]
+
+[wallpapers]
+default = "Quill Afterglow"
+
+[[wallpapers.extra]]
+source = "wallpapers/quill-afterglow.bmp"
+name = "Quill Afterglow"
+component = "quill"
+
+[[components]]
+id = "quill"
+name = "Quill"
+licence = "Apache-2.0 OR MIT"
+copyright = "Liminal HQ"
+licence_files = ["licences/quill/LICENSE-APACHE", "licences/quill/LICENSE-MIT"]
+source = "https://github.com/liminal-hq-labs/quill"
+
+[[components]]
+id = "scowl"
+name = "SCOWL word lists, as Quill's Canadian English dictionary (EN_CA.DIC)"
+licence = "SCOWL's own permissive licence: any use, copying, modification and distribution, provided its copyright and permission notices appear in all copies"
+copyright = "2000 to 2018 Kevin Atkinson and others"
+licence_files = ["licences/scowl/COPYRIGHT"]
+source = "https://github.com/liminal-hq-labs/quill/tree/main/dict"
+source_note = "SCOWL 2020.12.07 (wordlist.aspell.net), the final lists at size 50; EN_CA.DIC is built from them by Quill's quill-dict and carries the notice inside itself"
+
+[[components]]
+id = "v86-host-link"
+name = "v86 Host Link"
+licence = "Apache-2.0 OR MIT"
+copyright = "Liminal HQ"
+licence_files = ["licences/v86-host-link/LICENSE-APACHE", "licences/v86-host-link/LICENSE-MIT"]
+source = "https://github.com/liminal-hq-labs/v86-host-link"
+
+[[components]]
+id = "ghostwriter"
+name = "Quill Ghostwriter screen saver"
+licence = "Apache-2.0 OR MIT"
+copyright = "Liminal HQ"
+licence_files = ["licences/ghostwriter/LICENSE-APACHE", "licences/ghostwriter/LICENSE-MIT"]
+source = "https://github.com/liminal-hq-labs/afterglow-savers"
+source_note = "AGQUILL.SCR built from the afterglow-savers commit Quill's build pins"

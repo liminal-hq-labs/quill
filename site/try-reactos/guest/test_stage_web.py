@@ -36,13 +36,13 @@ def write(path, data):
 		f.write(data)
 
 
-def make_dist(root, image_sha="ab" * 32, state=b"state-bytes", part=b"part-bytes"):
+def make_dist(root, image_sha="ab" * 32, state=b"state-bytes", part=b"part-bytes", pinned=None):
 	dist = os.path.join(root, "dist")
 	write(os.path.join(dist, "parts", "0-8388608.img.zst"), part)
 	write(os.path.join(dist, "parts", "8388608-16777216.img.zst"), b"zero")
 	write(os.path.join(dist, "parts", "manifest.json"), json.dumps({"size": 16777216, "chunk": 8388608, "sha256": image_sha}).encode())
 	write(os.path.join(dist, "state.l22.bin.zst"), state)
-	write(os.path.join(dist, "build-manifest.json"), json.dumps({"built": "2026-01-02T03:04:05Z", "pinned": {"extra": {"quill_commit": "q" * 40, "reactos_liminal_commit": "r" * 40}}}).encode())
+	write(os.path.join(dist, "build-manifest.json"), json.dumps({"built": "2026-01-02T03:04:05Z", "pinned": pinned or {"extra": {"quill_commit": "q" * 40, "reactos_liminal_commit": "r" * 40}}}).encode())
 	return dist
 
 
@@ -88,6 +88,20 @@ class StageWeb(unittest.TestCase):
 		self.assertEqual(m["v86"]["libv86"], hashlib.sha256(b"js").hexdigest()[:8])
 		self.assertEqual(m["built"], "2026-01-02T03:04:05Z")
 		self.assertEqual(m["quill"], "q" * 40)
+
+	def test_a_remix_builder_build_names_its_tool_and_its_base(self):
+		pinned = {"extra": {"quill_commit": "q" * 40, "remix_builder_commit": "b" * 40}, "base": {"fork_commit": "f" * 40, "iso_sha256": "i" * 64, "kind": "afterglow-fork"}}
+		m = self.stage(pinned=pinned)
+		self.assertEqual(m["remixBuilder"], "b" * 40)
+		self.assertEqual(m["base"], {"fork": "f" * 40, "iso": "i" * 64})
+		self.assertEqual(m["reactosLiminal"], "")
+
+	def test_an_older_build_carries_no_empty_names(self):
+		m = self.stage()
+		self.assertNotIn("remixBuilder", m)
+		self.assertNotIn("base", m)
+		m = self.stage(pinned={"extra": {"quill_commit": "q" * 40}, "base": {"fork_commit": "", "iso_sha256": "i" * 64}})
+		self.assertEqual(m["base"], {"iso": "i" * 64})
 
 	def test_name_depends_on_content_only(self):
 		first = self.stage(state=b"one")["state"]
