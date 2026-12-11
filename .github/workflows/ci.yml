@@ -274,7 +274,7 @@ jobs:
         run: python3 -I -m unittest discover -s site/try-reactos/guest -p 'test_pack_web.py'
 
       - name: Check the guest scripts
-        run: shellcheck -S warning site/try-reactos/guest/fetch-afterglow.sh site/try-reactos/guest/prepare-afterglow.sh site/try-reactos/guest/prepare-pointers.sh scripts/fetch-web-data.sh tools/check-vendored-saver.sh site/try-reactos/remix/pack-web.sh
+        run: shellcheck -S warning site/try-reactos/guest/fetch-afterglow.sh site/try-reactos/guest/prepare-afterglow.sh site/try-reactos/guest/prepare-pointers.sh scripts/fetch-web-data.sh tools/check-vendored-saver.sh site/try-reactos/remix/pack-web.sh scripts/preview-try.sh
 
   host-link:
     name: Host link tests

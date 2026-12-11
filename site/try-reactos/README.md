@@ -35,6 +35,7 @@ ReactOS 0.4.16 with Quill, running in [v86](https://copy.sh/v86/) (an x86 emulat
 | `licences.html`, `licences.js`, `guest/test_licences_page.py` | The page's licences and sources (SITE-152): each part of the image and the page, the fork's tag and commit (held to `remix/base.pin` by the test), the written offer and the trademark line; `licences.js` lists the served build from `web-manifest.json` |
 | `web-data.pin`, `../../scripts/fetch-web-data.sh`, `guest/test_fetch_web_data.py` | The page's data on Pages (SITE-155): the pin names the Quill release tar (`none` until one exists), the script downloads it, holds it to its size and SHA-256, unpacks `web-manifest.json` and `data/` into this folder and runs `stage-web.py --check`; `--local TAR` does the same from a file |
 | `remix/pack-web.sh`, `guest/test_pack_web.py` | Packs a staged build into the data release's files (SITE-156): `try-reactos-data-<12 hex>.tar` (what `scripts/fetch-web-data.sh` unpacks), `SOURCE.txt`, `CREDITS.txt`, `REMIX-CHANGES.txt`, `LICENSES.tar`, `licences.md` and `SHA256SUMS`, and prints the `web-data.pin` line; it uploads nothing |
+| `../../scripts/preview-try.sh`, `harness/preview-shots.ts` | The local preview of the try-me pages (SITE-157): serves `site/` under `/quill/` on 127.0.0.1, optionally unpacks a data tar first, and with `--shots DIR` takes headless pictures of every page |
 | `remix/` | The definition of Quill's remix of Afterglow for ReactOS for the Remix Builder (SITE-146): `remix.toml`, `reg/`, `licences/`, `base.pin` (the alpha 2 disc: address, size, SHA-256, fork commit) and `remix-builder.pin`. `files/`, `wallpapers/` and `remix.lock.json` are filled by the build and git-ignored |
 | `vendor/afterglow-savers/` | `AGQUILL.SCR`, Quill Ghostwriter, as built from `afterglow-savers` (SITE-150): `SHA256SUMS` and `PROVENANCE.md` say which commit; `tools/check-vendored-saver.sh` holds the file to them |
 | `qagrr/` | The Quill Afterglow Remaster Remix (QAGRR), the recipe that replaces `guest/` and `tools/` one piece at a time: `qagrr.toml` (extends the compact Afterglow recipe in reactos-liminal, with Quill's names, programs, documents and shortcuts), `trim-extra.txt` (the six network card drivers), `quill-run.reg` (the cold-boot `Run` key and the error-report switches), `reactos-liminal.pin` (the pinned reactos-liminal commit) `build-with-rl.sh` (fetches that commit and runs `rl`), `build-state.sh` (the saved v86 state for those parts) and `check-state.sh` (restores it and looks); see [Build with rl](#build-with-rl) |
@@ -116,6 +117,16 @@ site/try-reactos/remix/pack-web.sh --site site/try-reactos --notices DIST/notice
 ```
 
 The script checks the staged data with `stage-web.py --check`, tars `web-manifest.json` and `data/` in sorted order with the build's own time and root as owner (the same input gives the same bytes and the same name), copies the image's `SOURCE.txt`, `CREDITS.txt` and `REMIX-CHANGES.txt` and tars its `LICENSES/`, writes `licences.md` (the build's commits and hashes read from the manifest, the written offer, the trademark line) and `SHA256SUMS`, and prints the line for `web-data.pin`. The owner makes the release (a pre-release, not the latest, tagged `try-reactos-data-0.1.0-alpha.2` by default) from these files; nothing here uploads. `--notices` is the folder the Remix Builder's `build-v86.sh --notices` writes (`quill-contract/2`), which is the one part of this that needs a Remix Builder change that is not in the pinned commit yet.
+
+## Preview the try-me pages locally
+
+```sh
+bash scripts/preview-try.sh                         # then open http://127.0.0.1:8080/quill/try-reactos/  (and /quill/try/, and both licences.html pages)
+bash scripts/preview-try.sh --data data.tar         # with the data tar from pack-web.sh or a CI run, so Start works on the ReactOS page
+bash scripts/preview-try.sh --shots /tmp/pages      # headless pictures of every page, light and dark, at 1280 and 360 px (and after Start with data)
+```
+
+It fetches the emulator once (`tools/fetch-v86.sh`), serves the repository's `site/` folder on 127.0.0.1 only, under the `/quill/` prefix Pages uses, and opens no window. Without `--data` the ReactOS page shows its "not available" cover, which is what it shows while `web-data.pin` is `none`. The DOS page's Start needs its disk bundle, which `--dos` builds with `scripts/build-try.sh --build` (mtools and the DOS toolchain). The unpacked data lands in the git-ignored `data/` and `web-manifest.json`; delete both to go back to the "not available" state. The server is Python's and does not answer range requests, which these pages do not need.
 
 ## Power
 
