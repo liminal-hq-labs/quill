@@ -211,6 +211,39 @@ fn a_corner_drag_keeps_the_proportions_and_is_one_undo_step() {
 }
 
 #[test]
+fn every_handle_of_the_selected_picture_names_its_sizing_line() {
+	use geom::SizeAxis::*;
+	let mut r = Rig::new();
+	let hit = r.first();
+	let at = |r: &Rig, p: (i32, i32)| {
+		r.app
+			.picture_handle_axis(&r.s, (p.0, p.1, r.stride()), (HANDLE, SLOP))
+	};
+	// Unselected, no handle is live, so no sizing pointer.
+	let c = centre(&geom::handle_box(&hit.rect, Handle::SouthEast, HANDLE));
+	assert_eq!(at(&r, c), None);
+	let (cx, cy) = centre(&hit.rect);
+	r.click(cx, cy);
+	let want = [
+		(Handle::NorthWest, DiagonalDown),
+		(Handle::North, Vertical),
+		(Handle::NorthEast, DiagonalUp),
+		(Handle::East, Horizontal),
+		(Handle::SouthEast, DiagonalDown),
+		(Handle::South, Vertical),
+		(Handle::SouthWest, DiagonalUp),
+		(Handle::West, Horizontal),
+	];
+	for (h, axis) in want {
+		let p = centre(&geom::handle_box(&hit.rect, h, HANDLE));
+		assert_eq!(at(&r, p), Some(axis), "{h:?}");
+		assert_eq!(h.axis(), axis);
+	}
+	// The middle of the picture is not a handle.
+	assert_eq!(at(&r, (cx, cy)), None);
+}
+
+#[test]
 fn size_picture_sets_values_and_limits_them() {
 	let mut r = Rig::new();
 	let hit = r.first();

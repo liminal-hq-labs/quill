@@ -133,6 +133,7 @@ USER 30 WindowFromPoint l w
 USER 31 IsIconic w w
 USER 32 GetWindowRect wp v
 USER 62 SetScrollPos wwww w
+USER 69 SetCursor w w
 USER 64 SetScrollRange wwwww v
 USER 96 CheckRadioButton wwww v
 USER 97 CheckDlgButton www v

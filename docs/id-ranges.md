@@ -82,6 +82,7 @@ Status: **reserved** (no rows in `decisions.md` yet), **in use** (some rows are 
 | W16-122 | WP-REL-3 | in use | [id-ranges.toml](id-ranges.toml) |
 | W16-123 | WP-ED-8 page break | in use | [id-ranges.toml](id-ranges.toml) |
 | W16-124 | dictionary-beside-program | in use | [id-ranges.toml](id-ranges.toml) |
+| W16-125 | resize-cursor | in use | [id-ranges.toml](id-ranges.toml) |
 
 ## W9X
 
@@ -104,6 +105,7 @@ Status: **reserved** (no rows in `decisions.md` yet), **in use** (some rows are 
 | W9X-149 | text-style | in use | [id-ranges.toml](id-ranges.toml) |
 | W9X-150 | WP-QUILL-ZOOM-75-SPACING | in use | [id-ranges.toml](id-ranges.toml) |
 | W9X-151 | WP-ED-8 page break | in use | [id-ranges.toml](id-ranges.toml) |
+| W9X-152 | resize-cursor | in use | [id-ranges.toml](id-ranges.toml) |
 
 ## LNX
 

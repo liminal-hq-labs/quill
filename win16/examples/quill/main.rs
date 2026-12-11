@@ -75,6 +75,7 @@ const WM_CTLCOLOR: u32 = 0x0019;
 const WM_INITMENU: u32 = 0x0116;
 const WM_HSCROLL: u32 = 0x0114;
 const WM_VSCROLL: u32 = 0x0115;
+const WM_SETCURSOR: u32 = 0x0020;
 const WM_MOUSEMOVE: u32 = 0x0200;
 const WM_LBUTTONDOWN: u32 = 0x0201;
 const WM_LBUTTONUP: u32 = 0x0202;
@@ -1400,6 +1401,37 @@ fn to_page(hwnd: u32, x: i32, y: i32) -> (i32, i32, i32) {
 	)
 }
 
+/// The stock sizing pointer for the window's pixel (`x`, `y`): the arrow of the handle held, or of the selected picture's handle under the
+/// pointer. None everywhere else, where the class pointer stands.
+fn size_cursor(hwnd: u32, x: i32, y: i32) -> Option<u32> {
+	use quill_app::picture_geom::{HANDLE, SLOP, SizeAxis};
+	let axis = if let Some(d) = sh().pic_drag {
+		d.handle().axis()
+	} else {
+		if sh().grid || preview::is_open() {
+			return None;
+		}
+		let area = page_area(hwnd);
+		if x < i32::from(area.left)
+			|| x >= i32::from(area.right)
+			|| y < i32::from(area.top)
+			|| y >= i32::from(area.bottom)
+		{
+			return None;
+		}
+		let pct = zoom_now(page_w(hwnd));
+		let (px, py, stride) = to_page(hwnd, x, y);
+		let size = (view::log(HANDLE, pct).max(1), view::log(SLOP, pct));
+		app().picture_handle_axis(store(), (px, py, stride), size)?
+	};
+	Some(match axis {
+		SizeAxis::Horizontal => 32644,
+		SizeAxis::Vertical => 32645,
+		SizeAxis::DiagonalDown => 32642,
+		SizeAxis::DiagonalUp => 32643,
+	})
+}
+
 /// A press on a picture: a handle of the selected one is taken (the drag sizes the picture), or the picture becomes the selection. The
 /// handle and its slop are a few screen pixels whatever the zoom, so they are turned into page units. True when the press was used.
 fn picture_down(hwnd: u32, x: i32, y: i32, shift: bool) -> bool {
@@ -2092,6 +2124,22 @@ extern "C" fn wnd_proc(hwnd: u32, msg: u32, wparam: u32, lparam: u32) -> u32 {
 				tips::dismiss();
 				spell_menu(hwnd, Some((lo16(lparam), hi16(lparam))));
 				0
+			}
+			// The pointer over a handle of the selected picture, or holding one, is the sizing arrow for it; elsewhere the class pointer.
+			WM_SETCURSOR if wparam == hwnd && lo16(lparam) == 1 => {
+				let mut pt = [0u16; 2];
+				let cursor = unsafe {
+					GetCursorPos(np(pt.as_mut_ptr()));
+					ScreenToClient(hwnd, np(pt.as_mut_ptr()));
+					size_cursor(hwnd, i32::from(pt[0] as i16), i32::from(pt[1] as i16))
+				};
+				match cursor {
+					Some(id) => {
+						unsafe { SetCursor(LoadCursor(0, far(0, int_resource(id)))) };
+						1
+					}
+					None => unsafe { DefWindowProc(hwnd, msg, wparam, lparam) },
+				}
 			}
 			WM_MOUSEMOVE => {
 				mouse_move(hwnd, lo16(lparam), hi16(lparam));

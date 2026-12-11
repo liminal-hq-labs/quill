@@ -707,9 +707,11 @@ unsafe extern "system" fn wnd_proc(hwnd: Handle, msg: u32, wparam: usize, lparam
 					let mut o = Point { x: 0, y: 0 };
 					ClientToScreen(hwnd, &mut o);
 					let (x, y) = (p.x - o.x, p.y - o.y);
-					if sh.preview.is_none() && ui::in_page(hwnd, sh, x, y) {
-						SetCursor(LoadCursorA(null_mut(), IDC_IBEAM as *const u8));
-						return 1;
+					if sh.preview.is_none() {
+						if let Some(c) = ui::page_cursor(hwnd, sh, x, y) {
+							SetCursor(LoadCursorA(null_mut(), c as *const u8));
+							return 1;
+						}
 					}
 				}
 			}
