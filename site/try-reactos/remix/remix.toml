@@ -1,7 +1,7 @@
 # Quill's remix of Afterglow for ReactOS: the disc and the programs the Try Quill on ReactOS page runs, as a v86 image.
 #
 # This folder is the definition; the Remix Builder (pinned in remix-builder.pin) turns it into the image. The disc is the Afterglow for ReactOS 0.1.0
-# alpha 1 release (base.pin). build-with-remix.sh fills files/ and wallpapers/ from Quill's own build before each build; both are git-ignored.
+# alpha 2 release (base.pin). build-with-remix.sh fills files/ and wallpapers/ from Quill's own build before each build; both are git-ignored.
 # Quill's dictionary, EN_CA.DIC, goes in the Quill folder beside the programs (both look for it there), and QUILL.INI turns Check Spelling as You Type on in both.
 # It began as the quill-tryme pattern at the pinned Remix Builder commit, with only [base] and the contact added.
 #
@@ -48,8 +48,8 @@ extends = "base:afterglow"
 
 [base]
 kind = "afterglow-fork"
-# The alpha 1 disc, by hash: the engine refuses any other (base.pin has the address, the size and the fork commit).
-iso_sha256 = "78aade69353188dd371e1472ee33145fe6466c98adc73395ccdea63e29c98c37"
+# The alpha 2 disc, by hash: the engine refuses any other (base.pin has the address, the size and the fork commit).
+iso_sha256 = "ad9d17309c46265d6938e7c246e2d7caae893e32baa27a7af21e0bd3401d1b0f"
 
 [remix]
 title = "Quill try-me"
