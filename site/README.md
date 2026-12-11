@@ -14,7 +14,8 @@ The product page published at <http://labs.liminalhq.ca/quill/>. The organizatio
 | `js/site.js` | The theme toggle and the screenshot lightbox; the page works without it |
 | `js/pointer.js`, `js/pointer-metric.js` | The pointer module for the demo pages and its direction-error measure (see *The pointer*); the Try Quill page loads the module |
 | `pointer-lab/` | The pointer lab: an unlinked test bench (published at `/quill/pointer-lab/`) that runs the module against a stand-in guest |
-| `img/` | The icon (from `assets/icon/`), the link preview `social-card.png` (written by `tools/make_social_card.py`), and `shots/` |
+| `img/` | The icon (from `assets/icon/`) and `shots/` |
+| `social/` | The 1200 by 630 link previews (`quill-home.png`, `quill-reactos.png`, `quill-dos.png`), written by `tools/make_social_cards.py` from the real screenshots in `img/shots/`; each public page's `og:image` names one, and `scripts/check-site.py` checks it |
 | `favicon.ico` | The favicon: 16, 32 and 48 px from `assets/icon/` |
 
 Every URL in `index.html` is relative, so the page works from `http://labs.liminalhq.ca/quill/`, from the root of any server, from a fork's Pages address and from a local folder. `scripts/check-site.py` resolves each reference the way a browser does below `/quill/` and at the root, and fails if the two reach different files. `404.html` is the exception: GitHub serves it for a missing path at any depth, so its links start with `/quill/`. The Open Graph and canonical URLs have to be absolute, and name the published address.
@@ -94,7 +95,7 @@ cd site/try-reactos/harness && env -u WAYLAND_DISPLAY node player-shell.ts     #
 
 ## Page weight
 
-`scripts/check-page-weight.py` follows each try page's stylesheet links, `script src` and static `import` lines (and a followed sheet's `@import`), adds up the bytes of the files in the repository and fails over a budget (SITE-138). The budgets are one table in the script's header: `player.css` 10 KB, `player.js` 14 KB, each page's `index.html` 22 KB (ReactOS) and 19 KB (DOS), the pages' totals before Start 273 KB and 140 KB, a cover still 110 KB, and no web font, framework or icon font. A KB is 1,024 bytes; the numbers are uncompressed files in the repository, not what travels over the network. A dynamic `import()`, the emulator, the disk, the saved state and the js-dos player load after Start and are not counted. `--list` prints every file and its size. CI runs it and its tests (`scripts/test_check_page_weight.py`) in the *Try page weight* job. When a page grows past a budget, raise the figure in the table in the same change, with the reason in the pull request, rather than cutting what the page needs.
+`scripts/check-page-weight.py` follows each try page's stylesheet links, `script src` and static `import` lines (and a followed sheet's `@import`), adds up the bytes of the files in the repository and fails over a budget (SITE-138). The budgets are one table in the script's header: `player.css` 10 KB, `player.js` 14 KB, each page's `index.html` 24 KB (ReactOS) and 19 KB (DOS), the pages' totals before Start 290 KB and 140 KB, a cover still 110 KB, and no web font, framework or icon font. A KB is 1,024 bytes; the numbers are uncompressed files in the repository, not what travels over the network. A dynamic `import()`, the emulator, the disk, the saved state and the js-dos player load after Start and are not counted. `--list` prints every file and its size. CI runs it and its tests (`scripts/test_check_page_weight.py`) in the *Try page weight* job. When a page grows past a budget, raise the figure in the table in the same change, with the reason in the pull request, rather than cutting what the page needs.
 
 ## Accessibility
 
