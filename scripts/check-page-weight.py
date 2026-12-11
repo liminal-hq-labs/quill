@@ -32,7 +32,7 @@ BUDGETS = {
 	"shell js": 14,  # site/js/player.js with the icon sprite, both pages
 	"reactos page": 22,  # site/try-reactos/index.html
 	"dos page": 19,  # site/try/index.html
-	"reactos total": 288,  # everything the ReactOS page follows before Start (the plan's 260 was set before the link library and the kit; 286 held the time message and the kit's time module, SITE-142; 288 holds the unofficial and pre-release wording, SITE-153)
+	"reactos total": 289,  # everything the ReactOS page follows before Start (the plan's 260 was set before the link library and the kit; 286 held the time message and the kit's time module, SITE-142; 288 holds the unofficial and pre-release wording, SITE-153; 289 holds the narrow-layout rules, SITE-160, with the pages that came after)
 	"dos total": 140,  # everything the DOS page follows before Start
 	"still": 110,  # a cover still, JPEG or PNG-8
 }
