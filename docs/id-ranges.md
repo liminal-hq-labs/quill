@@ -176,6 +176,7 @@ Status: **reserved** (no rows in `decisions.md` yet), **in use** (some rows are 
 | SITE-168 | reactos-state-sound | in use | [id-ranges.toml](id-ranges.toml) |
 | SITE-169 | remix-startmenu | in use | [id-ranges.toml](id-ranges.toml) |
 | SITE-170 | WP-QL-2 remix build script | in use | [id-ranges.toml](id-ranges.toml) |
+| SITE-171 to SITE-172 | try-reactos-go-live | in use | [id-ranges.toml](id-ranges.toml) |
 
 ## CI
 

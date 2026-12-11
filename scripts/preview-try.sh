@@ -7,7 +7,7 @@
 #
 # usage: bash scripts/preview-try.sh [--data TAR] [--dos] [--port N] [--shots DIR] [--no-start]
 #   --data TAR    unpack a data tar (scripts/fetch-web-data.sh --local) first, so Start works on the ReactOS page; without it the page shows its
-#                 "not available" cover, as it will while site/try-reactos/web-data.pin is `none`
+#                 "not available" cover, as it does when site/try-reactos/web-data.pin is `none`
 #   --dos         build the DOS page's disk bundle first (scripts/build-try.sh --build; needs mtools and the DOS toolchain), so its Start works
 #   --port N      the port on 127.0.0.1 (default 8080)
 #   --shots DIR   do not stay running: serve, take headless pictures of every page into DIR (harness/preview-shots.ts; Chromium and bun), and stop
