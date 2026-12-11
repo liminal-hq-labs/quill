@@ -167,6 +167,8 @@ Status: **reserved** (no rows in `decisions.md` yet), **in use** (some rows are 
 | SITE-144 to SITE-145 | WP-REL-5 builder | reserved | [id-ranges.toml](id-ranges.toml) |
 | SITE-146 to SITE-159 | WP-QL launch (alpha 1 pages) | in use | [id-ranges.toml](id-ranges.toml) |
 | SITE-160 | Try-me page narrow layout | in use | [id-ranges.toml](id-ranges.toml) |
+| SITE-161 to SITE-164 | WP-QL-2 and WP-QL-3 (remix build and data release) | reserved | [id-ranges.toml](id-ranges.toml) |
+| SITE-170 | WP-QL-2 remix build script | in use | [id-ranges.toml](id-ranges.toml) |
 
 ## CI
 
