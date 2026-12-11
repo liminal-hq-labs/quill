@@ -167,10 +167,13 @@ Status: **reserved** (no rows in `decisions.md` yet), **in use** (some rows are 
 | SITE-143 | WP-HOSTLINK-TIME-ASK (the PC asks the page for the time) | in use | [id-ranges.toml](id-ranges.toml) |
 | SITE-144 to SITE-145 | WP-REL-5 builder | in use | [id-ranges.toml](id-ranges.toml) |
 | SITE-146 to SITE-159 | WP-QL launch (alpha 1 pages) | in use | [id-ranges.toml](id-ranges.toml) |
-| SITE-160 to SITE-163 | WP-QL-2 and WP-QL-3 (remix build and data release) | in use | [id-ranges.toml](id-ranges.toml) |
+| SITE-160 | Try-me page narrow layout | in use | [id-ranges.toml](id-ranges.toml) |
+| SITE-161 to SITE-163 | WP-QL-2 and WP-QL-3 (remix build and data release) | in use | [id-ranges.toml](id-ranges.toml) |
 | SITE-164 | WP-QL-3 runner fix (remix audio) | in use | [id-ranges.toml](id-ranges.toml) |
 | SITE-165 to SITE-167 | reactos-spelling | in use | [id-ranges.toml](id-ranges.toml) |
+| SITE-168 | reactos-state-sound | in use | [id-ranges.toml](id-ranges.toml) |
 | SITE-169 | remix-startmenu | in use | [id-ranges.toml](id-ranges.toml) |
+| SITE-170 | WP-QL-2 remix build script | in use | [id-ranges.toml](id-ranges.toml) |
 
 ## CI
 
