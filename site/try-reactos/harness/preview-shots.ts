@@ -81,6 +81,11 @@ try {
 		fs.writeFileSync(path.join(outDir, "reactos-started-guest.png"), Buffer.from(png.split(",")[1], "base64"));
 		shots.push("reactos-started-guest.png");
 		report.status = await page.textContent("[data-status]");
+		// The same running page in a phone's width: the screen stays 4:3 under the heading and above the toolbar.
+		await page.setViewportSize({ width: 360, height: 800 });
+		await sleep(800);
+		await page.screenshot({ path: path.join(outDir, "reactos-started-page-360.png"), fullPage: true });
+		shots.push("reactos-started-page-360.png");
 	} else if (!hasData) {
 		report.note = "no web-manifest.json is served, so the page shows its \"not available\" cover";
 		await page.click("[data-start-cover]").catch(() => {});
