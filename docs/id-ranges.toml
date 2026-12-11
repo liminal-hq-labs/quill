@@ -1085,3 +1085,11 @@ last = 125
 owner = "resize-cursor"
 status = "in use"
 source = "docs/id-ranges.toml"
+
+[[block]]
+prefix = "SITE"
+first = 171
+last = 172
+owner = "try-reactos-go-live"
+status = "in use"
+source = "docs/id-ranges.toml"
