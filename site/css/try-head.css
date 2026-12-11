@@ -13,3 +13,4 @@
 .try-switch a{display:inline-flex;align-items:center;min-height:2.75rem;padding:0 1.1rem;color:var(--text);text-decoration:none;font-weight:600}
 .try-switch a[aria-current="page"]{background:var(--button-bg);color:var(--button-text)}
 .try-switch a:hover:not([aria-current]){background:var(--tool-hover)}
+@media (max-width:30rem){.try-head{grid-template-columns:minmax(0,1fr)}.try-switch{justify-self:start}}
