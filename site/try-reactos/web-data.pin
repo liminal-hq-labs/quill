@@ -1,0 +1,9 @@
+# The data the Try Quill on ReactOS page is served with: the saved desktop and the disk parts, as one tar from a Quill release (read by scripts/fetch-web-data.sh).
+# The first line that is not a comment is either the word `none` or `URL SHA256 SIZE`: the address of the tar, its SHA-256 and its size in bytes. With `none` the
+# Pages build fetches nothing and the page says the demo is not available and points to the DOS one. This file is the only switch between the two; a bad
+# release is taken back by setting it to `none` or to the last good release. Never edit a published release: a fix is a new release and a new pin (SITE-155).
+#
+# (c) Copyright 2026 Liminal HQ, Scott Morris
+# SPDX-License-Identifier: Apache-2.0 OR MIT
+
+none
