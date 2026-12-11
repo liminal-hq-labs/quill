@@ -1,6 +1,6 @@
 <!doctype html>
 <!--
-	Quill on ReactOS: a local experiment that boots ReactOS in v86, an x86 emulator in WebAssembly, in the site's player shell. Static, relative URLs only.
+	Quill on ReactOS: an experiment that boots an unofficial build of ReactOS (Afterglow for ReactOS 0.1.0 alpha 2) in v86, an x86 emulator in WebAssembly, in the site's player shell. Static, relative URLs only.
 
 	(c) Copyright 2026 Liminal HQ, Scott Morris
 	SPDX-License-Identifier: Apache-2.0 OR MIT
@@ -14,7 +14,7 @@
 		<meta charset="utf-8">
 		<meta name="viewport" content="width=device-width, initial-scale=1">
 		<title>Quill on ReactOS</title>
-		<meta name="description" content="Quill, a word processor written in Rust, running on ReactOS in an emulated PC inside your browser.">
+		<meta name="description" content="Quill, a word processor written in Rust, running on an unofficial build of ReactOS in an emulated PC inside your browser. Pre-release and experimental.">
 		<meta name="robots" content="noindex">
 		<meta name="color-scheme" content="light dark">
 		<meta name="theme-color" content="#fffaf0" media="(prefers-color-scheme: light)">
@@ -23,7 +23,7 @@
 		<link rel="stylesheet" href="../css/site.css?v=b9ac86cc">
 		<link rel="stylesheet" href="../css/player.css?v=07236ba3">
 		<link rel="stylesheet" href="../css/try-head.css?v=7de3f157">
-		<link rel="stylesheet" href="try-reactos.css?v=271c8215">
+		<link rel="stylesheet" href="try-reactos.css?v=40d6eee4">
 		<script>
 			// Apply a remembered theme before the first paint, so the page does not flash the other one.
 			try {
@@ -82,6 +82,7 @@
 						</nav>
 					</div>
 					<p class="lede">Quill, a small word processor written in Rust, on ReactOS in a PC emulated in this tab. Type in the letter and try the menus. Nothing is uploaded.</p>
+					<p class="lede-note">An unofficial build by Liminal HQ Labs, based on ReactOS&trade; 0.4.16 through Afterglow for ReactOS 0.1.0 alpha 2. Not made, endorsed or supported by the ReactOS Project. <strong>Pre-release and experimental:</strong> tried only in virtual machines and in this emulator. Do not install it on a real computer.</p>
 
 					<section class="qp" data-player aria-label="The player">
 						<div class="qp-bar" role="toolbar" aria-label="Player controls">
@@ -162,7 +163,7 @@
 							</div>
 							<svg class="local-cursor" data-local-cursor width="12" height="19" viewBox="0 0 12 19" aria-hidden="true" hidden><path d="M0.5 0.5V15.2L4.1 11.9L6.7 18L9 17L6.4 11H11.2Z" fill="#fff" stroke="#000" stroke-linejoin="round"/></svg>
 							<div class="qp-cover" data-cover>
-								<div class="qp-card" data-cover-state="idle"><p class="qp-cover-title">Quill on ReactOS</p><button class="qp-start" type="button" data-start-cover data-icon="play">Start</button><p>Downloads about 16 MB, then the desktop is up in a few seconds.</p><p>Runs only in this tab. Nothing is uploaded.</p></div>
+								<div class="qp-card" data-cover-state="idle"><p class="qp-cover-title">Quill on ReactOS</p><button class="qp-start" type="button" data-start-cover data-icon="play">Start</button><p>Downloads about 17 MB, then the desktop is up in a few seconds.</p><p>Runs only in this tab. Nothing is uploaded.</p></div>
 								<div class="qp-card" data-cover-state="loading" hidden><p class="qp-cover-title">Starting the PC</p><div class="qp-meter" role="progressbar" aria-label="Downloading" aria-valuemin="0" aria-valuemax="100"><span></span></div><p data-cover-progress>Starting</p></div>
 								<div class="qp-card" data-cover-state="shutdown" hidden><p class="qp-cover-title">The PC is off</p><p>ReactOS was shut down.</p><button class="qp-start" type="button" data-turnon-cover data-icon="power">Turn on</button><p class="qp-quiet"><button type="button" data-reset-cover>Restart</button><button type="button" data-stop-cover>Stop</button></p></div>
 								<div class="qp-card" data-cover-state="error" hidden><p class="qp-cover-title">The PC could not start</p><p class="qp-err" data-cover-reason></p><p data-cover-alt hidden>The DOS demo is at <a href="../try/">Try Quill</a>.</p><button class="qp-start" type="button" data-start-cover data-icon="restart">Try again</button><button class="qp-ghost" type="button" data-show-details hidden>Show the details</button></div>
@@ -186,7 +187,7 @@
 						<h2 id="about-title">How it works</h2>
 						<div class="about-topic">
 							<h3>Privacy</h3>
-							<p>The PC runs only in this tab, on your computer. Nothing is uploaded. What you type stays in the page until you stop, restart or leave.</p>
+							<p>The PC runs only in this tab, on your computer. Nothing is uploaded and nothing leaves the tab: GitHub serves this page and its files, and that is all that is asked of any server. What you type stays in the page until you stop, restart or leave.</p>
 						</div>
 						<div class="about-topic">
 							<h3>Copy and paste</h3>
@@ -261,9 +262,9 @@
 						<li><a href="https://github.com/liminal-hq-labs">Liminal HQ Labs</a></li>
 						<li>Licence: <a href="https://github.com/liminal-hq-labs/quill/blob/main/LICENSE-APACHE">Apache-2.0</a> or <a href="https://github.com/liminal-hq-labs/quill/blob/main/LICENSE-MIT">MIT</a></li>
 					</ul>
-					<p>Quill is a Liminal HQ Labs experiment, licensed under Apache-2.0 OR MIT, at your option. This page runs <a href="https://reactos.org/">ReactOS</a> in <a href="https://github.com/copy/v86">v86</a>, an x86 emulator in WebAssembly, each under its own licence (<a href="https://github.com/liminal-hq-labs/quill/blob/main/site/try-reactos/v86/PROVENANCE.md">where the emulator came from</a>).</p>
+					<p>Quill is a Liminal HQ Labs experiment, licensed under Apache-2.0 OR MIT, at your option. This page runs <a href="https://reactos.org/">ReactOS</a> in <a href="https://github.com/copy/v86">v86</a>, an x86 emulator in WebAssembly, each under its own licence (<a href="https://github.com/liminal-hq-labs/quill/blob/main/site/try-reactos/v86/PROVENANCE.md">where the emulator came from</a>). The ReactOS is <a href="https://github.com/liminal-hq-labs/afterglow-for-reactos/releases/tag/v0.1.0-alpha.2">Afterglow for ReactOS 0.1.0 alpha 2</a>, an unofficial build. <a href="licences.html">Licences and source</a> lists every part, where its source is and how to ask for it.</p>
 					<p class="build"><span data-build>Build: loading</span> · <a href="./" data-fresh>Force fresh copy</a></p>
-					<p>© 2026 Liminal HQ, Scott Morris. Windows is a trademark of Microsoft; Quill is not affiliated with Microsoft or the ReactOS Project.</p>
+					<p>© 2026 Liminal HQ, Scott Morris. ReactOS is a trademark of the ReactOS Project and Windows of Microsoft; Quill is not affiliated with either, and this build is not made, endorsed or supported by the ReactOS Project.</p>
 				</div>
 			</div>
 		</footer>
