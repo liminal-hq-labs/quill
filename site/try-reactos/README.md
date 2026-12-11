@@ -35,6 +35,7 @@ ReactOS 0.4.16 with Quill, running in [v86](https://copy.sh/v86/) (an x86 emulat
 | `licences.html`, `licences.js`, `guest/test_licences_page.py` | The page's licences and sources (SITE-152): each part of the image and the page, the fork's tag and commit (held to `remix/base.pin` by the test), the written offer and the trademark line; `licences.js` lists the served build from `web-manifest.json` |
 | `web-data.pin`, `../../scripts/fetch-web-data.sh`, `guest/test_fetch_web_data.py` | The page's data on Pages (SITE-155): the pin names the Quill release tar (`none` until one exists), the script downloads it, holds it to its size and SHA-256, unpacks `web-manifest.json` and `data/` into this folder and runs `stage-web.py --check`; `--local TAR` does the same from a file |
 | `remix/build-with-remix.sh`, `remix/fetch-base.sh`, `guest/test_remix_build.py` | Builds the remix (SITE-170): fetches the base disc by `base.pin` and the Remix Builder at `remix-builder.pin`, fills `remix/files/` and `remix/wallpapers/`, and runs `build-v86.sh` with `--fork-commit` and `--notices`; see [Build with the Remix Builder](#build-with-the-remix-builder) |
+| `.github/workflows/reactos-remix.yml`, `remix/publish-release.sh`, `remix/report.py`, `guest/test_reactos_remix_ci.py` | Builds the data in CI and, when asked, creates the data pre-release (SITE-161 to SITE-163); see [Data release from CI](#data-release-from-ci) |
 | `remix/pack-web.sh`, `guest/test_pack_web.py` | Packs a staged build into the data release's files (SITE-156): `try-reactos-data-<12 hex>.tar` (what `scripts/fetch-web-data.sh` unpacks), `SOURCE.txt`, `CREDITS.txt`, `REMIX-CHANGES.txt`, `LICENSES.tar`, `licences.md` and `SHA256SUMS`, and prints the `web-data.pin` line; it uploads nothing |
 | `harness/check-try-narrow.ts` | The page at 320 to 1280 px in both themes (SITE-160): the failed-start card inside the screen, the heading and switch apart, the running screen 4:3; `bun check-try-narrow.ts [--shots DIR]` |
 | `../../scripts/preview-try.sh`, `harness/preview-shots.ts` | The local preview of the try-me pages (SITE-157): serves `site/` under `/quill/` on 127.0.0.1, optionally unpacks a data tar first, and with `--shots DIR` takes headless pictures of every page |
@@ -249,6 +250,21 @@ PYTHONPATH=engine/src python3 -P -m remix_engine explain --dir COPY --kit kit.ta
 ```
 
 `.remix/owned` is the engine's marker that a folder is its own to write a lock into; the build script makes it, and it is git-ignored. The kept gaps are recorded in SITE-149: the guest's computer name stays `MYCOMPUTERNAME` for now (the builder's `v86` target cannot yet set `QUILLDEMO`), and the AC'97 values, the Sound test, the regional values and the network drivers are as the fork's defaults leave them.
+
+## Data release from CI
+
+The data the page is served with is built and released by `.github/workflows/reactos-remix.yml`, never by hand. It runs only when the owner dispatches it (`workflow_dispatch`), in two steps:
+
+```sh
+# 1. a rehearsal: build, check, pack and upload the artefact; nothing is released
+gh workflow run reactos-remix.yml --repo liminal-hq-labs/quill --ref main -f publish=false
+# 2. the release: the same build again, then the pre-release try-reactos-data-0.1.0-alpha.2 from its own files
+gh workflow run reactos-remix.yml --repo liminal-hq-labs/quill --ref main -f publish=true
+```
+
+Look at these in the run before the second step: the programs job and the image job are green; the summary says whether KVM was there (without it the install takes hours); the saved state's check passed with `failures: []` (the step fails otherwise); the Windows 3.x step's line (it reports and does not stop the run: this remix hides its desktop icons, see SITE-163); the artefact `reactos-remix-data` holds `files/` (the tar, `SHA256SUMS`, `SOURCE.txt`, `CREDITS.txt`, `REMIX-CHANGES.txt`, `LICENSES.tar`, `licences.md`, `pin-line.txt`) and `release-notes.md`; `sha256sum -c SHA256SUMS` passes on the downloaded `files/`; and the summary's `web-data.pin` line names the tar.
+
+With `publish` true the `publish` job (the only one with `contents: write`) runs after the build. It stops before the build if the release or the tag exists, creates the release as a pre-release that is not the latest (so `release.yml` and Quill's app releases are untouched), reads it back, and prints the `web-data.pin` line in its summary. Put that line in `web-data.pin` in a pull request: the Pages build then fetches the tar, checks it and stages the page. A release is never replaced; a fix is a new tag in the workflow and `pack-web.sh` and a new run.
 
 ## Build with rl
 

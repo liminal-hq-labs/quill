@@ -1,10 +1,11 @@
 # The Remix Builder commit that builds the remix (liminal-hq-labs/remix-builder). The first line that is not a comment is the tag, `none` until the
 # repository has one; the second is the full 40-digit commit. build-with-remix.sh fetches that commit and runs its scripts/build-v86.sh.
 #
-# This is remix-builder main at the merge of pull request 38, which adds `build-v86.sh --fork-commit` and `--notices` (quill-contract/2) on top of pull request 37.
+# This is the fix of remix-builder pull request 39 on top of main at the merge of pull request 38 (`build-v86.sh --fork-commit` and `--notices`, quill-contract/2): the
+# test boot's AC'97 card runs on QEMU's `none` audio backend, without which a hosted runner's first logon never powers off (RMX-381). Merge commits keep it on main.
 #
 # (c) Copyright 2026 Liminal HQ, Scott Morris
 # SPDX-License-Identifier: Apache-2.0 OR MIT
 
 none
-3d7542808731bb6490a080598aa06ee21660c3f3
+fc5b1728aff3700da29b0ab0f6010b77878045dc

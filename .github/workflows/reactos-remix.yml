@@ -1,0 +1,300 @@
+# Builds Quill's remix of Afterglow for ReactOS in CI and packs the data the Try Quill on ReactOS page is served with; with `publish` it also creates the
+# data pre-release. Run by hand only (workflow_dispatch): the owner dispatches it, and no agent does. It sits beside reactos-qagrr.yml, which builds the older
+# disk, and changes neither.
+#
+# (c) Copyright 2026 Liminal HQ, Scott Morris
+# SPDX-License-Identifier: Apache-2.0 OR MIT
+
+# Dispatch it twice: first with `publish` false (the default), which builds, checks and uploads the artefact `reactos-remix-data`, and then, once the artefact and
+# the job summary look right, with `publish` true, which builds again and, in a separate job, creates the pre-release `try-reactos-data-0.1.0-alpha.2`
+# (pre-release, not the latest) from that build's own files. Nothing is shared between the two runs; the second one is the release.
+#
+# The release holds ReactOS (GPL-2.0-or-later and other free licences) and WineVDM (GPL-2.0), so its notes carry the source pointers and the written offer
+# (site/try-reactos/remix/report.py). Only the publish job has `contents: write`; it needs the build job, checks that neither the release nor the tag exists
+# (also before the build starts, so hours are not spent on a release that would be refused), and never replaces or edits one. The tag is not `v*`, so release.yml
+# stays quiet. The only secret used is the run's own GITHUB_TOKEN.
+#
+# The image job installs ReactOS in QEMU and then boots the saved state in a browser. A hosted runner offers /dev/kvm only when the host allows nested
+# virtualisation; without it QEMU emulates in software, which the 300-minute limit allows but is far slower. The job summary says which it was. A hosted runner has
+# about 14 GB free on / and far more on /mnt, so every large file goes to /mnt, on short paths.
+name: ReactOS remix
+
+on:
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: Also create the pre-release try-reactos-data-0.1.0-alpha.2 from this build (it refuses to replace an existing release or tag)
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: reactos-remix
+  cancel-in-progress: false
+
+defaults:
+  run:
+    shell: bash
+
+env:
+  # Short paths: QEMU's control socket lives under the work folder, and a long path fails with "UNIX socket path too long".
+  WORK: /mnt/qrx/w
+  DIST: /mnt/qrx/d
+  RELEASE: /mnt/qrx/r
+  TAG: try-reactos-data-0.1.0-alpha.2
+
+jobs:
+  quill:
+    name: Build the Quill programs
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
+
+      # A release or a tag that exists stops the run now, not after the build.
+      - name: Check that the release is free
+        if: ${{ inputs.publish }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash site/try-reactos/remix/publish-release.sh --check-only --dir "$RUNNER_TEMP/none" --tag "$TAG" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA"
+
+      - name: Install the pinned Rust toolchain
+        run: rustup toolchain install --profile minimal
+
+      # The Windows 95 programs link with lld-link. The runner has none, and the packaged lld 18 cannot read the `EXPORTAS` entries rustc writes for a 32-bit module's
+      # exports (W9X-130), so the toolchain's own rust-lld, which takes the `lld-link` flavour from its name, stands in (disks.yml does the same).
+      - name: Provide lld-link
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends llvm
+          sudo ln -sf "$(rustc --print sysroot)/lib/rustlib/x86_64-unknown-linux-gnu/bin/rust-lld" /usr/local/bin/lld-link
+          lld-link --version
+
+      - name: Build QUILL32.EXE, QUILLPIC.DLL, QUILLPDF.DLL, QUILL.EXE and HOSTLINK.EXE
+        env:
+          CARGO_TARGET_DIR: ${{ runner.temp }}/target
+        run: |
+          bash win9x/build.sh
+          bash win16/build.sh
+          mkdir -p "$RUNNER_TEMP/quill"
+          cp win9x/dist/QUILL32.EXE win9x/dist/QUILLPIC.DLL win9x/dist/QUILLPDF.DLL win9x/dist/HOSTLINK.EXE win16/out/QUILL.EXE "$RUNNER_TEMP/quill/"
+
+      - name: Upload the programs
+        uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v5.0.0
+        with:
+          name: quill-programs
+          path: ${{ runner.temp }}/quill
+          retention-days: 1
+          if-no-files-found: error
+
+  image:
+    name: Build the remix, its state and its data
+    needs: quill
+    runs-on: ubuntu-24.04
+    timeout-minutes: 300
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
+
+      - name: Note the start
+        run: echo "STARTED=$(date +%s)" >> "$GITHUB_ENV"
+
+      - name: Download the Quill programs
+        uses: actions/download-artifact@634f93cb2916e3fdff6788551b99b062d0335ce0 # v5.0.0
+        with:
+          name: quill-programs
+          path: ${{ runner.temp }}/quill
+
+      - name: Make room and show the disks
+        run: |
+          sudo mkdir -p /mnt/qrx
+          sudo chown "$USER" /mnt/qrx
+          mkdir -p "$WORK/base" "$DIST" "$RELEASE"
+          df -h / /mnt
+
+      # The build needs QEMU for the install, mtools, xorriso and the CD tools for the disc, zstd for the parts, and librsvg and ImageMagick for the wallpaper and icons.
+      - name: Install the tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends qemu-system-x86 qemu-utils mtools xorriso genisoimage gcab cabextract zstd curl git python3 python3-numpy python3-pil imagemagick librsvg2-bin
+          # quillify.py calls `magick`; the packaged ImageMagick 6 may only have `convert`, which takes the same arguments.
+          command -v magick >/dev/null || sudo ln -s "$(command -v convert)" /usr/local/bin/magick
+          magick -version | head -n 1
+          qemu-system-i386 --version | head -n 1
+
+      # Hosted runners expose /dev/kvm to root only; this is the usual udev rule that opens it to everyone.
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm || true
+          # The trigger returns before udev has changed the node, so wait for it (or for ten seconds); without this the line below can say no KVM
+          # while the build, a few seconds later, uses it.
+          sudo udevadm settle --timeout=10 || true
+          for _ in $(seq 10); do [ -w /dev/kvm ] && break; sleep 1; done
+          if [ -w /dev/kvm ]; then echo "KVM=yes" >> "$GITHUB_ENV"; echo "KVM is available" >> "$GITHUB_STEP_SUMMARY"
+          else echo "KVM=no" >> "$GITHUB_ENV"; echo "No KVM: QEMU will use software emulation (slow)" >> "$GITHUB_STEP_SUMMARY"; fi
+
+      # The disc is cached by its SHA-256, which is a speed-up only: fetch-base.sh holds whatever is there to the pinned size and sum, and the release is the source.
+      - name: Read the disc's SHA-256
+        id: disc
+        run: echo "sum=$(grep -E '^BASE_SHA256=' site/try-reactos/remix/base.pin | cut -d= -f2-)" >> "$GITHUB_OUTPUT"
+
+      - name: Restore the disc
+        uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
+        with:
+          path: ${{ env.WORK }}/base
+          key: reactos-remix-base-${{ steps.disc.outputs.sum }}
+
+      - name: Build the remix
+        env:
+          QUILL_COMMIT: ${{ github.sha }}
+        # The programs were built from this commit a few minutes ago, so the stale-program guard (which compares file times with the last source commit) has nothing to catch.
+        run: bash site/try-reactos/remix/build-with-remix.sh --work "$WORK" --quill-dir "$RUNNER_TEMP/quill" --allow-stale-quill --keep-image --out "$DIST"
+
+      # The saved state is made in Playwright's Chromium: the runner has no unsnapped one. The state build and its check serve the parts on 127.0.0.1 only.
+      - name: Set up Node
+        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+        with:
+          node-version: '22.21.1'
+
+      - name: Install headless Chromium
+        working-directory: site/try-reactos/harness
+        run: |
+          npm install --no-save --no-package-lock --no-audit --no-fund playwright-core@1.65.0
+          npx playwright-core install --with-deps chromium
+          echo "CHROMIUM=$(node -p "require('playwright-core').chromium.executablePath()")" >> "$GITHUB_ENV"
+
+      - name: Build the saved state
+        env:
+          RUNTIME: node
+        run: bash site/try-reactos/qagrr/build-state.sh "$DIST"
+
+      # check-state.sh prints one JSON line whose `failures` list must be empty; report.py holds it to that, whatever the exit status.
+      - name: Check the saved state
+        env:
+          RUNTIME: node
+        run: |
+          set -o pipefail
+          bash site/try-reactos/qagrr/check-state.sh "$DIST" "$DIST/check" 2>&1 | tee "$RUNNER_TEMP/check-state.log"
+          python3 -I site/try-reactos/remix/report.py state-result "$RUNNER_TEMP/check-state.log"
+
+      # check-win16.sh double-clicks the Windows 3.x shortcut at the desktop position the older QAGRR disk had it. This remix's desktop hides its icons (the fork's shell
+      # honours `HideIcons`), so the click may find nothing; the step therefore reports and does not stop the run, and the summary says what it found. Moving the click
+      # (or opening the shortcut another way) is a change to check-win16.sh, which is not part of this workflow.
+      - name: Check that the Windows 3.x shortcut opens Quill
+        id: win16
+        continue-on-error: true
+        env:
+          SCRATCH: /mnt/qrx/s
+        run: |
+          images=("$WORK"/e/images/*.img)
+          if [ "${#images[@]}" -ne 1 ] || [ ! -f "${images[0]}" ]; then
+            echo "expected one kept disk under $WORK/e/images, found: ${images[*]}" >&2
+            exit 1
+          fi
+          bash site/try-reactos/qagrr/check-win16.sh "${images[0]}" "$DIST/win16-check"
+
+      - name: Fetch the emulator
+        run: bash site/try-reactos/tools/fetch-v86.sh
+
+      - name: Stage the data and check it
+        run: |
+          python3 -I site/try-reactos/tools/stage-web.py "$DIST"
+          python3 -I site/try-reactos/tools/stage-web.py --check
+
+      - name: Pack the release's files
+        run: |
+          bash site/try-reactos/remix/pack-web.sh --site site/try-reactos --notices "$DIST/notices" --out "$RELEASE/files" --tag "$TAG" --repo "$GITHUB_REPOSITORY"
+          python3 -I site/try-reactos/remix/report.py notes --site site/try-reactos --pack "$RELEASE/files" --repo "$GITHUB_REPOSITORY" > "$RELEASE/release-notes.md"
+          ls -l "$RELEASE" "$RELEASE/files"
+
+      - name: Summarise
+        if: always()
+        env:
+          PUBLISH: ${{ inputs.publish }}
+          WIN16: ${{ steps.win16.outcome }}
+        run: |
+          if [ -f "$RELEASE/files/pin-line.txt" ]; then
+            python3 -I site/try-reactos/remix/report.py summary --site site/try-reactos --dist "$DIST" --pack "$RELEASE/files" --kvm "${KVM:-unknown}" \
+              --elapsed "$(( $(date +%s) - ${STARTED:-$(date +%s)} ))" --ref "$GITHUB_REF" --win16 "$WIN16" --publish "$PUBLISH" --tag "$TAG" >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "The run stopped before the data was packed; the KVM line above says whether QEMU had it." >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Show the disks
+        if: always()
+        run: df -h / /mnt
+
+      # The pictures and logs of the install's boots, the check and the Windows 3.x check are only worth keeping when something failed.
+      - name: Upload the pictures of a failed run
+        if: failure()
+        uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v5.0.0
+        with:
+          name: reactos-remix-failure
+          path: |
+            ${{ env.DIST }}/check
+            ${{ env.DIST }}/win16-check
+            ${{ env.DIST }}/state-serve.log
+            ${{ env.DIST }}/check-serve.log
+            ${{ env.WORK }}/e/vm/*/shots
+            ${{ env.WORK }}/e/vm/*/machines/*/vm.*
+            ${{ env.WORK }}/e/vm/*/machines/*/serial.txt
+            ${{ env.WORK }}/e/vm/*/coldboot/vm.*
+            ${{ env.WORK }}/e/vm/*/coldboot/serial.txt
+          retention-days: 7
+          if-no-files-found: ignore
+
+      - name: Upload the release's files
+        uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v5.0.0
+        with:
+          name: reactos-remix-data
+          path: ${{ env.RELEASE }}
+          retention-days: 7
+          compression-level: 0
+          if-no-files-found: error
+
+  publish:
+    name: Create the data pre-release
+    needs: image
+    # The one job that can write: it runs only when the owner asked for it, on a branch (the ref the owner dispatched, `main` or another), never on a tag.
+    if: ${{ inputs.publish && startsWith(github.ref, 'refs/heads/') }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
+
+      - name: Download the release's files
+        uses: actions/download-artifact@634f93cb2916e3fdff6788551b99b062d0335ce0 # v5.0.0
+        with:
+          name: reactos-remix-data
+          path: ${{ runner.temp }}/release
+
+      - name: Create the pre-release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash site/try-reactos/remix/publish-release.sh --dir "$RUNNER_TEMP/release" --tag "$TAG" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA"
+
+      - name: Print the line for web-data.pin
+        run: |
+          {
+            echo "## The pre-release $TAG exists"
+            echo
+            echo "Put this line in \`site/try-reactos/web-data.pin\` (a pull request; the Pages build then fetches and checks it):"
+            echo
+            echo '```text'
+            cat "$RUNNER_TEMP/release/files/pin-line.txt"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
