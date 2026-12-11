@@ -260,6 +260,10 @@ jobs:
       - name: Test the web staging and stamps
         run: python3 -I -m unittest discover -s site/try-reactos/guest -p 'test_stage_web.py'
 
+      # The licences page names the fork's tag and commit that remix/base.pin names, and the offer's contact the definition names.
+      - name: Test the licences page
+        run: python3 -I -m unittest discover -s site/try-reactos/guest -p 'test_licences_page.py'
+
       - name: Check the guest scripts
         run: shellcheck -S warning site/try-reactos/guest/fetch-afterglow.sh site/try-reactos/guest/prepare-afterglow.sh site/try-reactos/guest/prepare-pointers.sh
 
