@@ -25,7 +25,7 @@ FETCH = os.path.join(REMIX, "fetch-base.sh")
 BUILD = os.path.join(REMIX, "build-with-remix.sh")
 COMMIT_Q = "1234567890abcdef1234567890abcdef12345678"
 COMMIT_B = "abcdef1234567890abcdef1234567890abcdef12"
-COMMIT_F = "7525c2f428d2d0e009a1f59771522c667f47695f"
+COMMIT_F = "dcc463e07b417d1a75d60676a3ade9f49f5c541e"
 
 
 def read_pin(path):

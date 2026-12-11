@@ -117,7 +117,7 @@ def notes(args):
 	f = facts(args.site, args.pack)
 	short = f["fork"][:7]
 	out = [
-		"An **unofficial** build of ReactOS 0.4.16 made by Liminal HQ Labs, through Afterglow for ReactOS 0.1.0 alpha 1 (fork commit `%s`), for the Quill on ReactOS page. It is not made, endorsed or supported by the ReactOS Project." % short,
+		"An **unofficial** build of ReactOS 0.4.16 made by Liminal HQ Labs, through Afterglow for ReactOS 0.1.0 alpha 2 (fork commit `%s`), for the Quill on ReactOS page. It is not made, endorsed or supported by the ReactOS Project." % short,
 		"",
 		"**Pre-release and experimental.** It has been tried in virtual machines and in the v86 emulator on Quill's page only. It is not for installing on a real computer.",
 		"",
@@ -132,7 +132,7 @@ def notes(args):
 		"| Tar | `%s`, %d bytes, SHA-256 `%s` |" % (f["tar_name"], f["tar_size"], f["tar_sha"]),
 		"| Saved desktop | %s bytes, SHA-256 `%s` |" % (f["state_bytes"], f["state"]),
 		"| Disk parts | SHA-256 `%s` |" % f["parts"],
-		"| Base disc (Afterglow for ReactOS 0.1.0 alpha 1) | SHA-256 `%s` |" % f["iso"],
+		"| Base disc (Afterglow for ReactOS 0.1.0 alpha 2) | SHA-256 `%s` |" % f["iso"],
 		"| Fork commit | `%s`, <https://github.com/liminal-hq-labs/afterglow-for-reactos/tree/%s> |" % (f["fork"], f["fork"]),
 		"| Quill commit | `%s` |" % f["quill"],
 		"| Remix Builder commit | `%s` |" % f["builder"],
@@ -167,7 +167,7 @@ def main(argv):
 	p.add_argument("--elapsed", type=int, default=None)
 	p.add_argument("--ref", default="")
 	p.add_argument("--publish", default="false")
-	p.add_argument("--tag", default="try-reactos-data-0.1.0-alpha.1")
+	p.add_argument("--tag", default="try-reactos-data-0.1.0-alpha.2")
 	p = sub.add_parser("notes")
 	p.add_argument("--site", required=True)
 	p.add_argument("--pack", required=True)
