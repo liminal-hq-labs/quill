@@ -101,6 +101,8 @@ export function buildLine(loaded) {
 	const parts = ["Build " + (m.built || "(undated)"), "disk " + short(m.partsSha256, 12), "state " + short(m.stateSha256, 12), "v86 " + (m.v86.version || "?") + " (" + m.v86.libv86 + ", " + m.v86.wasm + ")"];
 	parts.push(m.audio ? "sound card saved" : "no sound card in the state");
 	if (m.quill) parts.push("Quill " + short(m.quill, 7));
+	if (m.remixBuilder) parts.push("remix-builder " + short(m.remixBuilder, 7));
+	if (m.base && m.base.fork) parts.push("Afterglow for ReactOS " + short(m.base.fork, 7));
 	if (m.reactosLiminal) parts.push("reactos-liminal " + short(m.reactosLiminal, 7));
 	return parts.join(" · ");
 }
